@@ -5,8 +5,10 @@
   `ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4`. Put crossfades inside a scene's own timeline (the last second
   of one scene and first second of the next both fade through black/colour) rather than blending finished files,
   which would encode everything twice.
-- **Audio:** `--audio track.mp3` muxes it in and trims to the video (aligned with `--start` too). To change only the sound later:
-  `ffmpeg -i video.mp4 -i new.mp3 -map 0:v -map 1:a -c:v copy -shortest out.mp4`.
+- **Audio:** `--audio track.mp3` muxes it in and trims a longer track to the video (aligned with `--start` too); a
+  shorter track just ends early. To change only the sound later (`apad` pads a short track with silence, so
+  `-shortest` never cuts the video):
+  `ffmpeg -i video.mp4 -i new.mp3 -map 0:v -map 1:a -c:v copy -af apad -shortest out.mp4`.
 - **Music-reactive scenes:** with `--audio`, the loudness is analysed up front and exposed to the page, so a scene can
   stay a pure function of `t`: `import { audio } from './lib/stage.js'; const { low, mid, high, rms } = audio(t);`
   (each 0..1; `low` is the bass). Use it for scale pulses, light intensity, bloom strength. Without `--audio` it returns zeros.

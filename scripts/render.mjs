@@ -27,7 +27,7 @@
  *   --start 0 --end 4            render only a time range (seconds)
  *   --scale 1                    render at N x size and downscale (2 = 4x supersampling, smoother edges)
  *   --crf 18 --preset veryfast   x264 quality (lower = better) and speed
- *   --audio track.mp3            mux an audio file (cut to the video length)
+ *   --audio track.mp3            mux an audio file (a longer one is cut to the video length)
  *   --png                        capture PNG instead of JPEG q92 (slower, lossless capture)
  *   --gl auto|gpu|software       WebGL backend. auto = GPU, falls back to software if there is no WebGL
  *   --timeout 60                 seconds to wait for the scene to set window.__ready
@@ -1263,7 +1263,8 @@ async function main() {
       const final = path.join(workDir, `final${alpha ? ext : '.mp4'}`);
       // Always stereo: ffmpeg 9.1's built-in AAC encoder never finishes on some mono tracks at this bitrate.
       const ac = [...(ext === '.webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k']), '-ac', '2'];
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...ac, '-shortest', ...(ext === '.mp4' ? ['-movflags', '+faststart'] : []), final]);
+      // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...ac, '-t', String(total / fps), ...(ext === '.mp4' ? ['-movflags', '+faststart'] : []), final]);
       if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
       video = final;
     }
