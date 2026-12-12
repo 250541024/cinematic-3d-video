@@ -9,6 +9,9 @@
   shorter track just ends early. To change only the sound later (`apad` pads a short track with silence, so
   `-shortest` never cuts the video):
   `ffmpeg -i video.mp4 -i new.mp3 -map 0:v -map 1:a -c:v copy -af apad -shortest out.mp4`.
+  Add `--audio-fade 1.5` so music that runs past the video fades out over its last 1.5 s instead of stopping dead.
+- **Cover image:** `--poster 4` also writes `video.poster.png`, the frame at 4 s captured from the page at the output
+  size (no value: the middle of the video). Use it as the thumbnail for YouTube, Reels or a web `<video poster>`.
 - **Music-reactive scenes:** with `--audio`, the loudness is analysed up front and exposed to the page, so a scene can
   stay a pure function of `t`: `import { audio } from './lib/stage.js'; const { low, mid, high, rms } = audio(t);`
   (each 0..1; `low` is the bass). Use it for scale pulses, light intensity, bloom strength. Without `--audio` it returns zeros.
@@ -16,6 +19,8 @@
   (no `scene.background`, a transparent clear colour, `body { background: transparent }`); check one still first.
   The page can read `--query alpha` from `location.search` to switch its background off.
 - **GIF / WebM / smaller copy:** re-encode the finished MP4 with ffmpeg; never re-render for a format change.
+  `--gif` on the render writes `video.gif` with the recipe below (15 fps, long side 640 px); run it yourself for
+  other sizes, or on a video that is already rendered.
   For a GIF, build a palette from the clip itself (`palettegen`) and map the frames with it (`paletteuse`) in one pass;
   without them ffmpeg uses a generic 256-colour palette and gradients band and crawl:
   ```bash

@@ -152,8 +152,13 @@ node scripts\render.mjs my-video\index.html --out video.mp4 --workers 4
 # Saydam arka plan (WebM VP9 ya da ProRes 4444 için .mov)
 node scripts\render.mjs my-video\index.html --out logo.webm --alpha --query alpha
 
-# Müzik: videoya eklenir, ses şiddeti (rms/low/mid/high) sahnede audio(t) ile okunur
-node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3
+# Müzik: videoya eklenir, ses şiddeti (rms/low/mid/high) sahnede audio(t) ile okunur;
+# --audio-fade 1.5 müziği aniden kesmek yerine son 1,5 saniyede kısarak bitirir
+node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --audio-fade 1.5
+
+# Videonun yanına ek dosyalar: video.poster.png (4. saniyedeki kare, sıkıştırmasız, kapak görseli için)
+# ve video.gif (döngüde oynayan önizleme, 15 fps, uzun kenarı 640 px)
+node scripts\render.mjs my-video\index.html --out video.mp4 --poster 4 --gif
 ```
 
 Three.js r170 repoya dahildir (`templates/starter/vendor/three`); başlangıç sahnesi ve örnekler internetsiz render
