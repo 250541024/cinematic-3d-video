@@ -50,7 +50,9 @@
  *   --qa-strict                  like --qa, but exit 1 when there is a warning
  *   --qa-white 0.98              --qa: brightness (0..1) from which a pixel counts as blown out
  *   --qa-allow static@6-8,flicker  --qa: effects the scene means to have; warnings of these checks (blank, blown-out,
- *                                static, flicker, text), within the seconds given, become notes
+ *                                static, flicker, loop, text), within the seconds given, become notes
+ *   --qa-loop                    --qa: the video is meant to play on repeat; warn when the last frame does not flow into
+ *                                the first (the loop jumps, or repeats a frame and hitches)
  *   --no-cache                   do not cache remote files (CDN) on disk; default caches them so renders work offline
  *   --cache-dir dir              cache location (default ~/.cache/cinematic-3d-video)
  *
@@ -72,11 +74,11 @@ const KNOWN_FLAGS = new Set([
   'doctor', 'help', 'version', 'root', 'serve', 'port', 'size', 'width', 'height', 'fps', 'scale',
   'stills', 'sheet', 'check', 'alpha', 'out', 'png', 'blur', 'shutter', 'workers',
   'timeout', 'crf', 'preset', 'start', 'end', 'duration', 'gl', 'audio', 'query',
-  'no-cache', 'cache-dir', 'verbose', 'allow-errors', 'qa', 'qa-strict', 'qa-white', 'qa-allow',
+  'no-cache', 'cache-dir', 'verbose', 'allow-errors', 'qa', 'qa-strict', 'qa-white', 'qa-allow', 'qa-loop',
   'audio-fade', 'poster', 'gif',
 ]);
 // Switches that never take a value: `--check scene.html` must not read the scene path as the value of --check.
-const BOOLEAN_FLAGS = new Set(['doctor', 'help', 'version', 'serve', 'sheet', 'check', 'alpha', 'png', 'verbose', 'no-cache', 'allow-errors', 'qa', 'qa-strict', 'gif']);
+const BOOLEAN_FLAGS = new Set(['doctor', 'help', 'version', 'serve', 'sheet', 'check', 'alpha', 'png', 'verbose', 'no-cache', 'allow-errors', 'qa', 'qa-strict', 'qa-loop', 'gif']);
 
 function closestFlag(name) {
   let best = null, bestDist = 4;
@@ -599,6 +601,12 @@ const QA = {
   gapSec: 0.5,        // ... and in the middle up to this long are a dip-to-black transition
   textSec: 0.25,      // text problems shorter than this (a title sliding in) are not reported
   textOpacity: 0.3,   // text fainter than this is ignored
+  loopRatio: 3,       // --qa-loop: the step from the last frame back to the first may be this many times the steps
+                      // next to it (first and last step of the video): more is a jump
+  loopMin: 1,         // ... and a jump is never reported below this mean change per pixel (0..255)
+  loopRepeat: 0.5,    // a seam step below this share of the steps next to it is a repeated frame (a hitch) ...
+  loopMoving: 0.6,    // ... when those steps show clear motion: identical frames still differ by about 0.3 after
+                      // compression at 320 px, so smaller steps cannot be told apart from a repeat
 };
 
 // Visible text in the page: one box per text node (union of its line boxes), with its effective opacity.
@@ -710,7 +718,7 @@ function qaVideoFrames(file, { width, height, white, vp9Alpha }) {
   return new Promise((resolve, reject) => {
     const ff = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'pipe'] });
     const frames = [];
-    let pending = Buffer.alloc(0), prev = null, prev2 = null, err = '';
+    let pending = Buffer.alloc(0), prev = null, prev2 = null, first = null, err = '';
     ff.stdout.on('data', (chunk) => {
       pending = pending.length ? Buffer.concat([pending, chunk]) : chunk;
       while (pending.length >= frameBytes) {
@@ -721,13 +729,18 @@ function qaVideoFrames(file, { width, height, white, vp9Alpha }) {
         f.d1 = f.dc1 ? f.dc1.at(-1) : null;
         prev2 = prev;
         prev = f.g;
+        first ??= f.g;
         delete f.g;
         frames.push(f);
       }
     });
     ff.stderr.on('data', (d) => { err += d; });
     ff.on('error', reject);
-    ff.on('close', (code) => (code === 0 ? resolve(frames) : reject(new Error(`QA could not decode ${file}: ${err.trim()}`))));
+    ff.on('close', (code) => {
+      // The step from the last frame back to the first, for --qa-loop (same measure as d1).
+      if (code === 0 && frames.length > 1) frames.seam = qaCellDiffs(first, prev, w).at(-1);
+      return code === 0 ? resolve(frames) : reject(new Error(`QA could not decode ${file}: ${err.trim()}`));
+    });
   });
 }
 
@@ -754,7 +767,7 @@ function runsOf(n, pred) {
 const emptyKind = (f) => (f.max - f.min <= QA.blankRange ? (f.mean < 24 ? 'black' : 'a flat colour') : f.max < QA.darkMax ? 'too dark' : null);
 
 /** Warnings and notes for the frames of a video (`times[i]` is frame i's time) or for a set of stills. */
-function qaPicture(frames, times, { stills, duration, fps, alpha }) {
+function qaPicture(frames, times, { stills, duration, fps, alpha, loop = false }) {
   const warnings = [], notes = [];
   // With --alpha, transparent pixels are shown over mid grey, so an empty frame is a flat grey.
   const kinds = frames.map((f) => { const k = emptyKind(f); return alpha && k === 'a flat colour' && Math.abs(f.mean - 128) < 3 ? 'fully transparent' : k; });
@@ -815,12 +828,29 @@ function qaPicture(frames, times, { stills, duration, fps, alpha }) {
     minChange: moving.length ? +Math.min(...moving).toFixed(3) : null,
     maxFlicker: n > 2 ? +Math.max(...scores).toFixed(3) : null,
   };
+  // Loop seam: played on repeat, the last frame is followed by the first. That step should look like any other step:
+  // not a jump (the end does not come back to the start) and not a repeat (the last frame equals the first, so the
+  // same picture shows twice and the loop hitches).
+  if (loop && n > 2 && frames.seam !== undefined) {
+    // Compared with the steps on either side of the seam, not the whole video: a loop may ease in and out there.
+    const near = (frames[1].d1 + frames[n - 1].d1) / 2;
+    const seam = frames.seam, end = times[n - 1] + 1 / fps;
+    metrics.loopSeam = +seam.toFixed(3);
+    metrics.loopNearSteps = +near.toFixed(3);
+    if (seam > Math.max(QA.loopRatio * near, QA.loopMin)) {
+      warnings.push({ check: 'loop', start: times[n - 1], end: times[n - 1],
+        message: `the loop jumps: going from the last frame back to the first changes ${(seam / Math.max(near, 1e-3)).toFixed(1)}x more than the frame steps around it (${seam.toFixed(2)} vs ${near.toFixed(2)}); make seek(${+end.toFixed(3)}) look like seek(${times[0]})` });
+    } else if (near > QA.loopMoving && seam < QA.loopRepeat * near) {
+      warnings.push({ check: 'loop', start: times[n - 1], end: times[n - 1],
+        message: `the loop hitches: the last frame repeats the first, so it shows twice; the scene should come back to its start at ${+end.toFixed(3)} s, one frame after the last one rendered` });
+    }
+  }
   if (flick.length) {
     const shown = flick.slice(0, 8).map((i) => times[i].toFixed(2)).join(', ');
     warnings.push({ check: 'flicker', start: times[flick[0]], end: times[flick.at(-1)],
       message: `${flick.length} frame(s) jump in brightness and straight back, at ${shown}${flick.length > 8 ? ', ...' : ''} s` });
   }
-  return { warnings, notes, metrics, checks: ['blank', 'blown-out', 'static', 'flicker', 'text'] };
+  return { warnings, notes, metrics, checks: ['blank', 'blown-out', 'static', 'flicker', ...(loop ? ['loop'] : []), 'text'] };
 }
 
 /** Text boxes outside the frame or inside the safe-area margins. samples: [{ t, rects }] in CSS pixels. */
@@ -862,7 +892,7 @@ function qaText(samples, { width, height, stills, fps }) {
 }
 
 // --qa-allow "static@6-8,flicker" -> [{ check, start, end }] (no range: the whole video).
-const QA_CHECKS = ['blank', 'blown-out', 'static', 'flicker', 'text'];
+const QA_CHECKS = ['blank', 'blown-out', 'static', 'flicker', 'loop', 'text'];
 function parseQaAllow(value) {
   if (value === undefined) return [];
   if (value === true || !String(value).trim()) die('--qa-allow needs a list, e.g. --qa-allow static@6-8,flicker');
@@ -993,6 +1023,9 @@ async function main() {
   const qaWhite = Math.round(255 * parseNumberOpt(o['qa-white'], 0.98, '--qa-white', { min: 0, exclusiveMin: true, max: 1 }));
   if (o['qa-allow'] !== undefined && !qa) die('--qa-allow needs --qa');
   const qaAllow = parseQaAllow(o['qa-allow']);
+  const qaLoop = !!o['qa-loop'];
+  if (qaLoop && !qa) die('--qa-loop needs --qa');
+  if (qaLoop && stills) die('--qa-loop checks a video render, not --stills');
   if (qa && check) die('--qa works with a video render or --stills, not with --check');
   const qaFile = qa ? `${path.resolve(out)}.qa.json` : null;
   const textSamples = [];
@@ -1323,7 +1356,7 @@ async function main() {
       const qaStart = Date.now();
       const frames = await qaVideoFrames(out, { width, height, white: qaWhite, vp9Alpha: alpha && ext === '.webm' });
       const times = frames.map((_, i) => t0 + i / fps);
-      const picture = qaPicture(frames, times, { stills: false, fps, alpha });
+      const picture = qaPicture(frames, times, { stills: false, fps, alpha, loop: qaLoop });
       const textWarnings = qaText(textSamples, { width, height, stills: false, fps });
       qaResult = qaReport({ file: qaFile, out, kind: 'video', width, height, fps, duration: t1 - t0, picture, textWarnings, white: qaWhite, ms: Date.now() - qaStart, allow: qaAllow });
     }
