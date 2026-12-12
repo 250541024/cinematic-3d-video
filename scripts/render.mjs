@@ -27,7 +27,7 @@
  *   --start 0 --end 4            render only a time range (seconds)
  *   --scale 1                    render at N x size and downscale (2 = 4x supersampling, smoother edges)
  *   --crf 18 --preset veryfast   x264 quality (lower = better) and speed
- *   --audio track.mp3            mux an audio file (cut to the video length)
+ *   --audio track.mp3            mux an audio file (a longer one is cut to the video length)
  *   --png                        capture PNG instead of JPEG q92 (slower, lossless capture)
  *   --gl auto|gpu|software       WebGL backend. auto = GPU, falls back to software if there is no WebGL
  *   --timeout 60                 seconds to wait for the scene to set window.__ready
@@ -1004,7 +1004,7 @@ async function main() {
     if (cleaned) return;
     cleaned = true;
     for (const c of children) { try { c.kill(); } catch { /* already exited */ } }
-    // Close every browser at once; each close() waits 300 ms for Chrome to release its profile folder.
+    // Close every browser at once; each close() waits up to a few seconds for Chrome to exit and release its profile.
     await Promise.all(sessions.splice(0).map((s) => s.close().catch(() => { /* ignore */ })));
     try { server.close(); } catch { /* ignore */ }
     if (workDir) { try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { /* ignore */ } }
@@ -1039,13 +1039,17 @@ async function main() {
     console.error(`WebGL renderer: ${glName}`);
 
     const prepare = async (S) => {
-      await S('Page.navigate', { url });
       const deadline = Date.now() + timeout * 1000;
-      while (!(await evaluate(S, 'window.__ready === true'))) {
-        if (Date.now() > deadline) die('The scene never set window.__ready = true. See references/contract.md (check the page console output above for errors).');
+      const notReady = 'The scene never set window.__ready = true. See references/contract.md (check the page console output above for errors).';
+      // A page stuck in a loop never answers, so every call is bounded by the --timeout deadline, not only the polling.
+      const bounded = (p) => withTimeout(p, Math.max(1000, deadline - Date.now()),
+        `The scene did not answer within --timeout ${timeout}s (is a script stuck in an endless loop?). ${notReady}`);
+      await bounded(S('Page.navigate', { url }));
+      while (!(await bounded(evaluate(S, 'window.__ready === true')))) {
+        if (Date.now() > deadline) die(notReady);
         await new Promise((r) => setTimeout(r, 100));
       }
-      if (!(await evaluate(S, 'typeof window.seek === "function"'))) die('The scene did not define window.seek(t). See references/contract.md.');
+      if (!(await bounded(evaluate(S, 'typeof window.seek === "function"')))) die('The scene did not define window.seek(t). See references/contract.md.');
     };
 
     await prepare(probe.S);
@@ -1097,7 +1101,9 @@ async function main() {
 
     // textAt: with --qa, the frame time under which the page's text boxes are recorded (read in the same call).
     const grab = async (S, t, textAt = null) => {
-      const rects = await evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); return ${textAt === null ? 'null' : TEXT_PROBE}; })()`);
+      const rects = await withTimeout(
+        evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); return ${textAt === null ? 'null' : TEXT_PROBE}; })()`),
+        60000, `window.seek(${t}) did not return within 60 s (is the scene stuck in an endless loop?)`);
       if (textAt !== null) textSamples.push({ t: textAt, rects });
       const shot = await withTimeout(S('Page.captureScreenshot', usePng || stills ? { format: 'png', optimizeForSpeed: true } : { format: 'jpeg', quality: 92 }),
         60000, `Chrome did not return a screenshot for t=${t}s within 60 s (is the scene stuck, or the viewport too small?)`);
@@ -1153,12 +1159,16 @@ async function main() {
 
     // ---- video
     const total = Math.max(1, Math.round((t1 - t0) * fps));
-    let nWorkers = Math.min(workers, total);
+    let nWorkers = workers;
     if (workersAuto) {
       const a = autoWorkers({ captures: total * blur, width, height, scale });
       nWorkers = a.n;
       console.error(`--workers auto: ${a.n} (${a.why})`);
     }
+    // Each worker renders a block of `per` frames. Drop workers that would be left without a block (9 frames over 4
+    // workers is 3+3+3, not 3+3+3+0): ffmpeg fails on an empty input.
+    const per = Math.ceil(total / Math.min(nWorkers, total));
+    nWorkers = Math.ceil(total / per);
     fs.rmSync(workDir, { recursive: true, force: true });
     fs.mkdirSync(workDir, { recursive: true });
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
@@ -1246,7 +1256,6 @@ async function main() {
     console.error(`Rendering ${total} frames (${t0}s to ${(t0 + total / fps).toFixed(2)}s) at ${width}x${height}${scale !== 1 ? ` (captured at ${scale}x)` : ''}, ${fps} fps`
       + `${blur > 1 ? `, motion blur x${blur}` : ''}${nWorkers > 1 ? `, ${nWorkers} workers` : ''}${alpha ? ', alpha' : ''}`);
 
-    const per = Math.ceil(total / nWorkers);
     const parts = pool.map((_, k) => path.join(workDir, `part${k}${alpha ? ext : '.mp4'}`));
     await Promise.all(pool.map((s, k) => renderChunk(s.S, k * per, Math.min(total, (k + 1) * per), parts[k])));
     if (tty) process.stderr.write('\n');
@@ -1263,7 +1272,8 @@ async function main() {
       const final = path.join(workDir, `final${alpha ? ext : '.mp4'}`);
       // Always stereo: ffmpeg 9.1's built-in AAC encoder never finishes on some mono tracks at this bitrate.
       const ac = [...(ext === '.webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k']), '-ac', '2'];
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...ac, '-shortest', ...(ext === '.mp4' ? ['-movflags', '+faststart'] : []), final]);
+      // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...ac, '-t', String(total / fps), ...(ext === '.mp4' ? ['-movflags', '+faststart'] : []), final]);
       if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
       video = final;
     }

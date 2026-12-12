@@ -35,6 +35,16 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   words built letter by letter over speed lines. Both work in portrait and landscape and pass `--qa` in both;
   `SKILL.md` and the READMEs list them, and the self-test renders them with the other examples.
 
+### Fixed
+- A soundtrack shorter than the video cut the video to the track's length (`-shortest`); now every frame is kept
+  and the sound just ends early. The "change only the sound" recipe in `references/formats.md` pads with `apad`
+  for the same reason.
+- `audio(t)` returns silence after the track ends instead of holding its last loudness value.
+- `--workers N` failed with an ffmpeg error when the frames did not divide into N blocks (9 frames over 4 workers
+  left the fourth empty); workers without frames are now dropped.
+- A scene stuck in an endless loop hung the renderer forever, whatever `--timeout` said; loading now gives up after
+  `--timeout`, and a `window.seek(t)` call that does not return after 60 s fails the render with the frame's time.
+
 ### Changed
 - `SKILL.md` suggests `--workers auto` for the final render instead of `--workers 4`.
 - `SKILL.md` tells Claude to derive a video's look (palette, light, camera, composition) from the brief alone, not

@@ -119,7 +119,9 @@ test('math helpers', async () => {
   assert.deepEqual(m.audio(1), { rms: 0, low: 0, mid: 0, high: 0 }); // no window.__audio: silence
   globalThis.window = { __audio: { rate: 10, rms: [0, 1], low: [0, 1], mid: [0, 1], high: [0, 1] } };
   assert.equal(m.audio(0.05).rms, 0.5);
-  assert.equal(m.audio(99).low, 1);
+  assert.equal(m.audio(0.15).low, 1); // inside the last sample
+  assert.deepEqual(m.audio(0.2), { rms: 0, low: 0, mid: 0, high: 0 }); // the track has ended: silence, not its last value
+  assert.equal(m.audio(99).low, 0);
   delete globalThis.window;
 });
 
@@ -234,6 +236,13 @@ test('--workers matches a single-worker render', () => {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-i', one, '-i', many, '-lavfi', 'psnr', '-f', 'null', '-'], { encoding: 'utf8' });
   const avg = Number(/average:([\d.]+|inf)/.exec(r.stderr)?.[1].replace('inf', '99'));
   assert.ok(avg > 40, `frames differ between worker counts (PSNR ${avg})`);
+});
+
+test('--workers more than the frames divide into still renders every frame', () => {
+  // 9 frames over 4 workers is 3+3+3; a fourth, empty block used to make ffmpeg fail.
+  const f = path.join(tmp, 'w4of9.mp4');
+  ok([smoke, '--out', f, '--duration', '0.3', '--workers', '4', ...SIZE]);
+  assert.equal(probe(f).video.nb_read_frames, '9');
 });
 
 test('--workers auto picks the count from CPUs, frames and memory, and matches one worker', () => {
@@ -502,6 +511,16 @@ test('--check verifies valid scenes and fails on contract or page errors', () =>
   assert.match(r3.out, /bad asset/);
 });
 
+test('a scene stuck in an endless loop fails after --timeout instead of hanging', () => {
+  const scene = writeScene('endless', '<!doctype html><body><script>window.__duration = 1; window.seek = () => {}; for (;;) {}</script>');
+  const started = Date.now();
+  const r = run([scene, '--check', '--timeout', '3', ...SIZE], { timeout: 60000 });
+  assert.notEqual(r.code, null, 'the renderer hung');
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /did not answer within --timeout 3s/);
+  assert.ok(Date.now() - started < 30000, 'gave up long after --timeout');
+});
+
 test('page errors during a render exit non-zero unless --allow-errors', () => {
   // Errors thrown outside seek() and console.error do not stop the render, so they used to pass silently.
   const scene = writeScene('render-errors', `<!doctype html><meta charset=utf-8><body style="margin:0"><canvas id=c></canvas><script>
@@ -555,6 +574,13 @@ test('--audio: envelope reaches the page and the track is muxed (and offset by -
   const g2 = path.join(tmp, 'audio_start1.mp4');
   ok([scene, '--out', g2, '--audio', wav, '--start', '1', ...SIZE]);
   assert.ok(firstFrameRGBA(g2, 320, 180)(160, 5)[0] > 200, 'starting at 1 s lands on the loud part');
+  // A track shorter than the video ends early; it must not cut the video (it used to, with -shortest).
+  const short = path.join(tmp, 'short.wav'), longVideo = path.join(tmp, 'audio_short.mp4');
+  assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=d=0.5', short]).status, 0);
+  ok([smoke, '--out', longVideo, '--duration', '2', '--audio', short, ...SIZE]);
+  const { video, audio } = probe(longVideo);
+  assert.equal(video.nb_read_frames, '60', 'every video frame is kept');
+  assert.ok(audio, 'audio stream present');
 });
 
 test('remote files are cached, so a second render works offline', async () => {
