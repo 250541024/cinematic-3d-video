@@ -1153,12 +1153,16 @@ async function main() {
 
     // ---- video
     const total = Math.max(1, Math.round((t1 - t0) * fps));
-    let nWorkers = Math.min(workers, total);
+    let nWorkers = workers;
     if (workersAuto) {
       const a = autoWorkers({ captures: total * blur, width, height, scale });
       nWorkers = a.n;
       console.error(`--workers auto: ${a.n} (${a.why})`);
     }
+    // Each worker renders a block of `per` frames. Drop workers that would be left without a block (9 frames over 4
+    // workers is 3+3+3, not 3+3+3+0): ffmpeg fails on an empty input.
+    const per = Math.ceil(total / Math.min(nWorkers, total));
+    nWorkers = Math.ceil(total / per);
     fs.rmSync(workDir, { recursive: true, force: true });
     fs.mkdirSync(workDir, { recursive: true });
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
@@ -1246,7 +1250,6 @@ async function main() {
     console.error(`Rendering ${total} frames (${t0}s to ${(t0 + total / fps).toFixed(2)}s) at ${width}x${height}${scale !== 1 ? ` (captured at ${scale}x)` : ''}, ${fps} fps`
       + `${blur > 1 ? `, motion blur x${blur}` : ''}${nWorkers > 1 ? `, ${nWorkers} workers` : ''}${alpha ? ', alpha' : ''}`);
 
-    const per = Math.ceil(total / nWorkers);
     const parts = pool.map((_, k) => path.join(workDir, `part${k}${alpha ? ext : '.mp4'}`));
     await Promise.all(pool.map((s, k) => renderChunk(s.S, k * per, Math.min(total, (k + 1) * per), parts[k])));
     if (tty) process.stderr.write('\n');
