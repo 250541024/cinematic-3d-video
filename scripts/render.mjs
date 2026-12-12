@@ -28,6 +28,9 @@
  *   --scale 1                    render at N x size and downscale (2 = 4x supersampling, smoother edges)
  *   --crf 18 --preset veryfast   x264 quality (lower = better) and speed
  *   --audio track.mp3            mux an audio file (a longer one is cut to the video length)
+ *   --audio-fade 1.5             fade the sound out over its last N seconds (where the video or the track ends)
+ *   --poster 3.5                 also write <name>.poster.png, the frame at 3.5 s at full quality (no value: the middle)
+ *   --gif                        also write <name>.gif, a looping preview (15 fps, long side 640 px, own palette)
  *   --png                        capture PNG instead of JPEG q92 (slower, lossless capture)
  *   --gl auto|gpu|software       WebGL backend. auto = GPU, falls back to software if there is no WebGL
  *   --timeout 60                 seconds to wait for the scene to set window.__ready
@@ -70,9 +73,10 @@ const KNOWN_FLAGS = new Set([
   'stills', 'sheet', 'check', 'alpha', 'out', 'png', 'blur', 'shutter', 'workers',
   'timeout', 'crf', 'preset', 'start', 'end', 'duration', 'gl', 'audio', 'query',
   'no-cache', 'cache-dir', 'verbose', 'allow-errors', 'qa', 'qa-strict', 'qa-white', 'qa-allow',
+  'audio-fade', 'poster', 'gif',
 ]);
 // Switches that never take a value: `--check scene.html` must not read the scene path as the value of --check.
-const BOOLEAN_FLAGS = new Set(['doctor', 'help', 'version', 'serve', 'sheet', 'check', 'alpha', 'png', 'verbose', 'no-cache', 'allow-errors', 'qa', 'qa-strict']);
+const BOOLEAN_FLAGS = new Set(['doctor', 'help', 'version', 'serve', 'sheet', 'check', 'alpha', 'png', 'verbose', 'no-cache', 'allow-errors', 'qa', 'qa-strict', 'gif']);
 
 function closestFlag(name) {
   let best = null, bestDist = 4;
@@ -975,6 +979,14 @@ async function main() {
   }
   const audioFile = o.audio && o.audio !== true ? o.audio : null;
   if (audioFile && !fs.existsSync(audioFile)) die(`audio file not found: ${audioFile}`);
+  if (o['audio-fade'] !== undefined && !audioFile) die('--audio-fade needs --audio');
+  const audioFade = parseNumberOpt(o['audio-fade'], 0, '--audio-fade', { min: 0 });
+  // Extra files next to the video: video.mp4 -> video.poster.png and video.gif.
+  const outBase = path.join(path.dirname(out), path.basename(out, path.extname(out)));
+  if ((o.poster !== undefined || o.gif) && (stills || check)) die('--poster and --gif work with a video render (use --stills for single frames)');
+  const posterAt = o.poster === undefined ? undefined : o.poster === true ? null : parseNumberOpt(o.poster, 0, '--poster', { min: 0 });
+  const gif = !!o.gif;
+  if (gif && alpha) die('--gif cannot keep a transparent background; render without --alpha for a GIF');
   const qaStrict = !!o['qa-strict'];
   const qa = !!o.qa || qaStrict;
   if (o['qa-white'] !== undefined && !qa) die('--qa-white needs --qa');
@@ -1100,12 +1112,12 @@ async function main() {
     };
 
     // textAt: with --qa, the frame time under which the page's text boxes are recorded (read in the same call).
-    const grab = async (S, t, textAt = null) => {
+    const grab = async (S, t, textAt = null, png = usePng || stills) => {
       const rects = await withTimeout(
         evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); return ${textAt === null ? 'null' : TEXT_PROBE}; })()`),
         60000, `window.seek(${t}) did not return within 60 s (is the scene stuck in an endless loop?)`);
       if (textAt !== null) textSamples.push({ t: textAt, rects });
-      const shot = await withTimeout(S('Page.captureScreenshot', usePng || stills ? { format: 'png', optimizeForSpeed: true } : { format: 'jpeg', quality: 92 }),
+      const shot = await withTimeout(S('Page.captureScreenshot', png ? { format: 'png', optimizeForSpeed: true } : { format: 'jpeg', quality: 92 }),
         60000, `Chrome did not return a screenshot for t=${t}s within 60 s (is the scene stuck, or the viewport too small?)`);
       return Buffer.from(shot.data, 'base64');
     };
@@ -1272,13 +1284,40 @@ async function main() {
       const final = path.join(workDir, `final${alpha ? ext : '.mp4'}`);
       // Always stereo: ffmpeg 9.1's built-in AAC encoder never finishes on some mono tracks at this bitrate.
       const ac = [...(ext === '.webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k']), '-ac', '2'];
+      // --audio-fade ends at the end of the sound: the video's end, or the track's when it is shorter. The envelope was
+      // decoded up to a second past the video, so it shows whether the track (from --start on) runs out first.
+      const videoLen = total / fps, soundEnd = Math.min(videoLen, audio.rms.length / audio.rate - t0);
+      const af = audioFade > 0 && soundEnd > 0
+        ? ['-af', `afade=t=out:st=${Math.max(0, soundEnd - audioFade).toFixed(3)}:d=${Math.min(audioFade, soundEnd).toFixed(3)}`] : [];
       // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...ac, '-t', String(total / fps), ...(ext === '.mp4' ? ['-movflags', '+faststart'] : []), final]);
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(videoLen), ...(ext === '.mp4' ? ['-movflags', '+faststart'] : []), final]);
       if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
       video = final;
     }
     fs.renameSync(video, out);
     console.error(`Done: ${out}  (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    if (posterAt !== undefined) {
+      // Captured from the page as PNG (not decoded from the compressed video), at the output size.
+      const t = posterAt ?? t0 + total / fps / 2;
+      const file = `${outBase}.poster.png`;
+      const shot = await grab(probe.S, t, null, true);
+      if (scale === 1) fs.writeFileSync(file, shot);
+      else {
+        const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'png_pipe', '-i', '-', '-vf', `scale=${width}:${height}:flags=lanczos`, file], { input: shot });
+        if (r.status !== 0) die('could not write the poster: ' + r.stderr);
+      }
+      console.error(`wrote ${file} (t=${+t.toFixed(3)}s)`);
+    }
+    if (gif) {
+      // The recipe from references/formats.md: a palette built from the clip itself, so gradients do not band.
+      const file = `${outBase}.gif`, rate = Math.min(15, fps);
+      const size = width >= height ? `${Math.min(640, width)}:-2` : `-2:${Math.min(640, height)}`;
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', out, '-vf',
+        `fps=${rate},scale=${size}:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
+        '-loop', '0', file]);
+      if (r.status !== 0) die('could not write the GIF: ' + r.stderr);
+      console.error(`wrote ${file} (${(fs.statSync(file).size / 2 ** 20).toFixed(1)} MB)`);
+    }
     let qaResult = null;
     if (qa) {
       const qaStart = Date.now();

@@ -69,7 +69,7 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
    Long renders belong in the background with progress polled, so the user is never left staring at a silent terminal.
 5. **Verify the file, not the log.** `ffprobe` for duration, size and fps; pull two or three frames out of the MP4
    (`ffmpeg -ss 3 -i video.mp4 -frames:v 1 check.png`) and look at them. Then hand over the MP4 plus the scene
-   folder so the user can tweak it.
+   folder so the user can tweak it. For a cover image or a preview, add `--poster <t>` and `--gif` to the render.
 6. **Revisions** change the scene and re-render. Use `--start`/`--end` to re-render only a range while iterating on one moment.
 
 ## 3. Scene rules (and why)

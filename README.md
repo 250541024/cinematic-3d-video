@@ -153,8 +153,13 @@ node scripts/render.mjs my-video/index.html --out video.mp4 --workers 4
 # transparent background (WebM VP9, or .mov for ProRes 4444): for overlays and logo stings
 node scripts/render.mjs my-video/index.html --out logo.webm --alpha --query alpha
 
-# soundtrack: muxed in, and its loudness (rms/low/mid/high) is available to the scene as audio(t)
-node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3
+# soundtrack: muxed in, and its loudness (rms/low/mid/high) is available to the scene as audio(t);
+# --audio-fade 1.5 fades the music out over the last 1.5 s instead of cutting it off
+node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --audio-fade 1.5
+
+# extra files next to the video: video.poster.png (the frame at 4 s, uncompressed, for a cover image)
+# and video.gif (a looping preview, 15 fps, long side 640 px)
+node scripts/render.mjs my-video/index.html --out video.mp4 --poster 4 --gif
 ```
 
 ## Testing

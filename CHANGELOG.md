@@ -35,6 +35,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   words built letter by letter over speed lines. Both work in portrait and landscape and pass `--qa` in both;
   `SKILL.md` and the READMEs list them, and the self-test renders them with the other examples.
 
+- `--audio-fade 1.5` fades the soundtrack out over its last 1.5 seconds, where the video ends or, when the track is
+  shorter, where the track ends, instead of cutting the music off mid-note.
+- `--poster 4` also writes `<name>.poster.png`, the frame at 4 s captured from the page as PNG at the output size
+  (without a value, the middle of the video): a cover image without compression artefacts.
+- `--gif` also writes `<name>.gif`, a looping preview at 15 fps with the long side at 640 px, using the palette
+  recipe from `references/formats.md`.
+
 ### Fixed
 - A soundtrack shorter than the video cut the video to the track's length (`-shortest`); now every frame is kept
   and the sound just ends early. The "change only the sound" recipe in `references/formats.md` pads with `apad`

@@ -583,6 +583,52 @@ test('--audio: envelope reaches the page and the track is muxed (and offset by -
   assert.ok(audio, 'audio stream present');
 });
 
+/** Mean loudness in dB of `dur` seconds of sound from `start`. */
+const meanVolume = (file, start, dur) => {
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-ss', String(start), '-t', String(dur), '-i', file, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+  return Number(/mean_volume: (-?[\d.]+|-inf) dB/.exec(r.stderr)?.[1].replace('-inf', '-200'));
+};
+
+test('--audio-fade fades the sound out where the video ends, or where a shorter track ends', () => {
+  const tone = path.join(tmp, 'tone10.wav'), shortTone = path.join(tmp, 'tone1.wav');
+  assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=10', tone]).status, 0);
+  assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=1', shortTone]).status, 0);
+  const plain = path.join(tmp, 'nofade.mp4'), faded = path.join(tmp, 'fade.mp4'), fadedShort = path.join(tmp, 'fade_short.mp4');
+  ok([smoke, '--out', plain, '--duration', '2', '--audio', tone, ...SIZE]);
+  ok([smoke, '--out', faded, '--duration', '2', '--audio', tone, '--audio-fade', '1', ...SIZE]);
+  ok([smoke, '--out', fadedShort, '--duration', '2', '--audio', shortTone, '--audio-fade', '0.5', ...SIZE]);
+  assert.ok(Math.abs(meanVolume(faded, 0.1, 0.5) - meanVolume(plain, 0.1, 0.5)) < 1, 'untouched before the fade');
+  assert.ok(meanVolume(faded, 1.75, 0.2) < meanVolume(plain, 1.75, 0.2) - 10, 'quiet at the end of the video');
+  assert.ok(meanVolume(fadedShort, 0.75, 0.2) < meanVolume(fadedShort, 0.1, 0.2) - 6, 'a 1 s track fades before its own end');
+  assert.equal(probe(fadedShort).video.nb_read_frames, '60');
+  const bad = run([smoke, '--out', path.join(tmp, 'x.mp4'), '--audio-fade', '1', ...SIZE]);
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /--audio-fade needs --audio/);
+});
+
+test('--poster writes the frame at the output size, and --gif a looping preview', () => {
+  const f = path.join(tmp, 'extras', 'clip.mp4');
+  ok([smoke, '--out', f, '--duration', '1', '--poster', '0.5', '--gif', '--scale', '2', ...SIZE]);
+  const poster = path.join(tmp, 'extras', 'clip.poster.png'), gifFile = path.join(tmp, 'extras', 'clip.gif');
+  const info = (file) => JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height', '-of', 'json', file], { encoding: 'utf8' }).stdout).streams[0];
+  assert.deepEqual(info(poster), { codec_name: 'png', width: 320, height: 180 }, 'downscaled from the --scale 2 capture');
+  assert.deepEqual(info(gifFile), { codec_name: 'gif', width: 320, height: 180 });
+  // The poster is the video's own frame at 0.5 s (frame 15), only without compression.
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-i', poster, '-lavfi', '[0:v]select=eq(n\\,15)[a];[a][1:v]psnr', '-f', 'null', '-'], { encoding: 'utf8' });
+  const psnr = Number(/average:([\d.]+|inf)/.exec(r.stderr)?.[1].replace('inf', '99'));
+  assert.ok(psnr > 30, `poster differs from the frame at 0.5 s (PSNR ${psnr})`);
+  // No value: the middle of the rendered range. A portrait GIF is limited by its height.
+  const v = path.join(tmp, 'extras', 'tall.mp4');
+  const out = ok([smoke, '--out', v, '--duration', '1', '--start', '1', '--poster', '--gif', '--width', '720', '--height', '1280']);
+  assert.match(out, /tall\.poster\.png \(t=1\.5s\)/);
+  assert.deepEqual(info(path.join(tmp, 'extras', 'tall.gif')), { codec_name: 'gif', width: 360, height: 640 });
+  for (const [args, msg] of [[['--stills', '1', '--poster', '1'], /work with a video render/], [['--gif', '--alpha', '--out', path.join(tmp, 'a.webm')], /cannot keep a transparent/]]) {
+    const r2 = run([smoke, ...args, ...SIZE]);
+    assert.equal(r2.code, 1, r2.out);
+    assert.match(r2.out, msg);
+  }
+});
+
 test('remote files are cached, so a second render works offline', async () => {
   // The "CDN" runs in its own process: spawnSync below blocks this one's event loop, so it could not answer requests.
   const remote = spawn(process.execPath, ['-e', `require('http').createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/javascript', 'access-control-allow-origin': '*' }); r.end("export const color = '#ff8800';"); }).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
