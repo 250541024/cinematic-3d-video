@@ -67,6 +67,14 @@ Most of the "expensive" look comes from a few decisions. Work through them in th
 - Use web-safe or locally bundled fonts. Google Fonts via `<link>` works only when the render machine is online, and the
   scene must wait for `document.fonts.ready` before `__ready`.
 
+## Seamless loops
+
+For a video that plays on repeat (social backgrounds, product loops), every animated value must be periodic in the
+duration `D`: `Math.sin(TAU * t / D)`, `rotation = TAU * k * t / D` with a whole number `k`, particles placed at
+`phase + TAU * k * t / D`. The renderer draws `t = 0` up to `D - 1/fps`, so `seek(D)` (never rendered) equals
+`seek(0)` and the last frame flows into the first. No fade in or out, no title that appears once, no keys that do
+not end where they start. Check with `--qa --qa-loop`; `--gif` writes a looping preview to watch.
+
 ## Quality checklist before the final render
 
 - [ ] Stills at the busiest frame and the title frame look right at full size

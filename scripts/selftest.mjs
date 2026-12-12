@@ -888,6 +888,39 @@ test('--qa option errors, and transparent video is checked over grey', () => {
   }
 });
 
+test('--qa-loop finds loops that jump or repeat a frame, and passes seamless and eased ones', () => {
+  // A ball on a circle, one turn in 3 s (90 frames): the frame after the last is seek(3) = seek(0).
+  const ball = (angle) => canvasScene(`loop-${angle.length}`, 3, `const D = 3, a = ${angle}; bg(0);
+    g.fillStyle = '#f6c'; g.beginPath(); g.arc(c.width / 2 + Math.cos(a) * c.width * 0.3, c.height / 2 + Math.sin(a) * c.height * 0.3, c.height * 0.2, 0, 7); g.fill();`);
+  const cases = {
+    seamless: ['2 * Math.PI * t / D', []],
+    eased: ['2 * Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * t / D))', []], // stops at the seam: tiny steps there are fine
+    jump: ['1.7 * Math.PI * t / D', [/the loop jumps/]],
+    hitch: ['2 * Math.PI * t / (D - 1 / 30)', [/the loop hitches: the last frame repeats the first/]], // back at the start one frame early
+  };
+  for (const [name, [angle, expected]] of Object.entries(cases)) {
+    const f = path.join(tmp, `loop-${name}.mp4`);
+    run([ball(angle), '--out', f, '--qa', '--qa-loop', ...SIZE]);
+    const report = qaJson(`${f}.qa.json`);
+    const loopWarnings = report.warnings.filter((w) => w.check === 'loop');
+    assert.equal(loopWarnings.length, expected.length, `${name}: ${JSON.stringify(report.warnings)}`);
+    expected.forEach((re, i) => assert.match(loopWarnings[i].message, re, name));
+    assert.ok(report.checks.includes('loop') && Number.isFinite(report.metrics.loopSeam), name);
+  }
+  // Without --qa-loop the seam is not checked; --qa-allow loop turns the warning into a note.
+  const plain = path.join(tmp, 'loop-plain.mp4');
+  ok([ball(cases.jump[0]), '--out', plain, '--qa', ...SIZE]);
+  assert.ok(!qaJson(`${plain}.qa.json`).checks.includes('loop'));
+  const allowed = path.join(tmp, 'loop-allowed.mp4');
+  ok([ball(cases.jump[0]), '--out', allowed, '--qa', '--qa-loop', '--qa-allow', 'loop', ...SIZE]);
+  assert.ok(qaJson(`${allowed}.qa.json`).notes.some((n) => n.check === 'loop' && n.allowed));
+  for (const [args, msg] of [[['--qa-loop'], /--qa-loop needs --qa/], [['--qa', '--qa-loop', '--stills', '1'], /not --stills/]]) {
+    const r = run([smoke, ...args, '--out', path.join(tmp, 'loop-x'), ...SIZE]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, msg);
+  }
+});
+
 test('--qa does not call bright arches rushing past the camera flicker (fly-through)', () => {
   // At 1.6-2.9 s the camera is fastest: a lit pillar fills a quarter of the frame for one frame and is gone. Its
   // brightness jumps and comes back, but the picture after it is a new one, so it is motion, not flicker.
@@ -925,7 +958,7 @@ test('--qa-allow turns intended effects into notes, and a short white flash is a
   assert.deepEqual(qaChecks(qaJson(h + '.qa.json')), ['static']);
 
   for (const [value, pattern] of [
-    ['wobble', /--qa-allow: unknown check "wobble" \(one of: blank, blown-out, static, flicker, text\)/],
+    ['wobble', /--qa-allow: unknown check "wobble" \(one of: blank, blown-out, static, flicker, loop, text\)/],
     ['static@6', /--qa-allow: cannot read "static@6"/],
     ['static@8-6', /--qa-allow: in "static@8-6" the end must be after the start/],
   ]) {

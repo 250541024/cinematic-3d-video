@@ -5,6 +5,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- `--qa-loop` (with `--qa`) checks a video meant to play on repeat: it warns when the step from the last frame back to
+  the first is over 3x the frame steps around it (the loop jumps) or when the last frame repeats the first (the loop
+  hitches). It compares with the steps next to the seam, so a loop that eases in and out there passes. Measured: a
+  seamless canvas loop scores 1.1x, a 3D loop with bloom and particles 1.2x, a loop cut short 7.9x and the starter
+  (not a loop) 59x. `references/cinematography.md` has a new "Seamless loops" section.
 - `evals/run.mjs` compares versions (git refs) of the skill: it runs the requests in `evals/prompts.json` with
   `claude -p` and one pinned `--model`, each trial in a new empty project folder with auto memory, user settings,
   account-synced plugins and MCP servers switched off, and reports cost in dollars, time, turns, input/output/cache
