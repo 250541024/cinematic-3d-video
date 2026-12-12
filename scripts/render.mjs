@@ -1004,7 +1004,7 @@ async function main() {
     if (cleaned) return;
     cleaned = true;
     for (const c of children) { try { c.kill(); } catch { /* already exited */ } }
-    // Close every browser at once; each close() waits 300 ms for Chrome to release its profile folder.
+    // Close every browser at once; each close() waits up to a few seconds for Chrome to exit and release its profile.
     await Promise.all(sessions.splice(0).map((s) => s.close().catch(() => { /* ignore */ })));
     try { server.close(); } catch { /* ignore */ }
     if (workDir) { try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { /* ignore */ } }
@@ -1039,13 +1039,17 @@ async function main() {
     console.error(`WebGL renderer: ${glName}`);
 
     const prepare = async (S) => {
-      await S('Page.navigate', { url });
       const deadline = Date.now() + timeout * 1000;
-      while (!(await evaluate(S, 'window.__ready === true'))) {
-        if (Date.now() > deadline) die('The scene never set window.__ready = true. See references/contract.md (check the page console output above for errors).');
+      const notReady = 'The scene never set window.__ready = true. See references/contract.md (check the page console output above for errors).';
+      // A page stuck in a loop never answers, so every call is bounded by the --timeout deadline, not only the polling.
+      const bounded = (p) => withTimeout(p, Math.max(1000, deadline - Date.now()),
+        `The scene did not answer within --timeout ${timeout}s (is a script stuck in an endless loop?). ${notReady}`);
+      await bounded(S('Page.navigate', { url }));
+      while (!(await bounded(evaluate(S, 'window.__ready === true')))) {
+        if (Date.now() > deadline) die(notReady);
         await new Promise((r) => setTimeout(r, 100));
       }
-      if (!(await evaluate(S, 'typeof window.seek === "function"'))) die('The scene did not define window.seek(t). See references/contract.md.');
+      if (!(await bounded(evaluate(S, 'typeof window.seek === "function"')))) die('The scene did not define window.seek(t). See references/contract.md.');
     };
 
     await prepare(probe.S);
@@ -1097,7 +1101,9 @@ async function main() {
 
     // textAt: with --qa, the frame time under which the page's text boxes are recorded (read in the same call).
     const grab = async (S, t, textAt = null) => {
-      const rects = await evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); return ${textAt === null ? 'null' : TEXT_PROBE}; })()`);
+      const rects = await withTimeout(
+        evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); return ${textAt === null ? 'null' : TEXT_PROBE}; })()`),
+        60000, `window.seek(${t}) did not return within 60 s (is the scene stuck in an endless loop?)`);
       if (textAt !== null) textSamples.push({ t: textAt, rects });
       const shot = await withTimeout(S('Page.captureScreenshot', usePng || stills ? { format: 'png', optimizeForSpeed: true } : { format: 'jpeg', quality: 92 }),
         60000, `Chrome did not return a screenshot for t=${t}s within 60 s (is the scene stuck, or the viewport too small?)`);
