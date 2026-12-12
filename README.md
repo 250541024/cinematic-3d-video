@@ -140,7 +140,7 @@ node scripts/render.mjs my-video/index.html --stills 0,2,4,6 --sheet --out my-vi
 
 # automatic checks: black, too dark or blown-out frames, frozen or flickering stretches, text outside the safe area;
 # warnings only (QA WARN lines and video.mp4.qa.json), --qa-strict makes them exit 1,
-# --qa-allow flicker@2-3 accepts an effect the scene means to have
+# --qa-allow flicker@2-3 accepts an effect the scene means to have, --qa-loop checks that a loop has no visible seam
 node scripts/render.mjs my-video/index.html --out video.mp4 --qa
 
 # cinematic motion blur: 8 sub-frames per frame, shutter open for half a frame
