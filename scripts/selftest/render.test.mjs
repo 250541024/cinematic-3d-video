@@ -101,9 +101,11 @@ test('--workers auto picks the count from CPUs, frames and memory, and matches o
   const one = path.join(tmp, 'wa-one.mp4'), auto = path.join(tmp, 'wa-auto.mp4');
   ok([smoke, '--out', one, '--duration', '4', ...SIZE]);
   const out = ok([smoke, '--out', auto, '--duration', '4', '--workers', 'auto', ...SIZE]);
-  const n = Number(/--workers auto: (\d+) /.exec(out)?.[1]);
+  const [, count, freeGB] = /--workers auto: (\d+) \(\d+ CPUs, \d+ frames to capture, ([\d.]+) GB free memory\)/.exec(out) || [];
+  const n = Number(count);
   const byCpu = Math.floor(os.availableParallelism() / 2);
-  if (os.freemem() > 4 * 2 ** 30) assert.equal(n, Math.max(1, Math.min(4, byCpu)), out); // 120 frames allow 4
+  // Free memory as the renderer saw it: other test files render at the same time, so it moves.
+  if (Number(freeGB) > 4) assert.equal(n, Math.max(1, Math.min(4, byCpu)), out); // 120 frames allow 4
   else assert.ok(n >= 1 && n <= 4, out);
   if (n > 1) assert.match(out, new RegExp(`, ${n} workers`));
   assert.equal(probe(auto).video.nb_read_frames, '120');
