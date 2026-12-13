@@ -168,6 +168,13 @@ node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --
 # Videonun yanına ek dosyalar: video.poster.png (4. saniyedeki kare, sıkıştırmasız, kapak görseli için)
 # ve video.gif (döngüde oynayan önizleme, 15 fps, uzun kenarı 640 px)
 node scripts\render.mjs my-video\index.html --out video.mp4 --poster 4 --gif
+
+# Büyük bir model ya da çok sayıda doku yükleyen sahne: window.__ready için 180 saniyeye kadar bekle (varsayılan 60)
+node scripts\render.mjs my-video\index.html --out video.mp4 --timeout 180
+
+# Canlı önizlemeyi başka bir portta aç (--port 0 boş bir port seçer) ve renderer sürümünü yazdır
+node scripts\render.mjs my-video\index.html --serve --port 8080
+node scripts\render.mjs --version
 ```
 
 Three.js r170 repoya dahildir (`templates/starter/vendor/three`); başlangıç sahnesi ve örnekler internetsiz render
