@@ -13,7 +13,11 @@ intro yap, dikey 1080x1920"* de; bu skill sayesinde sahneyi o yazar, kare kare r
 |---|---|---|
 | ![Logo/başlık açılışı](examples/title-reveal/preview.gif) | ![Ürün tanıtımı](examples/product-turntable/preview.gif) | ![Kamera turu](examples/fly-through/preview.gif) |
 
-<sub>Bu skill ile render edildi (`examples/`, her biri 5 sn, 960x540, `--scale 2`); burada küçük GIF olarak gösteriliyor.</sub>
+| Kinetik tipografi | Dikey sosyal medya reklamı (1080x1920) |
+|---|---|
+| ![Kinetik tipografi](examples/kinetic-type/preview.gif) | ![Dikey sosyal medya reklamı](examples/vertical-social/preview.gif) |
+
+<sub>Bu skill ile render edildi (`examples/`, her biri 5 sn, 960x540 ya da 540x960, `--scale 2`); burada küçük GIF olarak gösteriliyor.</sub>
 
 Claude'a **3D animasyon tarzı videolar** (logo/başlık açılışları, ürün tanıtımları, soyut hareket grafikleri, kamera
 turları) yapmayı öğreten bir skill. Claude kodla bir Three.js sahnesi yazar, sahne headless Chrome'da kare kare
@@ -197,9 +201,9 @@ aynı istekleri skill'in iki sürümüyle (iki git ref'i), aynı modelle ve haf�
   `vendor/three` içinde Three.js r170 var, internet gerekmez
 - `templates/blender/`: Blender şablonu (Cycles, varsa GPU)
 - `references/`: sahne sözleşmesi, sinematografi rehberi, denenmiş altı görünüm, sorun giderme, Blender notları
-- `examples/`: en üstteki üç örnek sahne (her birinin `preview.gif` dosyasıyla), `--audio` ile verilen müziğe
-  göre atan audio-reactive örneği (müzik olmadan da hareket eder), harekete geçirici bir kartla biten 1080x1920
-  ürün reklamı vertical-social ve kelimeleri harf harf kuran kinetic-type. Başlangıç sahnesinin `lib/`
+- `examples/`: en üstteki beş örnek sahne (her birinin `preview.gif` dosyasıyla): title-reveal, product-turntable,
+  fly-through, kelimeleri harf harf kuran kinetic-type ve harekete geçirici bir kartla biten 1080x1920 ürün reklamı
+  vertical-social; bir de `--audio` ile verilen müziğe göre atan audio-reactive (müzik olmadan da hareket eder). Başlangıç sahnesinin `lib/`
   klasörünü kullandıkları için repo kökünden `--root .` ile render edilirler:
   `node scripts\render.mjs examples\title-reveal\index.html --root . --out baslik.mp4`
   `node scripts\render.mjs examples\audio-reactive\index.html --root . --audio muzik.mp3 --out pulse.mp4`
