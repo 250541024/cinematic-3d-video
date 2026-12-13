@@ -108,6 +108,16 @@ Başlamak için birkaç prompt:
 Claude tam render'dan önce karelerden oluşan tek bir kontak sayfasına bakar. Böylece uzun render'ı beklemeden
 görünümü yönlendirebilirsin ("ışık daha sıcak olsun", "kamera daha yavaş").
 
+## Bu skill ile yapılanlar
+
+Bu skill ile yapılmış videolar:
+
+| | |
+|---|---|
+| <img src="https://github.com/user-attachments/assets/0bfd4584-9e16-4e26-b852-092b5c7579d4" width="400" alt="RepoDNA tanıtım videosu"> | **[RepoDNA](https://github.com/Cihanak1/RepoDNA) tanıtım videosu**, [@Cihanak1](https://github.com/Cihanak1)<br>30 sn, 1920x1080, 30 fps; mobil için 1080x1350 (4:5) sürümü de var. `--scale 2` ve hareket bulanıklığıyla, `--qa` uyarısı olmadan. Windows 11'de Microsoft Edge ile (GPU WebGL) render edildi. ([#47](https://github.com/cumalibilgic/cinematic-3d-video/issues/47)) |
+
+Sen de bir video yaptıysan, linki ya da GIF'iyle kısa bir açıklama yazıp issue aç; buraya eklenebilir.
+
 ## Hızlı başlangıç
 
 ```powershell
