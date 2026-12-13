@@ -307,3 +307,21 @@ installTimeline({ duration: 1, update: () => {}, render: stage.render });
     assert.equal(rep.warnings.some((w) => w.check === 'contrast' && w.text === 'YELLOW'), hide, JSON.stringify(rep.warnings));
   }
 });
+
+test('--qa --sheet frames the stills that have a warning in red and names their checks', () => {
+  // Dark blue until 2 s, then white (blank, blown-out, and white text on it is unreadable): stills at 0.5 and 2.5 s.
+  const scene = writeScene('sheet-qa', `<!doctype html><body style="margin:0;background:#235">
+    <div id=a style="position:absolute;left:30%;top:40%;font:700 60px Arial;color:#fff">TITLE</div>
+    <script>window.__duration = 4; window.seek = (t) => { document.body.style.background = t > 2 ? '#fff' : '#235'; }; window.seek(0); window.__ready = true;</script>`);
+  const d = path.join(tmp, 'sheet-qa');
+  const out = run([scene, '--stills', '0.5,2.5', '--qa', '--sheet', '--out', d, '--width', '640', '--height', '360']).out;
+  assert.match(out, /sheet\.png \(2x1, 1 framed in red by --qa\)/);
+  // The sheet is 1280x360: the left cell (0.5 s) has no red border, the right one (2.5 s) has.
+  const px = (x, y) => [...spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(d, 'sheet.png'), '-vf', `crop=1:1:${x}:${y}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 20 }).stdout];
+  const red = ([r, g, b]) => r > 180 && g < 80 && b < 80;
+  assert.ok(!red(px(1, 180)) && !red(px(638, 180)), `left cell: ${px(1, 180)}`);
+  assert.ok(red(px(641, 180)) && red(px(1278, 180)) && red(px(960, 1)), `right cell: ${px(641, 180)} ${px(960, 1)}`);
+  // Without --qa the sheet has no marks.
+  const plain = path.join(tmp, 'sheet-plain');
+  assert.match(ok([scene, '--stills', '0.5,2.5', '--sheet', '--out', plain, '--width', '640', '--height', '360']), /sheet\.png \(2x1\)/);
+});

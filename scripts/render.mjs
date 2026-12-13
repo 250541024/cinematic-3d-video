@@ -47,6 +47,7 @@
  *   --workers 4                  render with N parallel Chrome instances (big win on software WebGL / many cores);
  *                                auto picks N (1-4) from the CPU count, the frame count and free memory, and says why
  *   --sheet                      with --stills: also write sheet.png, all stills in one image with time labels
+ *                                (with --qa, stills that have a warning are framed in red and name the checks)
  *   --qa                         check the frames for black/flat, too dark or blown-out pictures, frozen stretches,
  *                                flicker, and HTML text outside the frame or the safe area or hard to read against
  *                                what is behind it (contrast); prints QA lines and
@@ -1376,7 +1377,19 @@ async function main() {
         files.push(file);
         console.error('wrote ' + file);
       }
+      let qaResult = null;
+      if (qa) {
+        const qaStart = Date.now();
+        const frames = files.map((f) => qaStill(f, { width, height, white: qaWhite }));
+        const picture = qaPicture(frames, stills, { stills: true, duration: sceneDuration, alpha });
+        const contrast = await checkContrast(probe.S);
+        const textWarnings = [...qaText(textSamples, { width, height, stills: true }), ...contrast.warnings];
+        if (contrast.ratios) picture.metrics = { ...picture.metrics, textContrast: contrast.ratios };
+        qaResult = qaReport({ file: qaFile, out, kind: 'stills', width, height, duration: sceneDuration, picture, textWarnings, white: qaWhite, ms: Date.now() - qaStart, allow: qaAllow });
+      }
+      // The contact sheet comes after --qa, so stills with a warning can be framed in red and labelled with its checks.
       if (o.sheet && files.length) {
+        const marks = stills.map((t) => [...new Set((qaResult?.warnings || []).filter((w) => w.start - 1e-6 <= t && t <= w.end + 1e-6).map((w) => w.check))].sort((x, y) => QA_CHECKS.indexOf(x) - QA_CHECKS.indexOf(y)));
         const n = files.length;
         const cols = n === 1 ? 1 : Math.min(n, n > 4 ? 3 : 2);
         const rows = Math.ceil(n / cols);
@@ -1388,10 +1401,13 @@ async function main() {
         const font = sheetFont();
         // Label size from the cell's width (as if it were 16:9), so tall portrait cells do not get huge labels.
         const fontSize = Math.max(10, Math.round(Math.min(cellH, (cellW * 9) / 16) / 14));
-        const label = (i) => `,drawtext=${font ? `fontfile='${font}':` : ''}text='${stills[i]}s':x=8:y=8:fontsize=${fontSize}:fontcolor=white:box=1:boxcolor=black@0.5`;
+        const fontArg = font ? `fontfile='${font}':` : '';
+        const label = (i) => `,drawtext=${fontArg}text='${stills[i]}s':x=8:y=8:fontsize=${fontSize}:fontcolor=white:box=1:boxcolor=black@0.5` +
+          (marks[i].length ? `,drawtext=${fontArg}text='QA\\: ${marks[i].join(', ')}':x=8:y=h-th-8:fontsize=${fontSize}:fontcolor=white:box=1:boxcolor=0xd01c1c@0.9:boxborderw=4` : '');
+        const frame = (i) => (marks[i].length ? `,drawbox=x=0:y=0:w=iw:h=ih:color=0xd01c1c:t=${Math.max(3, Math.round(cellW / 160))}` : '');
         const layout = files.map((_, i) => `${(i % cols) * cellW}_${Math.floor(i / cols) * cellH}`).join('|');
         const build = (labels) => [...args, '-filter_complex',
-          files.map((_, i) => `[${i}:v]scale=${cellW}:${cellH}${labels ? label(i) : ''}[v${i}]`).join(';') + ';' +
+          files.map((_, i) => `[${i}:v]scale=${cellW}:${cellH}${frame(i)}${labels ? label(i) : ''}[v${i}]`).join(';') + ';' +
           (n === 1 ? '[v0]null[o]' : files.map((_, i) => `[v${i}]`).join('') + `xstack=inputs=${n}:layout=${layout}:fill=black[o]`),
           '-map', '[o]', '-frames:v', '1', path.join(out, 'sheet.png')];
         let r = spawnSync('ffmpeg', build(true));
@@ -1400,17 +1416,10 @@ async function main() {
           r = spawnSync('ffmpeg', build(false));
         }
         if (r.status !== 0) console.error('could not build the contact sheet: ' + r.stderr);
-        else console.error(`wrote ${path.join(out, 'sheet.png')} (${cols}x${rows})`);
-      }
-      let qaResult = null;
-      if (qa) {
-        const qaStart = Date.now();
-        const frames = files.map((f) => qaStill(f, { width, height, white: qaWhite }));
-        const picture = qaPicture(frames, stills, { stills: true, duration: sceneDuration, alpha });
-        const contrast = await checkContrast(probe.S);
-        const textWarnings = [...qaText(textSamples, { width, height, stills: true }), ...contrast.warnings];
-        if (contrast.ratios) picture.metrics = { ...picture.metrics, textContrast: contrast.ratios };
-        qaResult = qaReport({ file: qaFile, out, kind: 'stills', width, height, duration: sceneDuration, picture, textWarnings, white: qaWhite, ms: Date.now() - qaStart, allow: qaAllow });
+        else {
+          const marked = marks.filter((m) => m.length).length;
+          console.error(`wrote ${path.join(out, 'sheet.png')} (${cols}x${rows}${marked ? `, ${marked} framed in red by --qa` : ''})`);
+        }
       }
       failOnPageErrors([probe]);
       if (qaStrict && !qaResult.ok) die(`--qa-strict: QA reported ${qaResult.warnings.length} warning(s)`);
