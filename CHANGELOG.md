@@ -4,6 +4,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- `examples/3d-title`: a 3D title built from cubes (one per pixel of the text drawn on a hidden canvas, so no font
+  file) that fly in from the depth and lock into place, then a slow camera move and a light sweep (#71). It is
+  registered with `trackText()`, works at any aspect ratio and passes `--qa` with no warnings at 16:9, 9:16, 4:5,
+  1:1 and 720p (contrast 4.4-4.6:1); both READMEs show its preview.
+
 ### Changed
 - CI also runs on Windows (#70), where both maintainers work and where problems such as #44, #45 and #67 showed up:
   `--doctor` and the command-line, rendering and helper tests, Windows-only tests included (about 11 minutes). The
@@ -13,6 +19,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   180 s, for slow machines (a test hit the 180 s limit on the Windows runner and on an AMD laptop).
 
 ### Fixed
+- `trackText()` measured one box around the whole object, whose corners mix near and far when it is turned or spread
+  in depth, so `--qa` reported 3D text that was well inside the frame as cut off. It now projects each mesh's own box
+  (each instance's for an InstancedMesh) and skips instances scaled to zero, which are hidden.
 - The Blender template wrote its frames to the drive root instead of the working folder: Blender resolves a relative
   output path against the root when no .blend file is open, so `--out frames` wrote `C:\frames\` on Windows and the
   encode line in `references/blender.md` found nothing. `--out` is now made absolute first. Found with Blender 5.3.1

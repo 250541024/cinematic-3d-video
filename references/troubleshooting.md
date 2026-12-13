@@ -55,8 +55,9 @@ what is really behind each text; 3D text registered with `trackText` is left out
 measured from the frame (light and tone mapping change it), so it is checked the same way; fades in and out are skipped, and with `--alpha` it is not run (the background is
 not known yet). It adds a second or two to a render. Text that is fainter than 30% opacity, entirely off screen, or out of place for less than 0.25 s (a title sliding in) is
 not reported. HTML text is found on its own. Text drawn in WebGL or on a canvas is only checked when the page reports
-it: in the starter call `trackText(mesh, 'TITLE', camera)` once per text object (it checks the box around the mesh,
-which is a little larger than the letters when the mesh is turned); other pages can define `window.__qaText()` (see
+it: in the starter call `trackText(mesh, 'TITLE', camera)` once per text object (it checks the box around each mesh
+in it, or each cube of an InstancedMesh, as drawn; instances scaled to zero count as hidden, see
+`examples/3d-title`); other pages can define `window.__qaText()` (see
 `references/contract.md`).
 
 A warning for an effect you want (a strobe, a held end card, a white flash) is turned into a note with
