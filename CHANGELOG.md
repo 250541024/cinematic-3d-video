@@ -9,6 +9,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   without it to see what is behind it, and its colour is taken from the frame, since light and tone mapping change it.
   Other pages can take part by defining `window.__qaHideText(hidden)` and can give `color` and `size` in
   `window.__qaText()` boxes (`references/contract.md`).
+- With `--stills --sheet --qa`, the stills that have a QA warning are framed in red on `sheet.png` and labelled with
+  the checks (`QA: blank, contrast`), and the renderer says how many. A sheet without warnings looks as before.
 
 ## [0.5.0] - 2026-12-13
 
