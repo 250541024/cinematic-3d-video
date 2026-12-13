@@ -272,3 +272,38 @@ test('--qa contrast measures text when it is fully shown, not while it fades in 
     assert.ok(!qaJson(`${a}.qa.json`).checks.includes('contrast'));
   }
 });
+
+test('--qa contrast checks 3D text from trackText() and page text that window.__qaHideText() can hide', () => {
+  // On a light grey stage: a light 3D label is hard to read, a dark one is not. Their colours are measured from the
+  // frame (light and tone mapping change them), by drawing it with and without the text.
+  const d = path.join(tmp, 'contrast-3d');
+  fs.cpSync(path.join(root, 'templates', 'starter'), d, { recursive: true });
+  fs.writeFileSync(path.join(d, 'index.html'), fs.readFileSync(path.join(d, 'index.html'), 'utf8')
+    .replace(/<script type="module">[\s\S]*<\/script>/, `<script type="module">
+import { THREE, createStage, installTimeline, trackText } from './lib/stage.js';
+const stage = createStage({ bloom: null, background: 0xd8d8d8 });
+const { scene, camera } = stage;
+camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0);
+const label = (color, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.8), new THREE.MeshBasicMaterial({ color })); m.position.y = y; scene.add(m); return m; };
+trackText(label(0xf4f4f4, 1), 'PALE 3D', camera);
+trackText(label(0x151515, -1), 'DARK 3D', camera);
+installTimeline({ duration: 1, update: () => {}, render: stage.render });
+</script>`).replace(/<div id="title".*<\/div>/, ''));
+  const dir = path.join(tmp, 'contrast-3d-out');
+  ok([path.join(d, 'index.html'), '--stills', '0.5', '--qa', '--out', dir, ...SIZE]);
+  const r = qaJson(`${dir}.qa.json`);
+  assert.deepEqual(r.warnings.filter((w) => w.check === 'contrast').map((w) => w.text), ['PALE 3D'], JSON.stringify(r.warnings));
+  assert.ok(r.metrics.textContrast['PALE 3D'] < 1.5 && r.metrics.textContrast['DARK 3D'] > 7, JSON.stringify(r.metrics.textContrast));
+
+  // A canvas page reports its text's colour itself and hides it on request; without __qaHideText it is not checked.
+  const hook = (hide) => `<script>let hidden = false; ${hide ? 'window.__qaHideText = (h) => { hidden = h; };' : ''}
+    window.__qaText = () => [{ text: 'YELLOW', x0: 40, y0: 70, x1: 200, y1: 110, color: '#ffe680', size: 36 }];</script>`;
+  const draw = 'g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); if (!window.hidden) { g.fillStyle = "#ffe680"; g.font = "36px sans-serif"; g.fillText("YELLOW", 40, 105); }';
+  for (const hide of [true, false]) {
+    const scene = canvasScene(`contrast-canvas-${hide}`, 1, draw.replace('window.hidden', 'hidden'), hook(hide));
+    const out = path.join(tmp, `contrast-canvas-${hide}-out`);
+    ok([scene, '--stills', '0.5', '--qa', '--out', out, ...SIZE]);
+    const rep = qaJson(`${out}.qa.json`);
+    assert.equal(rep.warnings.some((w) => w.check === 'contrast' && w.text === 'YELLOW'), hide, JSON.stringify(rep.warnings));
+  }
+});
