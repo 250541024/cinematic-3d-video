@@ -616,7 +616,8 @@ const QA = {
   contrastSmall: 4.5, // WCAG contrast ratio that text needs against what is behind it ...
   contrastLarge: 3,   // ... or, when large (24 px, or 18.5 px bold, at 1080p: scaled with the frame's short side)
   contrastShare: 0.2, // the ratio is the one that 80% of the area behind the text reaches (busy backgrounds vary)
-  contrastSamples: 3, // moments checked per text while it is visible
+  contrastStep: 0.5,  // seconds between the moments checked while a text is fully shown ...
+  contrastMax: 40,    // ... and at most this many per text (a long video is checked more sparsely)
   loopRatio: 3,       // --qa-loop: the step from the last frame back to the first may be this many times the steps
                       // next to it (first and last step of the video): more is a jump
   loopMin: 1,         // ... and a jump is never reported below this mean change per pixel (0..255)
@@ -947,8 +948,8 @@ const luminance = (r, g, b) => 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(
 const contrastRatio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /**
- * The moments to check. Per text, up to QA.contrastSamples frames spread over those where it is fully shown (at
- * least 95% of its highest opacity: a fade in or out is not meant to be read). Texts share a moment when they are
+ * The moments to check. Per text, one frame every QA.contrastStep seconds (at most QA.contrastMax, spread evenly) of
+ * those where it is fully shown (at least 95% of its highest opacity: a fade in or out is not meant to be read). Texts share a moment when they are
  * fully shown within 0.25 s of it, so one redraw serves many texts (kinetic type has one element per letter).
  * Returns [{ t, items: [rect, ...] }].
  */
@@ -966,8 +967,10 @@ function contrastMoments(samples, { width, height }) {
     const top = Math.max(...list.map(({ r }) => strength(r)));
     const full = list.filter(({ r }) => strength(r) >= 0.95 * top);
     for (const e of full) at.set(`${text}\0${e.t}`, e.r);
-    const k = Math.min(QA.contrastSamples, full.length);
-    for (let j = 0; j < k; j++) picks.push({ text, ...full[Math.floor(((j + 0.5) / k) * full.length)] });
+    let chosen = [];
+    for (const e of full) if (!chosen.length || e.t - chosen[chosen.length - 1].t >= QA.contrastStep - 1e-6) chosen.push(e);
+    if (chosen.length > QA.contrastMax) chosen = Array.from({ length: QA.contrastMax }, (_, j) => chosen[Math.floor(((j + 0.5) / QA.contrastMax) * chosen.length)]);
+    for (const e of chosen) picks.push({ text, ...e });
   }
   picks.sort((a, b) => a.t - b.t);
   const moments = [];
