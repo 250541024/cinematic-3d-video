@@ -1205,7 +1205,9 @@ async function main() {
         // ffmpeg's drawtext finds fonts through fontconfig, which has no config on Windows (it crashes there), so give it
         // a font file. If drawtext still fails (an ffmpeg build without it), the sheet is written without labels.
         const font = sheetFont();
-        const label = (i) => `,drawtext=${font ? `fontfile='${font}':` : ''}text='${stills[i]}s':x=8:y=8:fontsize=${Math.round(cellH / 14)}:fontcolor=white:box=1:boxcolor=black@0.5`;
+        // Label size from the cell's width (as if it were 16:9), so tall portrait cells do not get huge labels.
+        const fontSize = Math.max(10, Math.round(Math.min(cellH, (cellW * 9) / 16) / 14));
+        const label = (i) => `,drawtext=${font ? `fontfile='${font}':` : ''}text='${stills[i]}s':x=8:y=8:fontsize=${fontSize}:fontcolor=white:box=1:boxcolor=black@0.5`;
         const layout = files.map((_, i) => `${(i % cols) * cellW}_${Math.floor(i / cols) * cellH}`).join('|');
         const build = (labels) => [...args, '-filter_complex',
           files.map((_, i) => `[${i}:v]scale=${cellW}:${cellH}${labels ? label(i) : ''}[v${i}]`).join(';') + ';' +
