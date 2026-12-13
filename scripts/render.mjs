@@ -36,6 +36,9 @@
  *   --gif                        also write <name>.gif, a looping preview (15 fps, long side 640 px, own palette)
  *   --png                        capture PNG instead of JPEG q92 (slower, lossless capture)
  *   --gl auto|gpu|software       WebGL backend. auto = GPU, falls back to software if there is no WebGL
+ *   --compositing auto|gpu|cpu   where Chrome composites the page (WebGL stays on the GPU). auto = GPU, but when the
+ *                                first screenshots take 300 ms or more, restart Chrome with CPU compositing and say so
+ *                                (on an AMD laptop that made renders 8-12x faster; on NVIDIA CPU was 1.5-2x slower)
  *   --timeout 60                 seconds to wait for the scene to set window.__ready
  *   --root dir                   folder served to the page (default: the scene's folder)
  *   --query "a=1&b"              append a query string to the scene URL (the page can read it from location.search)
@@ -80,7 +83,7 @@ const KNOWN_FLAGS = new Set([
   'stills', 'sheet', 'check', 'alpha', 'out', 'png', 'blur', 'shutter', 'workers',
   'timeout', 'crf', 'preset', 'start', 'end', 'duration', 'gl', 'audio', 'query',
   'no-cache', 'cache-dir', 'verbose', 'allow-errors', 'qa', 'qa-strict', 'qa-white', 'qa-allow', 'qa-loop',
-  'audio-fade', 'audio-start', 'poster', 'gif',
+  'audio-fade', 'audio-start', 'poster', 'gif', 'compositing',
 ]);
 // Switches that never take a value: `--check scene.html` must not read the scene path as the value of --check.
 const BOOLEAN_FLAGS = new Set(['doctor', 'help', 'version', 'serve', 'sheet', 'check', 'alpha', 'png', 'verbose', 'no-cache', 'allow-errors', 'qa', 'qa-strict', 'qa-loop', 'gif']);
@@ -349,7 +352,7 @@ function sheetFont() {
   return file ? file.split(path.sep).join('/').replace(/:/g, '\\:') : null;
 }
 
-async function launchChrome(chromePath, { software, width, height }) {
+async function launchChrome(chromePath, { software, cpuCompositing, width, height }) {
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c3v-'));
   const args = [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${userDir}`,
@@ -359,6 +362,11 @@ async function launchChrome(chromePath, { software, width, height }) {
     `--window-size=${width},${height}`, 'about:blank',
   ];
   if (software) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
+  // WebGL still runs on the GPU; only the page compositor moves to the CPU, so a screenshot is not read back from the
+  // GPU. Measured on 2026-12-13: on a Windows laptop with AMD graphics a capture went from about 600 ms (at any size)
+  // to 40-65 ms; on an NVIDIA machine renders got 1.5x (1080p) to 2x (4K) slower. So --compositing auto only turns it
+  // on where screenshots are slow (see SLOW_CAPTURE).
+  if (cpuCompositing) args.push('--disable-gpu-compositing');
   if (process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0) args.push('--no-sandbox');
 
   const proc = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -506,8 +514,8 @@ function analyseAudio(file, seconds, offset = 0) {
   return out;
 }
 
-async function openSession(chromePath, { software, width, height, scale, verbose, alpha, cache, audio }) {
-  const chrome = await launchChrome(chromePath, { software, width, height });
+async function openSession(chromePath, { software, cpuCompositing, width, height, scale, verbose, alpha, cache, audio }) {
+  const chrome = await launchChrome(chromePath, { software, cpuCompositing, width, height });
   const cdp = await CDP.connect(chrome.wsUrl);
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
@@ -577,6 +585,29 @@ const GL_PROBE = `(() => {
   const e = g.getExtension('WEBGL_debug_renderer_info');
   return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER);
 })()`;
+
+// --compositing auto: Chrome is restarted with CPU compositing when the mean of `samples` test screenshots is `ms` or
+// more. Where the screenshot was not the bottleneck a capture took 20-65 ms; on the AMD laptop where it was, captures
+// alternated between about 50-200 ms and 550-970 ms (mean about 450 ms, about 600 ms over a whole render), so the
+// mean is used, not the median. C3V_SLOW_CAPTURE_MS overrides the limit (the self-test sets 0 to force the restart).
+const SLOW_CAPTURE = {
+  samples: 8,
+  ms: process.env.C3V_SLOW_CAPTURE_MS !== undefined ? Number(process.env.C3V_SLOW_CAPTURE_MS) : 250,
+};
+
+// Mean time of a few screenshots, each of a newly drawn frame (seek, one animation frame, capture), in ms.
+async function captureSpeed(S, t0) {
+  const ms = [];
+  for (let k = 0; k < SLOW_CAPTURE.samples; k++) {
+    await evaluate(S, `(async () => { window.seek(${t0 + k * 0.05}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); })()`);
+    const start = performance.now();
+    await withTimeout(S('Page.captureScreenshot', { format: 'jpeg', quality: 92 }), 60000, 'Chrome did not return a test screenshot within 60 s');
+    ms.push(performance.now() - start);
+    // Three quick ones in a row: not a slow machine, so stop here and keep the check short on fast ones.
+    if (ms.length === 3 && Math.max(...ms) < SLOW_CAPTURE.ms / 2) break;
+  }
+  return ms.reduce((a, b) => a + b, 0) / ms.length;
+}
 
 // ---------------------------------------------------------------- --workers auto
 // Measured on the starter at 1080p: with 28 logical CPUs 4 workers were fastest, on GPU and on software WebGL (2.1x
@@ -1202,6 +1233,12 @@ async function main() {
   if (o.gl === true || !['auto', 'gpu', 'software'].includes(mode)) {
     die(`--gl must be one of: auto, gpu, software (got "${o.gl === true ? '' : o.gl}")`);
   }
+  const compositing = o.compositing === undefined ? 'auto' : String(o.compositing);
+  if (o.compositing === true || !['auto', 'gpu', 'cpu'].includes(compositing)) {
+    die(`--compositing must be one of: auto, gpu, cpu (got "${o.compositing === true ? '' : o.compositing}")`);
+  }
+  // CPU compositing from the start with --compositing cpu; with auto, switched on below if screenshots are slow.
+  let cpuCompositing = compositing === 'cpu';
   const audioFile = o.audio && o.audio !== true ? o.audio : null;
   if (audioFile && !fs.existsSync(audioFile)) die(`audio file not found: ${audioFile}`);
   if (o['audio-fade'] !== undefined && !audioFile) die('--audio-fade needs --audio');
@@ -1263,7 +1300,7 @@ async function main() {
   try {
     let software = mode === 'software';
     const open = async (sw, audio) => {
-      const s = await openSession(chromePath, { width, height, scale, verbose: !!o.verbose, alpha, cache, audio, software: sw });
+      const s = await openSession(chromePath, { width, height, scale, verbose: !!o.verbose, alpha, cache, audio, software: sw, cpuCompositing });
       sessions.push(s);
       return s;
     };
@@ -1314,10 +1351,24 @@ async function main() {
       probe = await open(software, audio);
       await prepare(probe.S);
     } else if (audioFile && stills) {
-      const a = analyseAudio(audioFile, Math.max(...stills) + 1, audioStart);
+      audio = analyseAudio(audioFile, Math.max(...stills) + 1, audioStart);
       await closeAll();
-      probe = await open(software, a);
+      probe = await open(software, audio);
       await prepare(probe.S);
+    }
+
+    // --compositing auto: when the screenshot itself is the slow step (about 600 ms at any size on an AMD laptop with
+    // GPU compositing), restart Chrome with CPU compositing before anything is captured. Software WebGL already
+    // composites on the CPU, and --check takes no screenshots.
+    if (compositing === 'auto' && !software && !check) {
+      const ms = await captureSpeed(probe.S, t0);
+      if (ms >= SLOW_CAPTURE.ms) {
+        console.error(`Screenshots took about ${Math.round(ms)} ms each; restarting Chrome with --disable-gpu-compositing (WebGL stays on the GPU; --compositing gpu keeps the GPU compositor).`);
+        cpuCompositing = true;
+        await closeAll();
+        probe = await open(software, audio);
+        await prepare(probe.S);
+      }
     }
 
     if (check) {
