@@ -49,7 +49,8 @@ same call that draws each frame.
 | `text "..." is inside the bottom 15% safe margin` | Text is closer to the edge than the safe area: 5% on every side, and for vertical video 10% at the top and 15% at the bottom, where social apps put their buttons and captions | Move it inwards (for vertical video, bottom at least `16vh`) |
 
 For the contrast check the frame is drawn again at a few moments with all HTML text made transparent, so it measures
-what is really behind each text; fades in and out are skipped, and with `--alpha` it is not run (the background is
+what is really behind each text; 3D text registered with `trackText` is left out of that frame too, and its colour is
+measured from the frame (light and tone mapping change it), so it is checked the same way; fades in and out are skipped, and with `--alpha` it is not run (the background is
 not known yet). It adds a second or two to a render. Text that is fainter than 30% opacity, entirely off screen, or out of place for less than 0.25 s (a title sliding in) is
 not reported. HTML text is found on its own. Text drawn in WebGL or on a canvas is only checked when the page reports
 it: in the starter call `trackText(mesh, 'TITLE', camera)` once per text object (it checks the box around the mesh,
