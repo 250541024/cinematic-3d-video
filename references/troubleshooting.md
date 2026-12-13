@@ -49,7 +49,8 @@ same call that draws each frame.
 | `contrast ... text "..." is hard to read against what is behind it` | While fully shown, the text has less than 4.5:1 contrast (WCAG) with what is behind it, or 3:1 when large (24 px, or 18.5 px bold, at 1080p); 80% of the area behind it must reach that | Darken or blur the area behind the text (a gradient scrim, a darker floor), change the text colour, or add a dark `text-shadow` (alpha 0.5 or more counts) |
 | `text "..." is inside the bottom 15% safe margin` | Text is closer to the edge than the safe area: 5% on every side, and for vertical video 10% at the top and 15% at the bottom, where social apps put their buttons and captions | Move it inwards (for vertical video, bottom at least `16vh`) |
 
-For the contrast check the frame is drawn again at a few moments with all HTML text made transparent, so it measures
+For the contrast check the frame is drawn again every half second while a text is shown, with all HTML text made
+transparent, so it measures
 what is really behind each text; 3D text registered with `trackText` is left out of that frame too, and its colour is
 measured from the frame (light and tone mapping change it), so it is checked the same way; fades in and out are skipped, and with `--alpha` it is not run (the background is
 not known yet). It adds a second or two to a render. Text that is fainter than 30% opacity, entirely off screen, or out of place for less than 0.25 s (a title sliding in) is
