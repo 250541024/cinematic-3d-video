@@ -98,13 +98,16 @@ export function createStage({
 }
 
 /**
- * Lets `render.mjs --qa` check 3D text (a text mesh, a plane with a canvas texture) against the frame edges and the
- * safe area, like HTML text: call it once per text object. The object's on-screen box is reported through
- * window.__qaText() while it is visible, in front of the camera and at least 30% opaque.
+ * Lets `render.mjs --qa` check 3D text (a text mesh, a plane with a canvas texture) like HTML text: against the frame
+ * edges and the safe area, and for contrast with what is behind it. Call it once per text object. The object's
+ * on-screen box is reported through window.__qaText() while it is visible, in front of the camera and at least 30%
+ * opaque; for the contrast check, window.__qaHideText(true) makes the frames installTimeline draws leave it out.
  */
 const trackedText = [];
+let textHidden = false;
 export function trackText(object, label, camera) {
   trackedText.push({ object, label: String(label), camera });
+  window.__qaHideText = (hide) => { textHidden = Boolean(hide); };
   window.__qaText = () => trackedText.flatMap(({ object, label, camera }) => {
     for (let o = object; o; o = o.parent) if (!o.visible) return [];
     const mats = [object.material].flat().filter(Boolean);
@@ -124,6 +127,14 @@ export function trackText(object, label, camera) {
   });
 }
 
+// Draws a frame, without the tracked text while --qa asks for that (see trackText).
+function drawFrame(render) {
+  if (!textHidden) return render();
+  const shown = trackedText.map(({ object }) => object.visible);
+  for (const { object } of trackedText) object.visible = false;
+  try { render(); } finally { trackedText.forEach(({ object }, i) => { object.visible = shown[i]; }); }
+}
+
 /**
  * Connects the scene to the renderer script.
  *   update(t)  - set every animated value for time t (seconds). Must be a pure function of t.
@@ -132,7 +143,7 @@ export function trackText(object, label, camera) {
  */
 export function installTimeline({ duration, update, render }) {
   let lastT = 0;
-  const seek = (t) => { lastT = t; update(t); render(); };
+  const seek = (t) => { lastT = t; update(t); drawFrame(render); };
   window.__duration = duration;
   window.seek = seek;
   if (new URLSearchParams(location.search).has('live')) {

@@ -627,6 +627,21 @@ const QA = {
 // Visible text in the page: one box per text node (union of its line boxes), with its effective opacity.
 const TEXT_PROBE = `(() => {
   const out = [];
+  // Colours as [r, g, b, a] (0-255, alpha 0-1), from a computed style or any CSS colour.
+  const rgba = (v) => {
+    const m = String(v).match(/-?[\\d.]+/g);
+    if (!m || m.length < 3) return null;
+    const k = String(v).startsWith('color(') ? 255 : 1;
+    return [+m[0] * k, +m[1] * k, +m[2] * k, m[3] === undefined ? 1 : +m[3]];
+  };
+  const anyColor = (v) => {
+    if (Array.isArray(v)) return v.length >= 3 && v.every(Number.isFinite) ? [v[0], v[1], v[2], v[3] ?? 1] : null;
+    const c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = '#010203'; c.fillStyle = String(v);
+    const f = c.fillStyle;
+    if (f === '#010203' && String(v).toLowerCase() !== '#010203') return null;
+    return f[0] === '#' ? [parseInt(f.slice(1, 3), 16), parseInt(f.slice(3, 5), 16), parseInt(f.slice(5, 7), 16), 1] : rgba(f);
+  };
   const walk = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const text = n.textContent.replace(/\\s+/g, ' ').trim();
@@ -649,12 +664,6 @@ const TEXT_PROBE = `(() => {
     if (x1 <= x0) continue;
     // Colour, size and the strongest shadow or outline, for the contrast check. Colours as [r, g, b, a] in 0..255/0..1.
     const cs = getComputedStyle(el);
-    const rgba = (v) => {
-      const m = String(v).match(/-?[\\d.]+/g);
-      if (!m || m.length < 3) return null;
-      const k = String(v).startsWith('color(') ? 255 : 1;
-      return [+m[0] * k, +m[1] * k, +m[2] * k, m[3] === undefined ? 1 : +m[3]];
-    };
     const shadows = cs.textShadow === 'none' ? [] : (cs.textShadow.match(/(rgba?|color)\\([^)]*\\)/g) || []).map(rgba).filter(Boolean);
     if (parseFloat(cs.webkitTextStrokeWidth) > 0) shadows.push(rgba(cs.webkitTextStrokeColor));
     const halo = shadows.filter(Boolean).sort((a, b) => b[3] - a[3])[0] || null;
@@ -664,7 +673,12 @@ const TEXT_PROBE = `(() => {
   if (typeof window.__qaText === 'function') {
     try {
       for (const b of window.__qaText() || []) {
-        if (b && [b.x0, b.y0, b.x1, b.y1].every(Number.isFinite) && b.x1 > b.x0) out.push({ text: String(b.text ?? '').slice(0, 40), x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+        if (!b || ![b.x0, b.y0, b.x1, b.y1].every(Number.isFinite) || b.x1 <= b.x0) continue;
+        // For the contrast check: the page can hide this text (window.__qaHideText), so what is behind it can be
+        // captured; its colour is measured from the frame unless b.color gives it. b.size is the font size in px.
+        out.push({ text: String(b.text ?? '').slice(0, 40), x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, page: true,
+          hideable: typeof window.__qaHideText === 'function', color: b.color == null ? null : anyColor(b.color),
+          opacity: Number.isFinite(b.opacity) ? b.opacity : 1, size: Number.isFinite(b.size) ? b.size : b.y1 - b.y0, weight: Number.isFinite(b.weight) ? b.weight : 700, halo: null });
       }
     } catch (e) { out.push({ error: String(e && e.message || e) }); }
   }
@@ -941,11 +955,11 @@ function contrastMoments(samples, { width, height }) {
   const byText = new Map(), at = new Map();
   for (const { t, rects } of samples) {
     for (const r of rects || []) {
-      if (!r.color || r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue;
+      if ((r.page ? !r.hideable : !r.color) || r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue;
       byText.set(r.text, [...(byText.get(r.text) || []), { t, r }]);
     }
   }
-  const strength = (r) => r.opacity * r.color[3];
+  const strength = (r) => r.opacity * (r.color ? r.color[3] : 1);
   const picks = [];
   for (const [text, list] of byText) {
     const top = Math.max(...list.map(({ r }) => strength(r)));
@@ -983,21 +997,53 @@ function textContrast(pixels, r) {
   return ratios[Math.floor(ratios.length * QA.contrastShare)] ?? Infinity;
 }
 
-/** Warnings for text that is hard to read. capture(t) returns a PNG of the whole frame at t with the text hidden. */
+/**
+ * The colour a page-drawn text (3D or canvas) shows on screen: the median of the pixels that change most between the
+ * frame with the text and the frame without it, at full strength (opacity 1). null when the text did not show.
+ */
+function measuredTextColor(shown, hidden, box, cw) {
+  const px = [];
+  let most = 0;
+  for (let y = box.y0; y < box.y1; y++) for (let x = box.x0; x < box.x1; x++) {
+    const i = (y * cw + x) * 3, d = Math.abs(shown[i] - hidden[i]) + Math.abs(shown[i + 1] - hidden[i + 1]) + Math.abs(shown[i + 2] - hidden[i + 2]);
+    px.push([d, i]);
+    most = Math.max(most, d);
+  }
+  if (most < 30) return null;
+  const core = px.filter(([d]) => d >= most / 2).map(([, i]) => i);
+  const median = (c) => core.map((i) => shown[i + c]).sort((a, b) => a - b)[core.length >> 1];
+  return [median(0), median(1), median(2), 1];
+}
+
+/**
+ * Warnings for text that is hard to read. capture(t, { hidePage }) returns a PNG of the whole frame at t with the
+ * HTML text hidden, and with the page's own text (window.__qaHideText) hidden too when hidePage is true.
+ */
 async function qaContrast(samples, { width, height, capture }) {
   const short = Math.min(width, height);
   const k = Math.min(1, 640 / Math.max(width, height)), cw = Math.max(2, Math.round(width * k)), ch = Math.max(2, Math.round(height * k));
+  const decode = async (opts) => {
+    const dec = spawnSync('ffmpeg', ['-v', 'error', '-f', 'png_pipe', '-i', '-', '-vf', `scale=${cw}:${ch}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { input: await capture(opts.t, opts), maxBuffer: 1 << 24 });
+    return dec.status === 0 && dec.stdout.length >= cw * ch * 3 ? dec.stdout : null;
+  };
   const groups = new Map();
   for (const { t, items } of contrastMoments(samples, { width, height })) {
-    const dec = spawnSync('ffmpeg', ['-v', 'error', '-f', 'png_pipe', '-i', '-', '-vf', `scale=${cw}:${ch}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
-      { input: await capture(t), maxBuffer: 1 << 24 });
-    if (dec.status !== 0 || dec.stdout.length < cw * ch * 3) continue;
-    for (const r of items) {
-      const x0 = Math.max(0, Math.floor(r.x0 * k)), y0 = Math.max(0, Math.floor(r.y0 * k));
-      const x1 = Math.min(cw, Math.ceil(r.x1 * k)), y1 = Math.min(ch, Math.ceil(r.y1 * k));
-      if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+    const measure = items.some((r) => r.page && !r.color);
+    const behind = await decode({ t, hidePage: true });
+    const shown = measure ? await decode({ t, hidePage: false }) : null;
+    if (!behind) continue;
+    for (const item of items) {
+      const box = { x0: Math.max(0, Math.floor(item.x0 * k)), y0: Math.max(0, Math.floor(item.y0 * k)), x1: Math.min(cw, Math.ceil(item.x1 * k)), y1: Math.min(ch, Math.ceil(item.y1 * k)) };
+      if (box.x1 - box.x0 < 1 || box.y1 - box.y0 < 1) continue;
+      let r = item;
+      if (r.page && !r.color) {
+        const color = shown && measuredTextColor(shown, behind, box, cw);
+        if (!color) continue;
+        r = { ...r, color, opacity: 1 };
+      }
       const pixels = [];
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * cw + x) * 3; pixels.push([dec.stdout[i], dec.stdout[i + 1], dec.stdout[i + 2]]); }
+      for (let y = box.y0; y < box.y1; y++) for (let x = box.x0; x < box.x1; x++) { const i = (y * cw + x) * 3; pixels.push([behind[i], behind[i + 1], behind[i + 2]]); }
       const ratio = textContrast(pixels, r);
       const large = r.size >= 0.022 * short || (r.weight >= 700 && r.size >= 0.017 * short);
       const need = large ? QA.contrastLarge : QA.contrastSmall;
@@ -1310,12 +1356,12 @@ async function main() {
     // --alpha what will be behind the text is not known yet, so it is not checked.
     const checkContrast = async (S) => {
       if (alpha) return { warnings: [], ratios: null };
-      const capture = async (t) => {
-        await withTimeout(evaluate(S, `(async () => { window.seek(${t}); ${HIDE_TEXT}; await Promise.race([new Promise((r) => requestAnimationFrame(() => r())), new Promise((r) => setTimeout(r, 500))]); })()`), 60000, `window.seek(${t}) did not return within 60 s`);
+      const capture = async (t, { hidePage }) => {
+        await withTimeout(evaluate(S, `(async () => { if (typeof window.__qaHideText === 'function') window.__qaHideText(${hidePage}); window.seek(${t}); ${HIDE_TEXT}; await Promise.race([new Promise((r) => requestAnimationFrame(() => r())), new Promise((r) => setTimeout(r, 500))]); })()`), 60000, `window.seek(${t}) did not return within 60 s`);
         try {
           const shot = await withTimeout(S('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true }), 60000, `Chrome did not return a screenshot for t=${t}s`);
           return Buffer.from(shot.data, 'base64');
-        } finally { await evaluate(S, SHOW_TEXT); }
+        } finally { await evaluate(S, `${SHOW_TEXT}; if (typeof window.__qaHideText === 'function') window.__qaHideText(false)`); }
       };
       return qaContrast(textSamples, { width, height, capture });
     };

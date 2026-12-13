@@ -10,7 +10,8 @@ dependency-free WebGL example).
 | `window.__ready = true` | yes | Set once everything is loaded and `seek(0)` would show a complete frame. |
 | `window.__duration` | no | Length in seconds. Without it pass `--duration`. |
 | `window.__audio` | injected | With `--audio`: `{ rate, rms, low, mid, high }`, 60 samples/s, each 0..1, available before your scripts run. Read it from `seek(t)` (see `audio(t)` in `lib/math.js`). |
-| `window.__qaText()` | no | Only read by `--qa`: returns `[{ text, x0, y0, x1, y1 }]` in CSS pixels for text the page draws itself (3D or canvas text), checked like HTML text. The starter's `trackText(mesh, label, camera)` defines it. |
+| `window.__qaText()` | no | Only read by `--qa`: returns `[{ text, x0, y0, x1, y1 }]` in CSS pixels for text the page draws itself (3D or canvas text), checked like HTML text. Optional per box: `color` (any CSS colour; otherwise measured from the frame), `size` (font size in px; otherwise the box height). The starter's `trackText(mesh, label, camera)` defines it. |
+| `window.__qaHideText(hidden)` | no | Only read by `--qa`, for the contrast check of the text `__qaText()` reports: while `true`, frames drawn by `seek(t)` leave that text out. Without it, that text is not checked for contrast. `trackText` defines it. |
 | `--query "a&b=1"` | option | Appended to the page URL, so a page can switch behaviour (for example `alpha`) via `location.search`. |
 | `?live` in the URL | convention | Play as a real-time loop in a normal browser tab (`render.mjs scene.html --serve` prints the link). |
 
