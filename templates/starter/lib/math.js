@@ -60,6 +60,64 @@ export function keys(frames, t, fn = ease.inOutCubic) {
   return Array.isArray(v0) ? v0.map((a, j) => lerp(a, v1[j], k)) : lerp(v0, v1, k);
 }
 
+/**
+ * Staggered segment: item i starts `gap` seconds after item i-1 (letters of a word, cards, a row of objects).
+ *   letters.forEach((el, i) => { el.style.opacity = stagger(t, i, 1.0, 0.05, 0.4); });
+ */
+export const stagger = (t, i, start, gap, dur, fn = ease.outCubic) => seg(t, start + i * gap, dur, fn);
+
+/**
+ * Damped spring from 0 to 1 starting at `start`: overshoots, wobbles and settles, like something with weight
+ * landing. freq is in wobbles per second, damping 0..1 (lower wobbles longer). 0 before start.
+ *   mesh.scale.setScalar(spring(t, 0.5));
+ */
+export function spring(t, start, { freq = 2, damping = 0.35 } = {}) {
+  const x = t - start;
+  if (x <= 0) return 0;
+  const w = 2 * Math.PI * freq, z = clamp01(damping);
+  if (z >= 1) return 1 - Math.exp(-w * x) * (1 + w * x); // critically damped: no overshoot
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * x) * (Math.cos(wd * x) + (z * w / wd) * Math.sin(wd * x));
+}
+
+/**
+ * Angle for a motion that repeats k times over `duration` seconds: seamless when the video loops
+ * (seek(duration) looks like seek(0)). Check with render.mjs --qa --qa-loop.
+ *   ring.rotation.z = cycle(t, 8);  orbit.position.x = Math.cos(cycle(t, 8, 2)) * 3;
+ */
+export const cycle = (t, duration, k = 1) => (2 * Math.PI * k * t) / duration;
+
+// Value at integer lattice point i for a seed: a hash, so the same inputs give the same value on every machine.
+const lattice = (i, seed) => {
+  let h = Math.imul(i | 0, 0x27d4eb2d) ^ Math.imul(seed | 0, 0x165667b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (((h ^ (h >>> 16)) >>> 0) / 4294967296) * 2 - 1;
+};
+
+/**
+ * Smooth 1D noise in -1..1: random-looking but continuous, so it drifts instead of jittering (camera drift, a
+ * flickering candle, floating objects). Pure function of x and seed; about one bump per unit of x. With a whole
+ * number `period`, it repeats every `period` units of x (for loops).
+ *   light.intensity = 3 + noise(t * 2, 7) * 0.4;
+ */
+export function noise(x, seed = 1, period = 0) {
+  const i = Math.floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10); // smootherstep: no kinks
+  const p = Math.round(period), at = (k) => lattice(p >= 1 ? ((k % p) + p) % p : k, seed);
+  return lerp(at(i), at(i + 1), u);
+}
+
+/**
+ * Handheld camera: an [x, y, z] offset that drifts smoothly, `amount` units at most, `speed` bumps per second.
+ * `loop: duration` makes it repeat every `duration` seconds (speed is rounded to whole bumps per loop).
+ *   const [dx, dy] = shake(t, { amount: 0.04 });  camera.position.set(x + dx, y + dy, z);
+ */
+export function shake(t, { amount = 0.05, speed = 0.7, seed = 1, loop = 0 } = {}) {
+  const bumps = loop > 0 ? Math.max(1, Math.round(speed * loop)) : 0;
+  const x = loop > 0 ? (t * bumps) / loop : t * speed;
+  return [0, 1, 2].map((k) => noise(x, seed * 3 + k, bumps) * amount);
+}
+
 /** Seeded random generator (mulberry32): same seed, same sequence, on every machine. Never use Math.random() in a scene. */
 export function rng(seed = 1) {
   let a = seed >>> 0;
