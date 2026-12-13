@@ -5,6 +5,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- Preview GIFs for `examples/kinetic-type` and `examples/vertical-social`, shown in both READMEs.
 - Motion helpers in the starter's `lib/math.js` (also exported by `lib/stage.js`), all pure functions of `t`:
   `stagger()` for staggered entrances, `spring()` for a landing that overshoots and settles, `cycle()` for angles
   that loop seamlessly, `noise()` for smooth seeded drift and `shake()` for a handheld camera; `noise()` and
@@ -73,6 +74,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `--timeout`, and a `window.seek(t)` call that does not return after 60 s fails the render with the frame's time.
 
 ### Changed
+- The release zip leaves out the preview GIFs (`export-ignore`); the skill never reads them, and the zip shrinks
+  from 4.1 MB to 0.36 MB.
 - `SKILL.md` suggests `--workers auto` for the final render instead of `--workers 4`.
 - `SKILL.md` tells Claude to derive a video's look (palette, light, camera, composition) from the brief alone, not
   from other videos it remembers making: being different from them is not a goal, and the same brief should get a
