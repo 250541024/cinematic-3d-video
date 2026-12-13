@@ -7,7 +7,7 @@ dependencies to install.
 
 ```bash
 node scripts/render.mjs --doctor   # checks Node, ffmpeg, ffprobe, encoders, drawtext and Chrome/Edge; exits non-zero if a required one is missing
-node scripts/selftest.mjs          # end-to-end tests, 2-3 minutes, no network needed
+node scripts/selftest.mjs          # end-to-end tests, about 2-4 minutes, no network needed
 ```
 
 Run both before opening a pull request; CI runs the same commands.
@@ -18,7 +18,9 @@ Run both before opening a pull request; CI runs the same commands.
 - Use [Conventional Commits](https://www.conventionalcommits.org): `fix:`, `feat:`, `docs:`, `ci:`, with an optional
   scope such as `docs(contract):`. Short, imperative, in English.
 - If you change behaviour (renderer flags, output, error messages, math helpers), add or update a test in
-  `scripts/selftest.mjs` that would fail without your change.
+  `scripts/selftest/` that would fail without your change. The tests are split by area (`cli`, `render`, `media`, `qa`,
+  `unit`), share `helpers.mjs`, and `scripts/selftest.mjs` runs the files in parallel; pass
+  `--test-name-pattern="..."` to run some of them, or `SELFTEST_CONCURRENCY=1` for one file at a time.
 - Update the README and `references/` when a user-visible option changes.
 - A change meant to make the skill cheaper, faster or better (`SKILL.md`, `references/`, the starter) should come
   with numbers: run `evals/run.mjs` on the main branch and on yours with the same model (see
