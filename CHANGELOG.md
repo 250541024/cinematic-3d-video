@@ -18,6 +18,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   the GPU compositor is kept. `gpu` and `cpu` force one and skip the test.
 
 ### Changed
+- Both READMEs have a "Made with cinematic-3d-video" section, starting with the RepoDNA promo by @Cihanak1 (#47), and
+  say how to add a video there (#72).
 - CI also runs on Windows (#70), where both maintainers work and where problems such as #44, #45 and #67 showed up:
   `--doctor` and the command-line, rendering and helper tests, Windows-only tests included (about 11 minutes). The
   picture-analysis and media tests stay on Linux: without a GPU, software WebGL made the whole self-test take 35

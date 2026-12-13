@@ -94,6 +94,16 @@ prompts to start from:
 Claude reviews a contact sheet of stills before the full render, so you can steer the look ("warmer light", "slower
 camera") before waiting for the final video.
 
+## Made with cinematic-3d-video
+
+Videos people have made with this skill:
+
+| | |
+|---|---|
+| <img src="https://github.com/user-attachments/assets/0bfd4584-9e16-4e26-b852-092b5c7579d4" width="400" alt="RepoDNA promo video"> | **[RepoDNA](https://github.com/Cihanak1/RepoDNA) promo** by [@Cihanak1](https://github.com/Cihanak1)<br>30 s, 1920x1080 at 30 fps, plus a 1080x1350 (4:5) cut for mobile; `--scale 2` and motion blur, no `--qa` warnings. Rendered on Windows 11 with Microsoft Edge (GPU WebGL). ([#47](https://github.com/cumalibilgic/cinematic-3d-video/issues/47)) |
+
+Made one? Open an issue with a link or a GIF and a line about it, and it can be added here.
+
 ## Requirements
 
 | Tool | Version | Windows | macOS |
