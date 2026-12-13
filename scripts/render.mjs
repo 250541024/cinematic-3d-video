@@ -946,6 +946,8 @@ async function main() {
 
   const root = path.resolve(o.root && o.root !== true ? o.root : path.dirname(scene));
   const rel = path.relative(root, path.resolve(scene)).split(path.sep).join('/');
+  // Folder names may hold characters that mean something in a URL (#, %, ?), so each part is encoded.
+  const relUrl = rel.split('/').map(encodeURIComponent).join('/');
   if (rel.startsWith('..')) die('the scene must live inside --root');
 
   if (o.serve) {
@@ -963,7 +965,7 @@ async function main() {
       }
       throw err;
     });
-    console.log(`Serving ${root}\nLive preview (real-time loop): http://localhost:${port}/${rel}?live\nCtrl+C to stop.`);
+    console.log(`Serving ${root}\nLive preview (real-time loop): http://localhost:${port}/${relUrl}?live\nCtrl+C to stop.`);
     return;
   }
 
@@ -1037,7 +1039,7 @@ async function main() {
 
   const { server, port } = await startServer(root);
   const origin = `http://127.0.0.1:${port}`;
-  const url = `${origin}/${rel}${o.query && o.query !== true ? '?' + String(o.query).replace(/^\?/, '') : ''}`;
+  const url = `${origin}/${relUrl}${o.query && o.query !== true ? '?' + String(o.query).replace(/^\?/, '') : ''}`;
   const cache = o['no-cache'] ? null
     : { dir: o['cache-dir'] && o['cache-dir'] !== true ? path.resolve(o['cache-dir']) : path.join(os.homedir(), '.cache', 'cinematic-3d-video'), origin };
 
