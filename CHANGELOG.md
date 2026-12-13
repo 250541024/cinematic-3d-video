@@ -65,6 +65,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   recipe from `references/formats.md`.
 
 ### Fixed
+- On Windows, `--doctor` looked for FFmpeg the way a shell does and could pick an `ffmpeg.cmd` wrapper, which Node.js
+  cannot start, then report every encoder as missing (#45). It now finds the `.exe` the renders really use, and when
+  only a wrapper is on PATH it says so.
 - `--sheet` time labels on portrait stills were almost twice as large as on landscape ones (sized from the cell
   height); they are now sized from the cell width, the same share of the sheet either way.
 - `--out clip.webm` without `--alpha` wrote an H.264 MP4 under the .webm name, which browsers may refuse to play; it is
