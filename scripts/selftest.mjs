@@ -309,6 +309,35 @@ test('the output is written in the format its extension names, and other extensi
   }
 });
 
+test('--out frames/f_%04d.png writes a numbered PNG sequence, transparent with --alpha', () => {
+  const dir = path.join(tmp, 'seq');
+  const pngInfo = (file) => JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,pix_fmt,width,height', '-of', 'json', file], { encoding: 'utf8' }).stdout).streams[0];
+  // Three workers each number from their own first frame, so the sequence has no gap or overlap.
+  ok([smoke, '--out', path.join(dir, 'f_%04d.png'), '--duration', '1', '--workers', '3', '--qa', '--gif', ...SIZE]);
+  const names = fs.readdirSync(dir).filter((n) => /^f_\d{4}\.png$/.test(n)).sort();
+  assert.deepEqual(names, Array.from({ length: 30 }, (_, i) => `f_${String(i).padStart(4, '0')}.png`));
+  assert.deepEqual(pngInfo(path.join(dir, 'f_0000.png')), { codec_name: 'png', pix_fmt: 'rgb24', width: 320, height: 180 });
+  assert.ok(qaJson(path.join(dir, 'f.qa.json')).ok, 'QA reads the sequence back');
+  assert.ok(fs.existsSync(path.join(dir, 'f.gif')), 'the GIF is made from the sequence');
+  // A shorter render into the same name keeps the older frames, and says so.
+  const again = ok([smoke, '--out', path.join(dir, 'f_%04d.png'), '--duration', '0.5', ...SIZE]);
+  assert.match(again, /f_0015\.png and maybe more are left from an earlier render/);
+  // The starter's transparent mode gives RGBA frames whose corners are see-through.
+  const alphaDir = path.join(tmp, 'seq-alpha');
+  ok([path.join(root, 'templates', 'starter', 'index.html'), '--query', 'alpha', '--alpha', '--out', path.join(alphaDir, '%03d.png'), '--duration', '0.1', ...SIZE]);
+  assert.equal(pngInfo(path.join(alphaDir, '000.png')).pix_fmt, 'rgba');
+  assert.equal(firstFrameRGBA(path.join(alphaDir, '000.png'), 320, 180)(2, 2)[3], 0);
+  for (const [name, args, msg] of [
+    ['x.png', [], /put the frame number in the name/],
+    ['a%d_%d.png', [], /one frame-number pattern/],
+    ['%03d.png', ['--audio', smoke], /a PNG sequence has no sound track/],
+  ]) {
+    const r = run([smoke, '--out', path.join(tmp, 'seq-bad', name), '--duration', '0.2', ...args, ...SIZE]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, msg);
+  }
+});
+
 test('--stills with --out name.png writes that one file', () => {
   const f = path.join(tmp, 'single', 'cover.png');
   ok([smoke, '--stills', '1', '--out', f, ...SIZE]);
