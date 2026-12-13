@@ -174,6 +174,10 @@ node scripts/render.mjs my-video/index.html --out video.mp4 --poster 4 --gif
 # a scene that loads a large model or many textures: wait up to 180 s for window.__ready (default 60)
 node scripts/render.mjs my-video/index.html --out video.mp4 --timeout 180
 
+# where Chrome composites the page; WebGL stays on the GPU. The default (auto) switches to the CPU by itself when
+# screenshots are slow; force one side with gpu or cpu (CPU: 8-12x faster on an AMD laptop, 1.5-2x slower on NVIDIA)
+node scripts/render.mjs my-video/index.html --out video.mp4 --compositing gpu
+
 # live preview on another port (--port 0 picks a free one), and the renderer's version
 node scripts/render.mjs my-video/index.html --serve --port 8080
 node scripts/render.mjs --version

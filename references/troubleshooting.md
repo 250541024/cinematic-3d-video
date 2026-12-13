@@ -70,6 +70,12 @@ checks came to their limits.
 - The log line `WebGL renderer: ... SwiftShader` means software rendering (no GPU access). That is 10-50x slower. On a
   normal desktop with a GPU it should show your graphics card (`ANGLE (NVIDIA ... RTX ...)`). If it does not, update the
   GPU driver, close other Chrome headless instances, or try `--gl gpu` to see the real error instead of silently falling back.
+- `Screenshots took about N ms each; restarting Chrome with --disable-gpu-compositing`: the screenshot was the slow
+  step, not the scene (1-2 frames per second whatever the size), so the renderer moved the page compositor to the CPU;
+  WebGL stays on the GPU. On a Windows laptop with AMD graphics that took each capture from about 600 ms to 40-65 ms
+  (8-12x faster renders). On an NVIDIA machine CPU compositing made renders 1.5x (1080p) to 2x (4K) slower, so it is
+  only used where the test screenshots are slow (250 ms or more on average). If a render still seems slower, compare
+  1-2 s with `--compositing gpu` and `--compositing cpu`, which skip the test and keep one compositor.
 - `--workers auto` renders different parts of the video in parallel Chrome instances and picks how many (1-4) from
   the CPU count, the number of frames and free memory; the log line `--workers auto: N (...)` says why. On a
   28-thread machine 4 workers rendered the starter 2.1x faster on a GPU and 1.7x faster on software WebGL (at
