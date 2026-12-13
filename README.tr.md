@@ -177,7 +177,7 @@ edilir. Sahnenin başka sitelerden indirdiği diğer her şey (yazı tipleri, mo
 ## Test
 
 ```powershell
-node scripts\selftest.mjs     # 2-3 dakika; Node, ffmpeg ve Chrome yeterli, internet gerekmez
+node scripts\selftest.mjs     # 2-4 dakika (test dosyaları paralel çalışır); Node, ffmpeg ve Chrome yeterli, internet gerekmez
 ```
 
 Gerçek videolar render eder ve kare sayılarını, hareket bulanıklığını, paralel worker'ları, saydam WebM'i, sesin
@@ -194,7 +194,7 @@ aynı istekleri skill'in iki sürümüyle (iki git ref'i), aynı modelle ve haf�
 - `SKILL.md`: Claude'un izlediği talimatlar
 - `.claude-plugin/marketplace.json`: Claude Code'un bu repoyu plugin olarak kurabilmesi için
 - `scripts/render.mjs`: bağımlılıksız render aracı
-- `scripts/selftest.mjs`: uçtan uca testler
+- `scripts/selftest.mjs`: uçtan uca testler (testlerin kendisi `scripts/selftest/` klasöründe)
 - `evals/`: skill'in iki sürümünü aynı modelle karşılaştıran ölçüm aracı (`run.mjs`, `prompts.json`)
 - `templates/smoke-test.html`: araç zincirini doğrulayan test sahnesi
 - `templates/starter/`: Three.js başlangıç sahnesi (parlak nesne, halkalar, parçacıklar, bloom, kamera yolu, başlık);

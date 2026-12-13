@@ -76,6 +76,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `--timeout`, and a `window.seek(t)` call that does not return after 60 s fails the render with the frame's time.
 
 ### Changed
+- The self-test is split into five files by area (`scripts/selftest/*.test.mjs`) that `node scripts/selftest.mjs`
+  runs in parallel: 150 s instead of about 400 s on a 28-thread machine. `--test-name-pattern` still selects tests
+  and `SELFTEST_CONCURRENCY=1` runs one file at a time.
 - The release zip leaves out the preview GIFs (`export-ignore`); the skill never reads them, and the zip shrinks
   from 4.1 MB to 0.36 MB.
 - `SKILL.md` suggests `--workers auto` for the final render instead of `--workers 4`.

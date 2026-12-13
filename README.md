@@ -174,7 +174,7 @@ node scripts/render.mjs my-video/index.html --out video.mp4 --poster 4 --gif
 ## Testing
 
 ```bash
-node scripts/selftest.mjs     # 2-3 minutes; needs Node, ffmpeg and Chrome, no network
+node scripts/selftest.mjs     # 2-4 minutes (the test files run in parallel); needs Node, ffmpeg and Chrome, no network
 ```
 
 It renders real videos and checks frame counts, motion blur, parallel workers, the transparent WebM, audio
@@ -193,7 +193,7 @@ To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 SKILL.md                    instructions Claude follows (workflow, scene rules, when to use Blender)
 .claude-plugin/             marketplace.json, so Claude Code can install this repository as a plugin
 scripts/render.mjs          deterministic renderer: Chrome DevTools + ffmpeg, no dependencies
-scripts/selftest.mjs        end-to-end tests (node scripts/selftest.mjs)
+scripts/selftest.mjs        end-to-end tests (node scripts/selftest.mjs); the tests are in scripts/selftest/
 evals/                      compares two versions of the skill on the same prompts and model (cost, time, videos)
 templates/smoke-test.html   dependency-free WebGL scene that checks the toolchain
 templates/starter/          Three.js starter: glossy hero, rings, particles, bloom, camera path, HTML title
