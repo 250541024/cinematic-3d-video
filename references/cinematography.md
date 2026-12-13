@@ -8,6 +8,9 @@ Most of the "expensive" look comes from a few decisions. Work through them in th
   height. Leave a clear area (usually the lower-left or lower-third) for the title.
 - **Always move the camera, slowly.** A static camera reads as a screenshot. Good default: a slow push-in plus a
   gentle orbit (about 60-120 degrees over the whole clip) using `keys()` with `ease.inOutSine`.
+- **A touch of handheld** makes a CG camera feel filmed: add `shake(t, { amount: 0.03 })` (an `[x, y, z]` offset from
+  `lib/stage.js`) to the camera position. Keep it under about 0.05 units for products; more reads as an action shot.
+  `noise(x, seed)` is the same smooth drift for one value: a flickering light, a floating object.
 - **Vary distance across the clip:** wide establishing shot, closer hero shot, then a gentle pull-out or a drift to a
   new angle for the end card. Three or four keyframes are enough.
 - **Field of view:** 30-40 degrees looks cinematic and flatters products; 60+ exaggerates depth and feels like a game.
@@ -18,7 +21,10 @@ Most of the "expensive" look comes from a few decisions. Work through them in th
 
 - Pick one easing family per clip. `inOutSine`/`inOutCubic` for camera, `outExpo`/`outCubic` for things appearing,
   `outBack` for a pop (use on scale only, once or twice per clip), `linear` only for continuous rotation.
-- Stagger: elements that appear one after another (0.15-0.3 s apart) look designed; elements that appear together look accidental.
+- Stagger: elements that appear one after another (0.15-0.3 s apart) look designed; elements that appear together look
+  accidental. `stagger(t, i, start, gap, dur)` gives item `i` its own eased 0..1.
+- `spring(t, start)` lands something with weight: it overshoots about 30%, wobbles and settles at 1 (`damping` 0..1,
+  `freq` wobbles per second). Use it on scale or position for a pop that feels physical.
 - The first 0.5 s should already show motion or a fade-in; the last 0.7 s should settle (fade out, or hold on the title).
 - 6-10 s is plenty for a logo/title reveal; 10-20 s for a product showcase; each shot should last at least 2 s.
 - Never hold a completely static frame for more than about a second; keep a slow drift going (particles, light sweep, camera creep).
@@ -71,7 +77,9 @@ Most of the "expensive" look comes from a few decisions. Work through them in th
 
 For a video that plays on repeat (social backgrounds, product loops), every animated value must be periodic in the
 duration `D`: `Math.sin(TAU * t / D)`, `rotation = TAU * k * t / D` with a whole number `k`, particles placed at
-`phase + TAU * k * t / D`. The renderer draws `t = 0` up to `D - 1/fps`, so `seek(D)` (never rendered) equals
+`phase + TAU * k * t / D` (`cycle(t, D, k)` returns that angle). For drift and handheld motion use
+`shake(t, { loop: D })` or `noise(t * n / D, seed, n)` with a whole number `n`; plain `noise` and `shake` do not repeat.
+The renderer draws `t = 0` up to `D - 1/fps`, so `seek(D)` (never rendered) equals
 `seek(0)` and the last frame flows into the first. No fade in or out, no title that appears once, no keys that do
 not end where they start. Check with `--qa --qa-loop`; `--gif` writes a looping preview to watch.
 
