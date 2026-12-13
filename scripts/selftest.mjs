@@ -433,6 +433,28 @@ test('--sheet labels the stills and is written for a single still too', () => {
   assert.ok(firstFrameRGBA(path.join(d, 'sheet.png'), 320, 180)(300, 160)[0] > 250, 'rest of the cell is the white still');
 });
 
+test('--sheet labels are as large on portrait stills as on landscape ones, relative to the cell width', () => {
+  // Height of the label's grey box: rows near the top left where some pixel is grey (black at 50% over the white
+  // still); the white letters inside the box are skipped that way.
+  const scene = writeScene('sheet-white-2', '<!doctype html><body style="margin:0;background:#fff"><script>window.__duration=1;window.seek=()=>{};window.__ready=true;</script>');
+  const boxHeight = (w, h) => {
+    const dir = path.join(tmp, `sheet-${w}x${h}`);
+    ok([scene, '--stills', '0.5', '--sheet', '--out', dir, '--width', String(w), '--height', String(h)]);
+    const px = firstFrameRGBA(path.join(dir, 'sheet.png'), w, h);
+    let rows = 0;
+    for (let y = 0; y < h / 2; y++) {
+      let grey = false;
+      for (let x = 8; x < 60 && !grey; x++) grey = px(x, y)[0] > 90 && px(x, y)[0] < 170;
+      rows += grey;
+    }
+    return rows;
+  };
+  const landscape = boxHeight(960, 540), portrait = boxHeight(540, 960);
+  assert.ok(landscape > 20, `landscape label ${landscape}px`);
+  // Same share of the width: 540/960 of the landscape label, give or take the box padding.
+  assert.ok(portrait < landscape * 0.75 && portrait > landscape * 0.4, `portrait label ${portrait}px vs landscape ${landscape}px`);
+});
+
 test('--alpha writes a transparent WebM', { skip: !hasEncoder('libvpx-vp9') }, () => {
   const f = path.join(tmp, 'alpha.webm');
   ok([smoke, '--out', f, '--duration', '0.5', '--alpha', '--query', 'alpha', ...SIZE]);
