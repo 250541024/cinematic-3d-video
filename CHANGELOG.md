@@ -10,6 +10,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `cpu` always uses the CPU. The CPU path has now been run (Blender 5.3.1, Windows): the same frames as on the GPU
   (SSIM 0.99999), at about 36 s per 1920x1080 frame at 64 samples on a Ryzen 5 7535HS against about 13 s on an
   RX 6550M through HIP. The template header, `references/blender.md` and both READMEs now list AMD (HIP) and CPU.
+- The self-test renders one frame with the Blender template when `blender` is on PATH, and skips it otherwise (#69).
+  It runs from an empty folder with a relative `--out`, on the CPU (320x180, 4 samples, about 2-3 s), and checks the
+  frame landed in that folder, so the bug fixed in #67 (frames written to `C:\frames\`) would now fail it; run
+  against the template from before #67, it does.
 
 ## [0.7.0] - 2026-12-13
 
