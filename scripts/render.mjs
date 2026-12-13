@@ -48,12 +48,13 @@
  *                                auto picks N (1-4) from the CPU count, the frame count and free memory, and says why
  *   --sheet                      with --stills: also write sheet.png, all stills in one image with time labels
  *   --qa                         check the frames for black/flat, too dark or blown-out pictures, frozen stretches,
- *                                flicker and HTML text outside the frame or the safe area; prints QA lines and
+ *                                flicker, and HTML text outside the frame or the safe area or hard to read against
+ *                                what is behind it (contrast); prints QA lines and
  *                                writes <out>.qa.json (warnings only: the exit code does not change)
  *   --qa-strict                  like --qa, but exit 1 when there is a warning
  *   --qa-white 0.98              --qa: brightness (0..1) from which a pixel counts as blown out
  *   --qa-allow static@6-8,flicker  --qa: effects the scene means to have; warnings of these checks (blank, blown-out,
- *                                static, flicker, loop, text), within the seconds given, become notes
+ *                                static, flicker, loop, text, contrast), within the seconds given, become notes
  *   --qa-loop                    --qa: the video is meant to play on repeat; warn when the last frame does not flow into
  *                                the first (the loop jumps, or repeats a frame and hitches)
  *   --no-cache                   do not cache remote files (CDN) on disk; default caches them so renders work offline
@@ -606,6 +607,10 @@ const QA = {
   gapSec: 0.5,        // ... and in the middle up to this long are a dip-to-black transition
   textSec: 0.25,      // text problems shorter than this (a title sliding in) are not reported
   textOpacity: 0.3,   // text fainter than this is ignored
+  contrastSmall: 4.5, // WCAG contrast ratio that text needs against what is behind it ...
+  contrastLarge: 3,   // ... or, when large (24 px, or 18.5 px bold, at 1080p: scaled with the frame's short side)
+  contrastShare: 0.2, // the ratio is the one that 80% of the area behind the text reaches (busy backgrounds vary)
+  contrastSamples: 3, // moments checked per text while it is visible
   loopRatio: 3,       // --qa-loop: the step from the last frame back to the first may be this many times the steps
                       // next to it (first and last step of the video): more is a jump
   loopMin: 1,         // ... and a jump is never reported below this mean change per pixel (0..255)
@@ -636,7 +641,19 @@ const TEXT_PROBE = `(() => {
       if (r.width < 1 || r.height < 1) continue;
       x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
     }
-    if (x1 > x0) out.push({ text: text.slice(0, 40), x0, y0, x1, y1 });
+    if (x1 <= x0) continue;
+    // Colour, size and the strongest shadow or outline, for the contrast check. Colours as [r, g, b, a] in 0..255/0..1.
+    const cs = getComputedStyle(el);
+    const rgba = (v) => {
+      const m = String(v).match(/-?[\\d.]+/g);
+      if (!m || m.length < 3) return null;
+      const k = String(v).startsWith('color(') ? 255 : 1;
+      return [+m[0] * k, +m[1] * k, +m[2] * k, m[3] === undefined ? 1 : +m[3]];
+    };
+    const shadows = cs.textShadow === 'none' ? [] : (cs.textShadow.match(/(rgba?|color)\\([^)]*\\)/g) || []).map(rgba).filter(Boolean);
+    if (parseFloat(cs.webkitTextStrokeWidth) > 0) shadows.push(rgba(cs.webkitTextStrokeColor));
+    const halo = shadows.filter(Boolean).sort((a, b) => b[3] - a[3])[0] || null;
+    out.push({ text: text.slice(0, 40), x0, y0, x1, y1, color: rgba(cs.color), opacity, size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400, halo });
   }
   // Text the page draws itself (3D or canvas text) can be reported by window.__qaText() in CSS pixels.
   if (typeof window.__qaText === 'function') {
@@ -788,7 +805,7 @@ function qaPicture(frames, times, { stills, duration, fps, alpha, loop = false }
       }
       if (f.white > QA.whiteShare) warnings.push({ check: 'blown-out', start: t, end: t, message: `${Math.round(f.white * 100)}% of the still at ${fmtT(t)} is near white` });
     });
-    return { warnings, notes, checks: ['blank', 'blown-out', 'text'] };
+    return { warnings, notes, checks: ['blank', 'blown-out', 'text', ...(alpha ? [] : ['contrast'])] };
   }
 
   const n = frames.length, dt = 1 / fps;
@@ -856,7 +873,7 @@ function qaPicture(frames, times, { stills, duration, fps, alpha, loop = false }
     warnings.push({ check: 'flicker', start: times[flick[0]], end: times[flick.at(-1)],
       message: `${flick.length} frame(s) jump in brightness and straight back, at ${shown}${flick.length > 8 ? ', ...' : ''} s` });
   }
-  return { warnings, notes, metrics, checks: ['blank', 'blown-out', 'static', 'flicker', ...(loop ? ['loop'] : []), 'text'] };
+  return { warnings, notes, metrics, checks: ['blank', 'blown-out', 'static', 'flicker', ...(loop ? ['loop'] : []), 'text', ...(alpha ? [] : ['contrast'])] };
 }
 
 /** Text boxes outside the frame or inside the safe-area margins. samples: [{ t, rects }] in CSS pixels. */
@@ -897,8 +914,107 @@ function qaText(samples, { width, height, stills, fps }) {
   return warnings.sort((a, b) => a.start - b.start);
 }
 
+// ---- contrast: can the text be read against what is behind it?
+// For a few moments while each HTML text is visible, the frame is drawn again with all text made transparent and the
+// area behind that text is captured. Each pixel there is compared with the text colour (blended by its opacity) as a
+// WCAG contrast ratio, or with its shadow or outline when that is stronger, which is how such text stays readable.
+const HIDE_TEXT = `(() => { let s = document.getElementById('__qa_hide_text');
+  if (!s) { s = document.createElement('style'); s.id = '__qa_hide_text'; (document.head || document.documentElement).appendChild(s); }
+  s.textContent = '*, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important; }'; })()`;
+const SHOW_TEXT = `document.getElementById('__qa_hide_text')?.remove()`;
+const srgbToLinear = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const luminance = (r, g, b) => 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
+const contrastRatio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+/**
+ * The moments to check. Per text, up to QA.contrastSamples frames spread over those where it is fully shown (at
+ * least 95% of its highest opacity: a fade in or out is not meant to be read). Texts share a moment when they are
+ * fully shown within 0.25 s of it, so one redraw serves many texts (kinetic type has one element per letter).
+ * Returns [{ t, items: [rect, ...] }].
+ */
+function contrastMoments(samples, { width, height }) {
+  const byText = new Map(), at = new Map();
+  for (const { t, rects } of samples) {
+    for (const r of rects || []) {
+      if (!r.color || r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue;
+      byText.set(r.text, [...(byText.get(r.text) || []), { t, r }]);
+    }
+  }
+  const strength = (r) => r.opacity * r.color[3];
+  const picks = [];
+  for (const [text, list] of byText) {
+    const top = Math.max(...list.map(({ r }) => strength(r)));
+    const full = list.filter(({ r }) => strength(r) >= 0.95 * top);
+    for (const e of full) at.set(`${text}\0${e.t}`, e.r);
+    const k = Math.min(QA.contrastSamples, full.length);
+    for (let j = 0; j < k; j++) picks.push({ text, ...full[Math.floor(((j + 0.5) / k) * full.length)] });
+  }
+  picks.sort((a, b) => a.t - b.t);
+  const moments = [];
+  for (const p of picks) {
+    const shared = moments.find((m) => Math.abs(m.t - p.t) <= 0.25 && at.has(`${p.text}\0${m.t}`) && !m.items.some((r) => r.text === p.text));
+    if (shared) shared.items.push(at.get(`${p.text}\0${shared.t}`));
+    else if (!moments.some((m) => m.t === p.t && m.items.some((r) => r.text === p.text))) moments.push({ t: p.t, items: [p.r] });
+  }
+  return moments;
+}
+
+/** Contrast ratio that 80% of the area behind the text reaches. px(x, y) gives the [r, g, b] behind the text. */
+function textContrast(pixels, r) {
+  const [tr, tg, tb, ta] = r.color, a = Math.min(1, ta * r.opacity);
+  const halo = r.halo && r.halo[3] * r.opacity >= 0.5 ? r.halo : null;
+  const ratios = [];
+  for (const [br, bg, bb] of pixels) {
+    const lb = luminance(br, bg, bb);
+    const lt = luminance(a * tr + (1 - a) * br, a * tg + (1 - a) * bg, a * tb + (1 - a) * bb);
+    let c = contrastRatio(lt, lb);
+    if (halo) {
+      const ha = halo[3] * r.opacity;
+      c = Math.max(c, contrastRatio(lt, luminance(ha * halo[0] + (1 - ha) * br, ha * halo[1] + (1 - ha) * bg, ha * halo[2] + (1 - ha) * bb)));
+    }
+    ratios.push(c);
+  }
+  ratios.sort((x, y) => x - y);
+  return ratios[Math.floor(ratios.length * QA.contrastShare)] ?? Infinity;
+}
+
+/** Warnings for text that is hard to read. capture(t) returns a PNG of the whole frame at t with the text hidden. */
+async function qaContrast(samples, { width, height, capture }) {
+  const short = Math.min(width, height);
+  const k = Math.min(1, 640 / Math.max(width, height)), cw = Math.max(2, Math.round(width * k)), ch = Math.max(2, Math.round(height * k));
+  const groups = new Map();
+  for (const { t, items } of contrastMoments(samples, { width, height })) {
+    const dec = spawnSync('ffmpeg', ['-v', 'error', '-f', 'png_pipe', '-i', '-', '-vf', `scale=${cw}:${ch}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { input: await capture(t), maxBuffer: 1 << 24 });
+    if (dec.status !== 0 || dec.stdout.length < cw * ch * 3) continue;
+    for (const r of items) {
+      const x0 = Math.max(0, Math.floor(r.x0 * k)), y0 = Math.max(0, Math.floor(r.y0 * k));
+      const x1 = Math.min(cw, Math.ceil(r.x1 * k)), y1 = Math.min(ch, Math.ceil(r.y1 * k));
+      if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+      const pixels = [];
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * cw + x) * 3; pixels.push([dec.stdout[i], dec.stdout[i + 1], dec.stdout[i + 2]]); }
+      const ratio = textContrast(pixels, r);
+      const large = r.size >= 0.022 * short || (r.weight >= 700 && r.size >= 0.017 * short);
+      const need = large ? QA.contrastLarge : QA.contrastSmall;
+      const g = groups.get(r.text) || { text: r.text, worst: Infinity, need, low: [] };
+      g.worst = Math.min(g.worst, ratio);
+      if (ratio < need) g.low.push(t);
+      groups.set(r.text, g);
+    }
+  }
+  const warnings = [], ratios = {};
+  for (const g of groups.values()) {
+    ratios[g.text] = +g.worst.toFixed(2);
+    if (!g.low.length) continue;
+    const start = Math.min(...g.low), end = Math.max(...g.low);
+    warnings.push({ check: 'contrast', start, end, text: g.text, ratio: +g.worst.toFixed(2), need: g.need,
+      message: `text "${g.text}" is hard to read against what is behind it ${fmtRange(start, end)} (contrast ${g.worst.toFixed(1)}:1, needs ${g.need}:1); darken or blur what is behind it, change the text colour, or add a dark text-shadow` });
+  }
+  return { warnings, ratios };
+}
+
 // --qa-allow "static@6-8,flicker" -> [{ check, start, end }] (no range: the whole video).
-const QA_CHECKS = ['blank', 'blown-out', 'static', 'flicker', 'loop', 'text'];
+const QA_CHECKS = ['blank', 'blown-out', 'static', 'flicker', 'loop', 'text', 'contrast'];
 function parseQaAllow(value) {
   if (value === undefined) return [];
   if (value === true || !String(value).trim()) die('--qa-allow needs a list, e.g. --qa-allow static@6-8,flicker');
@@ -1185,6 +1301,20 @@ async function main() {
       return Buffer.from(shot.data, 'base64');
     };
 
+    // --qa contrast: redraw the moments to check with the text hidden and capture the area behind each text. With
+    // --alpha what will be behind the text is not known yet, so it is not checked.
+    const checkContrast = async (S) => {
+      if (alpha) return { warnings: [], ratios: null };
+      const capture = async (t) => {
+        await withTimeout(evaluate(S, `(async () => { window.seek(${t}); ${HIDE_TEXT}; await Promise.race([new Promise((r) => requestAnimationFrame(() => r())), new Promise((r) => setTimeout(r, 500))]); })()`), 60000, `window.seek(${t}) did not return within 60 s`);
+        try {
+          const shot = await withTimeout(S('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true }), 60000, `Chrome did not return a screenshot for t=${t}s`);
+          return Buffer.from(shot.data, 'base64');
+        } finally { await evaluate(S, SHOW_TEXT); }
+      };
+      return qaContrast(textSamples, { width, height, capture });
+    };
+
     // ---- stills (+ optional contact sheet)
     if (stills) {
       fs.mkdirSync(stillFile ? path.dirname(path.resolve(out)) : out, { recursive: true });
@@ -1226,7 +1356,9 @@ async function main() {
         const qaStart = Date.now();
         const frames = files.map((f) => qaStill(f, { width, height, white: qaWhite }));
         const picture = qaPicture(frames, stills, { stills: true, duration: sceneDuration, alpha });
-        const textWarnings = qaText(textSamples, { width, height, stills: true });
+        const contrast = await checkContrast(probe.S);
+        const textWarnings = [...qaText(textSamples, { width, height, stills: true }), ...contrast.warnings];
+        if (contrast.ratios) picture.metrics = { ...picture.metrics, textContrast: contrast.ratios };
         qaResult = qaReport({ file: qaFile, out, kind: 'stills', width, height, duration: sceneDuration, picture, textWarnings, white: qaWhite, ms: Date.now() - qaStart, allow: qaAllow });
       }
       failOnPageErrors([probe]);
@@ -1403,7 +1535,9 @@ async function main() {
       const frames = await qaVideoFrames(finished, { width, height, white: qaWhite, vp9Alpha: alpha && ext === '.webm' });
       const times = frames.map((_, i) => t0 + i / fps);
       const picture = qaPicture(frames, times, { stills: false, fps, alpha, loop: qaLoop });
-      const textWarnings = qaText(textSamples, { width, height, stills: false, fps });
+      const contrast = await checkContrast(probe.S);
+      const textWarnings = [...qaText(textSamples, { width, height, stills: false, fps }), ...contrast.warnings];
+      if (contrast.ratios) picture.metrics = { ...picture.metrics, textContrast: contrast.ratios };
       qaResult = qaReport({ file: qaFile, out, kind: 'video', width, height, fps, duration: t1 - t0, picture, textWarnings, white: qaWhite, ms: Date.now() - qaStart, allow: qaAllow });
     }
     failOnPageErrors(pool);

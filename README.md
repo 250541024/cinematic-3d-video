@@ -143,7 +143,8 @@ node scripts/render.mjs my-video/index.html --out reel.mp4 --size vertical
 # all stills in one image, to review a scene with a single look
 node scripts/render.mjs my-video/index.html --stills 0,2,4,6 --sheet --out my-video/stills
 
-# automatic checks: black, too dark or blown-out frames, frozen or flickering stretches, text outside the safe area;
+# automatic checks: black, too dark or blown-out frames, frozen or flickering stretches, text outside the safe area
+# or too low in contrast to read;
 # warnings only (QA WARN lines and video.mp4.qa.json), --qa-strict makes them exit 1,
 # --qa-allow flicker@2-3 accepts an effect the scene means to have, --qa-loop checks that a loop has no visible seam
 node scripts/render.mjs my-video/index.html --out video.mp4 --qa

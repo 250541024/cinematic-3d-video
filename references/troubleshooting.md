@@ -45,9 +45,12 @@ same call that draws each frame.
 | `loop ... the loop hitches` (`--qa-loop`) | The last frame is the same picture as the first, so it shows twice in a row (only judged where the frames around the seam clearly move) | The scene comes back to its start one frame early: use `t / D` with `D = window.__duration`, not `t / (D - 1 / fps)` |
 | `text "..." is cut off at the right edge` | Visible HTML text runs past the frame | Smaller font (in `vh`), shorter text, or `white-space: normal` with a max width |
 | `window.__qaText() threw ...` | The page's own text hook failed, so that text was not checked | Fix the error; with `trackText()`, pass the scene camera |
+| `contrast ... text "..." is hard to read against what is behind it` | While fully shown, the text has less than 4.5:1 contrast (WCAG) with what is behind it, or 3:1 when large (24 px, or 18.5 px bold, at 1080p); 80% of the area behind it must reach that | Darken or blur the area behind the text (a gradient scrim, a darker floor), change the text colour, or add a dark `text-shadow` (alpha 0.5 or more counts) |
 | `text "..." is inside the bottom 15% safe margin` | Text is closer to the edge than the safe area: 5% on every side, and for vertical video 10% at the top and 15% at the bottom, where social apps put their buttons and captions | Move it inwards (for vertical video, bottom at least `16vh`) |
 
-Text that is fainter than 30% opacity, entirely off screen, or out of place for less than 0.25 s (a title sliding in) is
+For the contrast check the frame is drawn again at a few moments with all HTML text made transparent, so it measures
+what is really behind each text; fades in and out are skipped, and with `--alpha` it is not run (the background is
+not known yet). It adds a second or two to a render. Text that is fainter than 30% opacity, entirely off screen, or out of place for less than 0.25 s (a title sliding in) is
 not reported. HTML text is found on its own. Text drawn in WebGL or on a canvas is only checked when the page reports
 it: in the starter call `trackText(mesh, 'TITLE', camera)` once per text object (it checks the box around the mesh,
 which is a little larger than the letters when the mesh is turned); other pages can define `window.__qaText()` (see

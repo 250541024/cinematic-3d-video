@@ -14,7 +14,7 @@ test('--qa: the starter has no warnings as a video and as stills', () => {
   const f = path.join(tmp, 'starter-qa.mp4');
   const out = ok([path.join(starter, 'index.html'), '--out', f, '--qa', ...SIZE]);
   assert.match(out, /^QA {2}no warnings {2}\(/m);
-  assert.match(out, /^QA {2}OK {4}blank, blown-out, static, flicker, text$/m);
+  assert.match(out, /^QA {2}OK {4}blank, blown-out, static, flicker, text, contrast$/m);
   const r = qaJson(f + '.qa.json');
   assert.equal(r.ok, true, JSON.stringify(r.warnings));
   assert.equal(r.kind, 'video');
@@ -178,7 +178,7 @@ test('--qa-allow turns intended effects into notes, and a short white flash is a
   assert.deepEqual(qaChecks(qaJson(h + '.qa.json')), ['static']);
 
   for (const [value, pattern] of [
-    ['wobble', /--qa-allow: unknown check "wobble" \(one of: blank, blown-out, static, flicker, loop, text\)/],
+    ['wobble', /--qa-allow: unknown check "wobble" \(one of: blank, blown-out, static, flicker, loop, text, contrast\)/],
     ['static@6', /--qa-allow: cannot read "static@6"/],
     ['static@8-6', /--qa-allow: in "static@8-6" the end must be after the start/],
   ]) {
@@ -224,4 +224,51 @@ installTimeline({ duration: 2, update: (t) => { safe.rotation.y = t * 1.5; edge.
   const c2 = path.join(tmp, 'qa-canvas-text-error.mp4');
   ok([canvasText, '--out', c2, '--qa', ...SIZE]);
   assert.match(qaJson(c2 + '.qa.json').warnings[0].message, /window\.__qaText\(\) threw "no boxes" at 0\.00-0\.97 s, so its text was not checked/);
+});
+
+test('--qa contrast: text that is hard to read against what is behind it is reported, readable text is not', () => {
+  // One still per case: a 1280x720 page with a background and one line of text. Large text starts at 24 px at 1080p,
+  // so at 720p at 15.8 px: 40 px is large, 12 and 16 px are small.
+  const page = (name, bg, style, text = 'SAMPLE TEXT') => writeScene(`contrast-${name}`, `<!doctype html><meta charset=utf-8>
+    <body style="margin:0;background:${bg}"><div style="position:absolute;left:15%;top:40%;font-family:Arial;${style}">${text}</div>
+    <script>window.__duration = 1; window.seek = () => {}; window.__ready = true;</script>`);
+  const check = (name, bg, style) => {
+    const dir = path.join(tmp, `contrast-${name}-out`);
+    run([page(name, bg, style), '--stills', '0.5', '--qa', '--out', dir, '--width', '1280', '--height', '720']);
+    const report = qaJson(`${dir}.qa.json`);
+    return { warn: report.warnings.find((w) => w.check === 'contrast'), ratio: report.metrics?.textContrast?.['SAMPLE TEXT'], report };
+  };
+  const cases = {
+    whiteOnWhite: ['#ffffff', 'color:#f2f2f2;font-size:40px;font-weight:700', true],
+    blackOnWhite: ['#ffffff', 'color:#000;font-size:16px', false],
+    greySmall: ['#ffffff', 'color:#777;font-size:12px', true],     // 4.5:1 is needed for small text, #777 on white is 4.48:1
+    greyLarge: ['#ffffff', 'color:#777;font-size:40px', false],    // ... and 3:1 for large text
+    shadowed: ['#ffffff', 'color:#fff;font-size:40px;text-shadow:0 2px 8px rgba(0,0,0,.8)', false], // a dark shadow keeps it readable
+    faintShadow: ['#ffffff', 'color:#fff;font-size:40px;text-shadow:0 2px 8px rgba(0,0,0,.2)', true], // a faint one does not
+    busy: ['linear-gradient(90deg,#000 0 50%,#fff 50% 100%)', 'color:#fff;font-size:40px;left:40%', true], // half of it sits on white
+  };
+  for (const [name, [bg, style, expectWarning]] of Object.entries(cases)) {
+    const { warn, ratio, report } = check(name, bg, style);
+    assert.equal(Boolean(warn), expectWarning, `${name}: ratio ${ratio}, ${JSON.stringify(report.warnings)}`);
+    assert.ok(Number.isFinite(ratio), `${name}: no contrast measured`);
+    if (warn) assert.match(warn.message, /text "SAMPLE TEXT" is hard to read against what is behind it .*contrast [\d.]+:1, needs (3|4\.5):1/);
+  }
+  assert.ok(check('grey-again', '#ffffff', 'color:#777;font-size:12px').ratio < 4.5);
+});
+
+test('--qa contrast measures text when it is fully shown, not while it fades in or out', () => {
+  // Black text on white fades in over 1 s and out over the last 1 s: half shown, it is grey on white (low contrast).
+  const scene = canvasScene('contrast-fade', 4, `bg(t); document.getElementById('t').style.opacity = Math.min(1, t, 4 - t);`,
+    '<div id=t style="position:absolute;left:10%;top:10%;padding:4px;background:#fff;color:#000;font:700 28px Arial;opacity:0">FADING TITLE</div>');
+  const f = path.join(tmp, 'contrast-fade.mp4');
+  ok([scene, '--out', f, '--qa', ...SIZE]);
+  const report = qaJson(`${f}.qa.json`);
+  assert.ok(!report.warnings.some((w) => w.check === 'contrast'), JSON.stringify(report.warnings));
+  assert.ok(report.metrics.textContrast['FADING TITLE'] > 15, JSON.stringify(report.metrics.textContrast));
+  // --alpha: what will be behind the text is not known, so contrast is not among the checks.
+  if (hasEncoder('libvpx-vp9')) {
+    const a = path.join(tmp, 'contrast-alpha.webm');
+    ok([scene, '--out', a, '--alpha', '--qa', '--duration', '1', ...SIZE]);
+    assert.ok(!qaJson(`${a}.qa.json`).checks.includes('contrast'));
+  }
 });

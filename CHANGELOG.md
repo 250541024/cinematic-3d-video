@@ -5,6 +5,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- `--qa` checks that HTML text can be read: at up to three moments while each text is fully shown, the frame is drawn
+  again with the text hidden and the area behind it is compared with the text colour as a WCAG contrast ratio (4.5:1,
+  or 3:1 for large text; a dark shadow or outline counts). It warns as `contrast` and lists every text's ratio in
+  `metrics.textContrast`. On the examples and the starter it measured 8.6:1 to 20.9:1, except vertical-social, whose
+  white text on orange was 2.9:1: that example now has a soft dark text-shadow (and a new preview). It adds 1-3 s to
+  a render; with `--alpha` it is skipped.
 - Preview GIFs for `examples/kinetic-type` and `examples/vertical-social`, shown in both READMEs.
 - Motion helpers in the starter's `lib/math.js` (also exported by `lib/stage.js`), all pure functions of `t`:
   `stagger()` for staggered entrances, `spring()` for a landing that overshoots and settles, `cycle()` for angles

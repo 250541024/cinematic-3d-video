@@ -53,8 +53,8 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
    node <skill-dir>/scripts/render.mjs my-video/index.html --check
    node <skill-dir>/scripts/render.mjs my-video/index.html --stills 0,2,4,6,7.5 --sheet --qa --out my-video/stills
    ```
-   `--qa` prints `QA WARN` lines for black, too dark or blown-out frames and for text outside the safe area (on a video
-   render also frozen or flickering stretches); fix those first, see "QA warnings" in `references/troubleshooting.md`.
+   `--qa` prints `QA WARN` lines for black, too dark or blown-out frames and for text outside the safe area or too low
+   in contrast to read (on a video render also frozen or flickering stretches); fix those first, see "QA warnings" in `references/troubleshooting.md`.
    Register 3D text with `trackText(mesh, label, camera)` from `lib/stage.js` so it is checked too; name an effect you
    mean (a strobe, a held frame) with `--qa-allow flicker@2-3`. For a video meant to loop, add `--qa-loop`.
    Read only `sheet.png` (all stills in one image, labelled with their times): it costs far fewer tokens than five
