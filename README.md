@@ -154,6 +154,9 @@ node scripts/render.mjs my-video/index.html --out video.mp4 --workers 4
 # transparent background (WebM VP9, or .mov for ProRes 4444): for overlays and logo stings
 node scripts/render.mjs my-video/index.html --out logo.webm --alpha --query alpha
 
+# numbered PNG frames for After Effects, Premiere or DaVinci (frame_00000.png, ...; RGBA with --alpha)
+node scripts/render.mjs my-video/index.html --out frames/frame_%05d.png
+
 # soundtrack: muxed in, and its loudness (rms/low/mid/high) is available to the scene as audio(t);
 # --audio-start 30 starts the track at its 30th second (the chorus), --audio-fade 1.5 fades the music out over the
 # last 1.5 s instead of cutting it off

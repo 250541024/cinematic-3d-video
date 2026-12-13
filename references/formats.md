@@ -20,6 +20,10 @@
   (no `scene.background`, a transparent clear colour, `body { background: transparent }`); check one still first.
   The page can read `--query alpha` from `location.search` to switch its background off.
 - **WebM:** `--out clip.webm` renders VP9 WebM directly (opaque, or transparent with `--alpha`).
+- **PNG sequence for an editor** (After Effects, Premiere, DaVinci Resolve, Nuke): `--out frames/frame_%05d.png`
+  writes `frame_00000.png`, `frame_00001.png`, ... (frame 0 is the first), lossless RGB, or RGBA with `--alpha`.
+  Import it as an image sequence at the render's fps. It has no sound (`--audio` is refused); `--qa`, `--gif` and
+  `--poster` work and are named after it (`frames/frame.qa.json`). In a Windows `.bat` file write `%%05d`.
 - **GIF / WebM / smaller copy:** re-encode the finished MP4 with ffmpeg; never re-render for a format change.
   `--gif` on the render writes `video.gif` with the recipe below (15 fps, long side 640 px); run it yourself for
   other sizes, or on a video that is already rendered.

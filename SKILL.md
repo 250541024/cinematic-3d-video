@@ -108,7 +108,7 @@ subsurface skin, fluid/cloth/smoke simulation, fully photoreal product shots. Mu
 | `references/contract.md` | writing a scene from scratch, loading models/textures, or debugging "never set `__ready`" |
 | `references/looks.md` | choosing palette, light, materials and title style: six tested looks with exact values |
 | `references/cinematography.md` | making the result look good: camera, light, materials, easing, pacing, colour, text, particles |
-| `references/formats.md` | several scenes in one video, audio or music-reactive scenes, transparent video, GIF/WebM copies |
+| `references/formats.md` | several scenes in one video, audio or music-reactive scenes, transparent video, GIF/WebM copies, PNG sequences |
 | `references/troubleshooting.md` | black frames, slow renders, CDN/offline setup, Windows/macOS/Linux quirks, odd sizes |
 | `references/blender.md` | photoreal or simulation work |
 | `examples/title-reveal/index.html` | logo or title reveals, intros and outros: emblem turn-in, sparks, title fade |

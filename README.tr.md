@@ -153,6 +153,9 @@ node scripts\render.mjs my-video\index.html --out video.mp4 --workers 4
 # Saydam arka plan (WebM VP9 ya da ProRes 4444 için .mov)
 node scripts\render.mjs my-video\index.html --out logo.webm --alpha --query alpha
 
+# After Effects, Premiere ya da DaVinci için numaralı PNG kareler (frame_00000.png, ...; --alpha ile saydam)
+node scripts\render.mjs my-video\index.html --out frames\frame_%05d.png
+
 # Müzik: videoya eklenir, ses şiddeti (rms/low/mid/high) sahnede audio(t) ile okunur;
 # --audio-start 30 müziği 30. saniyesinden (nakarattan) başlatır, --audio-fade 1.5 müziği aniden kesmek yerine
 # son 1,5 saniyede kısarak bitirir
