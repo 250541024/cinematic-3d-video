@@ -125,6 +125,49 @@ test('math helpers', async () => {
   delete globalThis.window;
 });
 
+test('motion helpers: stagger, spring, cycle, noise and shake', async () => {
+  const m = await import(pathToFileURL(path.join(root, 'templates', 'starter', 'lib', 'math.js')));
+  // stagger: item i starts i * gap later
+  assert.equal(m.stagger(1.2, 2, 1, 0.1, 0.5, m.ease.linear), 0);
+  assert.ok(Math.abs(m.stagger(1.45, 2, 1, 0.1, 0.5, m.ease.linear) - 0.5) < 1e-9);
+  assert.equal(m.stagger(9, 5, 1, 0.1, 0.5), 1);
+  // spring: 0 before start, overshoots, settles at 1; critically damped never overshoots
+  const peak = (opts) => Math.max(...Array.from({ length: 3000 }, (_, i) => m.spring(i / 1000, 0, opts)));
+  assert.equal(m.spring(0.4, 0.5), 0);
+  assert.ok(peak() > 1.1 && peak() < 1.5, `overshoot ${peak()}`);
+  assert.ok(Math.abs(m.spring(3, 0) - 1) < 1e-3, 'settled');
+  assert.ok(peak({ damping: 1 }) <= 1 + 1e-9);
+  assert.ok(peak({ damping: 0.1 }) > peak({ damping: 0.6 }), 'less damping wobbles more');
+  // cycle: k whole turns over the duration, so the end is the start again
+  assert.equal(m.cycle(0, 8), 0);
+  assert.ok(Math.abs(m.cycle(8, 8, 3) - 6 * Math.PI) < 1e-12);
+  // noise: deterministic, in -1..1, continuous, different per seed, fine for negative x
+  let lo = 1, hi = -1, step = 0;
+  for (let x = -50; x < 50; x += 0.001) {
+    const v = m.noise(x, 5);
+    lo = Math.min(lo, v); hi = Math.max(hi, v);
+    step = Math.max(step, Math.abs(v - m.noise(x + 0.001, 5)));
+  }
+  assert.ok(lo >= -1 && hi <= 1 && hi - lo > 1.5, `range ${lo}..${hi}`);
+  assert.ok(step < 0.01, `jumps by ${step} over 0.001`);
+  assert.equal(m.noise(12.34, 9), m.noise(12.34, 9));
+  assert.notEqual(m.noise(12.34, 9), m.noise(12.34, 10));
+  // shake: three axes, within amount, and the same for the same t
+  const s1 = m.shake(2.5, { amount: 0.1, seed: 4 });
+  assert.equal(s1.length, 3);
+  assert.ok(s1.every((v) => Math.abs(v) <= 0.1));
+  assert.deepEqual(s1, m.shake(2.5, { amount: 0.1, seed: 4 }));
+  assert.notDeepEqual(m.shake(2.5), m.shake(3.5));
+  // loops: noise with a period and shake with loop repeat exactly, and stay smooth across the seam
+  assert.ok(Math.abs(m.noise(0.3, 2, 4) - m.noise(4.3, 2, 4)) < 1e-12);
+  assert.ok(Math.abs(m.noise(-0.7, 2, 4) - m.noise(3.3, 2, 4)) < 1e-12);
+  assert.deepEqual(m.shake(0, { loop: 6 }).map((v) => +v.toFixed(12)), m.shake(6, { loop: 6 }).map((v) => +v.toFixed(12)));
+  const seam = Math.max(...[0, 1, 2].map((k) => Math.abs(m.shake(5.999, { loop: 6, amount: 1 })[k] - m.shake(0, { loop: 6, amount: 1 })[k])));
+  assert.ok(seam < 0.01, `shake jumps by ${seam} at the loop seam`);
+  // all of them are re-exported by lib/stage.js for scenes (checked by reading it: stage.js imports three)
+  assert.match(fs.readFileSync(path.join(root, 'templates', 'starter', 'lib', 'stage.js'), 'utf8'), /export \* from '\.\/math\.js'/);
+});
+
 test('video render: size, fps, frame count', () => {
   const f = path.join(tmp, 'plain.mp4');
   ok([smoke, '--out', f, '--duration', '1', ...SIZE]);
