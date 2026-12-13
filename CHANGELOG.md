@@ -59,6 +59,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   recipe from `references/formats.md`.
 
 ### Fixed
+- `--sheet` time labels on portrait stills were almost twice as large as on landscape ones (sized from the cell
+  height); they are now sized from the cell width, the same share of the sheet either way.
 - `--out clip.webm` without `--alpha` wrote an H.264 MP4 under the .webm name, which browsers may refuse to play; it is
   now VP9 WebM. Other extensions (`.gif`, `.avi`, none) used to give an MP4 under that name too and are now refused
   with a hint (`--gif` for a GIF). `.mp4`, `.m4v` and `.mov` stay H.264.
