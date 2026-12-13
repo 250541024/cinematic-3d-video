@@ -32,3 +32,28 @@ jobs:
           path: |
             stills
             starter.mp4
+
+  # Both maintainers work on Windows, and some problems only show there (paths, .cmd wrappers, Blender output paths).
+  # The runner has no GPU and software WebGL is about 7x slower there than on the Linux runner: all files took 35 min.
+  # So it runs the tests that depend on the platform (command line, paths, Chrome and ffmpeg processes, rendering:
+  # about 11 min) and leaves the picture analysis (qa) and media tests to Linux. Not run for tags: the release commit
+  # was already tested on main.
+  test-windows:
+    if: github.ref_type != 'tag'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The full build: the self-test needs libvpx-vp9, prores_ks and drawtext.
+      - name: Install ffmpeg
+        run: choco install ffmpeg-full -y --no-progress
+      - name: Toolchain check
+        run: node scripts/render.mjs --doctor
+      - name: Self-test (command line, rendering, helpers)
+        run: node scripts/selftest.mjs
+        env:
+          SELFTEST_FILES: cli,render,unit
+          SELFTEST_TIMEOUT: 600

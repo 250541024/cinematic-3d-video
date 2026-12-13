@@ -189,7 +189,7 @@ node scripts\selftest.mjs     # 2-4 dakika (test dosyaları paralel çalışır)
 
 Gerçek videolar render eder ve kare sayılarını, hareket bulanıklığını, paralel worker'ları, saydam WebM'i, sesin
 eklenmesini ve analiz edilen ses şiddetini, kontak sayfasını, `--qa` kontrollerini, çevrimdışı önbelleği ve hata durumlarını kontrol eder.
-GitHub Actions bunu her push'ta çalıştırır ve başlangıç sahnesini de render edip karelerini (stills) çıktı olarak ekler.
+GitHub Actions bunu her push'ta Linux'ta (platforma bağlı kısmını Windows'ta da) çalıştırır ve başlangıç sahnesini de render edip karelerini (stills) çıktı olarak ekler.
 
 Skill'de yapılan bir değişikliğin maliyeti, süresi ve video kalitesi üzerindeki etkisini ölçmek için `evals/run.mjs`
 aynı istekleri skill'in iki sürümüyle (iki git ref'i), aynı modelle ve hafızası yalıtılmış boş proje klasörlerinde

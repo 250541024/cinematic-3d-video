@@ -10,7 +10,9 @@ node scripts/render.mjs --doctor   # checks Node, ffmpeg, ffprobe, encoders, dra
 node scripts/selftest.mjs          # end-to-end tests, about 2-4 minutes, no network needed
 ```
 
-Run both before opening a pull request; CI runs the same commands.
+Run both before opening a pull request; CI runs the same commands on Linux, and on Windows the command-line,
+rendering and helper tests (`SELFTEST_FILES=cli,render,unit`): without a GPU its software WebGL is too slow for the
+rest. On a slow machine `SELFTEST_TIMEOUT=600` gives each render 600 s instead of 180 s.
 
 ## Pull requests
 

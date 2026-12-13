@@ -4,6 +4,14 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- CI also runs on Windows (#70), where both maintainers work and where problems such as #44, #45 and #67 showed up:
+  `--doctor` and the command-line, rendering and helper tests, Windows-only tests included (about 11 minutes). The
+  picture-analysis and media tests stay on Linux: without a GPU, software WebGL made the whole self-test take 35
+  minutes on the Windows runner. Tags are tested on Linux only.
+- `SELFTEST_FILES=cli,unit` runs only some test files, and `SELFTEST_TIMEOUT=600` allows each render 600 s instead of
+  180 s, for slow machines (a test hit the 180 s limit on the Windows runner and on an AMD laptop).
+
 ### Fixed
 - The Blender template wrote its frames to the drive root instead of the working folder: Blender resolves a relative
   output path against the root when no .blend file is open, so `--out frames` wrote `C:\frames\` on Windows and the
