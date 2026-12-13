@@ -5,6 +5,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- `--out frames/frame_%05d.png` writes a numbered PNG sequence for editors and compositing (frame 0 first, lossless
+  RGB, RGBA with `--alpha`). Parallel workers number from their own first frame, so the sequence has no gaps;
+  `--qa`, `--gif` and `--poster` read it back, and frames left over from an earlier, longer render are pointed out.
 - `--audio-start 30` plays the soundtrack from its 30th second (the drop or the chorus) at scene time 0; the
   loudness envelope that `audio(t)` reads is shifted the same way, and it adds up with `--start`.
 - `--size portrait` (1080x1350, the 4:5 feed post) and `--size 1440p` (2560x1440).
