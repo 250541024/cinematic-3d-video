@@ -9,6 +9,7 @@
   shorter track just ends early. To change only the sound later (`apad` pads a short track with silence, so
   `-shortest` never cuts the video):
   `ffmpeg -i video.mp4 -i new.mp3 -map 0:v -map 1:a -c:v copy -af apad -shortest out.mp4`.
+  `--audio-start 30` starts the track at its 30th second (the drop or the chorus), and `audio(t)` follows it.
   Add `--audio-fade 1.5` so music that runs past the video fades out over its last 1.5 s instead of stopping dead.
 - **Cover image:** `--poster 4` also writes `video.poster.png`, the frame at 4 s captured from the page at the output
   size (no value: the middle of the video). Use it as the thumbnail for YouTube, Reels or a web `<video poster>`.

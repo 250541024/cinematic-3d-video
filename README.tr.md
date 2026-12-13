@@ -130,7 +130,8 @@ Ek seçenekler (hepsi `node scripts\render.mjs --help` çıktısında):
 # Render etmeden sahne sözleşmesini doğrula (WebGL, __ready, seek, sayfa hatası ya da yüklenemeyen dosya yok)
 node scripts\render.mjs my-video\index.html --check
 
-# Boyut ön ayarları: 720p, 1080p (varsayılan), 4k, vertical / reels / shorts (1080x1920), square ya da WxH;
+# Boyut ön ayarları: 720p, 1080p (varsayılan), 1440p, 4k, vertical / reels / shorts (1080x1920),
+# portrait (1080x1350, 4:5 akış gönderisi), square ya da WxH;
 # --width/--height yine bunu geçersiz kılar
 node scripts\render.mjs my-video\index.html --out reel.mp4 --size vertical
 
@@ -153,8 +154,9 @@ node scripts\render.mjs my-video\index.html --out video.mp4 --workers 4
 node scripts\render.mjs my-video\index.html --out logo.webm --alpha --query alpha
 
 # Müzik: videoya eklenir, ses şiddeti (rms/low/mid/high) sahnede audio(t) ile okunur;
-# --audio-fade 1.5 müziği aniden kesmek yerine son 1,5 saniyede kısarak bitirir
-node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --audio-fade 1.5
+# --audio-start 30 müziği 30. saniyesinden (nakarattan) başlatır, --audio-fade 1.5 müziği aniden kesmek yerine
+# son 1,5 saniyede kısarak bitirir
+node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --audio-start 30 --audio-fade 1.5
 
 # Videonun yanına ek dosyalar: video.poster.png (4. saniyedeki kare, sıkıştırmasız, kapak görseli için)
 # ve video.gif (döngüde oynayan önizleme, 15 fps, uzun kenarı 640 px)

@@ -22,13 +22,14 @@
  * Options
  *   --out video.mp4              .mp4, .m4v or .mov (H.264) or .webm (VP9); with --stills a folder, or name.png for one still
  *   --width 1920 --height 1080   output size in pixels (both must be even)
- *   --size 1080p                 preset (720p, 1080p, 4k, vertical, reels, shorts, square) or WxH
+ *   --size 1080p                 preset (720p, 1080p, 1440p, 4k, vertical, reels, shorts, portrait, square) or WxH
  *   --fps 30                     frames per second
  *   --duration 8                 seconds; default is window.__duration set by the scene
  *   --start 0 --end 4            render only a time range (seconds)
  *   --scale 1                    render at N x size and downscale (2 = 4x supersampling, smoother edges)
  *   --crf 18 --preset veryfast   x264 quality (lower = better) and speed
  *   --audio track.mp3            mux an audio file (a longer one is cut to the video length)
+ *   --audio-start 30             start the track at its 30th second (the drop, the chorus); audio(t) follows it
  *   --audio-fade 1.5             fade the sound out over its last N seconds (where the video or the track ends)
  *   --poster 3.5                 also write <name>.poster.png, the frame at 3.5 s at full quality (no value: the middle)
  *   --gif                        also write <name>.gif, a looping preview (15 fps, long side 640 px, own palette)
@@ -76,7 +77,7 @@ const KNOWN_FLAGS = new Set([
   'stills', 'sheet', 'check', 'alpha', 'out', 'png', 'blur', 'shutter', 'workers',
   'timeout', 'crf', 'preset', 'start', 'end', 'duration', 'gl', 'audio', 'query',
   'no-cache', 'cache-dir', 'verbose', 'allow-errors', 'qa', 'qa-strict', 'qa-white', 'qa-allow', 'qa-loop',
-  'audio-fade', 'poster', 'gif',
+  'audio-fade', 'audio-start', 'poster', 'gif',
 ]);
 // Switches that never take a value: `--check scene.html` must not read the scene path as the value of --check.
 const BOOLEAN_FLAGS = new Set(['doctor', 'help', 'version', 'serve', 'sheet', 'check', 'alpha', 'png', 'verbose', 'no-cache', 'allow-errors', 'qa', 'qa-strict', 'qa-loop', 'gif']);
@@ -147,10 +148,12 @@ function parseNumberOpt(val, fallback, flag, { min = -Infinity, max = Infinity, 
 const SIZE_PRESETS = {
   '720p': [1280, 720],
   '1080p': [1920, 1080],
+  '1440p': [2560, 1440],
   '4k': [3840, 2160],
   vertical: [1080, 1920],
   reels: [1080, 1920],
   shorts: [1080, 1920],
+  portrait: [1080, 1350], // 4:5, the tallest a feed post shows
   square: [1080, 1080],
 };
 
@@ -469,9 +472,9 @@ async function enableCache(cdp, S, sessionId, { dir, origin }) {
 // ---------------------------------------------------------------- audio analysis
 // Loudness envelope of the soundtrack so a scene can react to the music: rms plus three bands
 // (low < 200 Hz, mid, high > 2 kHz), 60 samples per second, each scaled to 0..1.
-function analyseAudio(file, seconds) {
+function analyseAudio(file, seconds, offset = 0) {
   const sr = 8000, rate = 60, win = Math.round(sr / rate);
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-t', String(seconds), '-ac', '1', '-ar', String(sr), '-f', 's16le', '-'], { maxBuffer: 1 << 30 });
+  const r = spawnSync('ffmpeg', ['-v', 'error', ...(offset ? ['-ss', String(offset)] : []), '-i', file, '-t', String(seconds), '-ac', '1', '-ar', String(sr), '-f', 's16le', '-'], { maxBuffer: 1 << 30 });
   if (r.error || r.status !== 0) die(`could not decode the audio file: ${file}${r.stderr?.length ? '\n' + r.stderr : ''}`);
   const buf = r.stdout, frames = Math.floor(buf.length / 2 / win);
   const aLow = 1 - Math.exp(-2 * Math.PI * 200 / sr), aMid = 1 - Math.exp(-2 * Math.PI * 2000 / sr);
@@ -1024,6 +1027,9 @@ async function main() {
   if (audioFile && !fs.existsSync(audioFile)) die(`audio file not found: ${audioFile}`);
   if (o['audio-fade'] !== undefined && !audioFile) die('--audio-fade needs --audio');
   const audioFade = parseNumberOpt(o['audio-fade'], 0, '--audio-fade', { min: 0 });
+  if (o['audio-start'] !== undefined && !audioFile) die('--audio-start needs --audio');
+  // Second of the track that plays at scene time 0.
+  const audioStart = parseNumberOpt(o['audio-start'], 0, '--audio-start', { min: 0 });
   // Extra files next to the video: video.mp4 -> video.poster.png and video.gif.
   const outBase = path.join(path.dirname(out), path.basename(out, path.extname(out)));
   if ((o.poster !== undefined || o.gif) && (stills || check)) die('--poster and --gif work with a video render (use --stills for single frames)');
@@ -1120,13 +1126,14 @@ async function main() {
 
     let audio = null;
     if (audioFile && !stills) {
-      audio = analyseAudio(audioFile, t1 + 1);
+      audio = analyseAudio(audioFile, t1 + 1, audioStart);
+      if (!audio.rms.length) die(`--audio-start ${audioStart}s is at or past the end of the track`);
       console.error(`Audio envelope: ${audio.rms.length} samples (${audio.rate}/s) injected as window.__audio`);
       await closeAll();
       probe = await open(software, audio);
       await prepare(probe.S);
     } else if (audioFile && stills) {
-      const a = analyseAudio(audioFile, Math.max(...stills) + 1);
+      const a = analyseAudio(audioFile, Math.max(...stills) + 1, audioStart);
       await closeAll();
       probe = await open(software, a);
       await prepare(probe.S);
@@ -1339,7 +1346,7 @@ async function main() {
       const af = audioFade > 0 && soundEnd > 0
         ? ['-af', `afade=t=out:st=${Math.max(0, soundEnd - audioFade).toFixed(3)}:d=${Math.min(audioFade, soundEnd).toFixed(3)}`] : [];
       // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(videoLen), ...faststart, final]);
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(audioStart + t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(videoLen), ...faststart, final]);
       if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
       video = final;
     }

@@ -35,13 +35,14 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
 
 ## 2. Workflow
 
-1. **Pin down the brief** in one or two sentences: subject, mood, length, aspect ratio, any text, audio. When the
-   user leaves things open, choose defaults and say what you chose: 1920x1080, 30 fps, 8-12 s, dark background,
-   one hero object, one camera move, one title. Vertical (TikTok/Reels/Shorts) is 1080x1920. Asking more than one
-   short question before starting is rarely worth it; a first render is the best question. Derive the look (palette,
-   light, camera, composition) from this brief alone, not from other videos you remember making. Being different from
-   them is not a goal: the same brief should get a result of the same quality. `references/looks.md` has six tested
-   looks with exact values; start from the one the brief points to.
+1. **Pin down the brief** in one or two sentences: subject, mood, length, aspect ratio, any text, audio. When
+   the user leaves things open, choose defaults and say what you chose: 1920x1080, 30 fps, 8-12 s, dark
+   background, one hero object, one camera move, one title. Vertical (TikTok/Reels/Shorts) is 1080x1920, a 4:5
+   feed post `--size portrait`. Asking more than one short question before starting is rarely worth it; a
+   first render is the best question. Derive the look (palette, light, camera, composition) from this brief
+   alone, not from other videos you remember making. Being different from them is not a goal: the same brief
+   should get a result of the same quality. `references/looks.md` has six tested looks with exact values;
+   start from the one the brief points to.
 2. **Start from the starter.** Copy `templates/starter/` into the working directory (`cp -r`) and edit `index.html`.
    It already has the renderer, tone mapping, studio reflections, bloom, shadows, seeded particles, a camera path,
    an HTML title overlay and the timeline hook. Replace the hero object, palette, camera path and text; keep the plumbing.

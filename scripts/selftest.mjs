@@ -467,6 +467,8 @@ test('--size presets and WxH set output dimensions and allow --width/--height ov
     [['--size', '400x200'], 400, 200],
     [['--size', '720p'], 1280, 720],
     [['--size', 'vertical', '--width', '360'], 360, 1920],
+    [['--size', 'portrait'], 1080, 1350],
+    [['--size', '1440p'], 2560, 1440],
   ];
   for (const [idx, [args, ew, eh]] of checks.entries()) {
     const outDir = path.join(tmp, `size-${idx}`);
@@ -638,6 +640,34 @@ const meanVolume = (file, start, dur) => {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-ss', String(start), '-t', String(dur), '-i', file, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
   return Number(/mean_volume: (-?[\d.]+|-inf) dB/.exec(r.stderr)?.[1].replace('-inf', '-200'));
 };
+
+test('--audio-start plays the track from that second, in the file and in audio(t)', () => {
+  // 1 s of silence, then 1 s of a loud tone: from second 1 on the track is loud.
+  const wav = path.join(tmp, 'quiet-loud.wav');
+  assert.equal(spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-f', 'lavfi', '-i', 'sine=f=440:d=1',
+    '-filter_complex', '[0]atrim=0:1[s];[s][1]concat=n=2:v=0:a=1', wav]).status, 0);
+  // The scene paints the top white as loud as audio(0.1) says, so the first frame shows what the page was given.
+  const scene = writeScene('audio-start', `<!doctype html><meta charset=utf-8><body style="margin:0"><canvas id=c></canvas><script>
+    const c = document.getElementById('c'); c.width = innerWidth; c.height = innerHeight; const g = c.getContext('2d');
+    window.__duration = 0.5;
+    window.seek = () => { const A = window.__audio; const lvl = A ? A.rms[Math.floor(0.1 * A.rate)] : 0;
+      g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height * lvl); };
+    window.seek(0); window.__ready = true;</script>`);
+  const plain = path.join(tmp, 'as-plain.mp4'), shifted = path.join(tmp, 'as-shifted.mp4'), both = path.join(tmp, 'as-both.mp4');
+  ok([scene, '--out', plain, '--audio', wav, ...SIZE]);
+  ok([scene, '--out', shifted, '--audio', wav, '--audio-start', '1', ...SIZE]);
+  ok([scene, '--out', both, '--audio', wav, '--audio-start', '0.5', '--start', '0.5', '--duration', '0.5', ...SIZE]); // track second 1 at video 0
+  assert.equal(firstFrameRGBA(plain, 320, 180)(160, 5)[0], 0, 'from second 0 the page hears silence');
+  assert.ok(firstFrameRGBA(shifted, 320, 180)(160, 5)[0] > 200, 'from second 1 the page hears the tone');
+  assert.ok(meanVolume(plain, 0, 0.4) < -60, 'the file starts silent');
+  assert.ok(meanVolume(shifted, 0, 0.4) > -30, 'the file starts on the tone');
+  assert.ok(meanVolume(both, 0, 0.4) > -30, '--audio-start and --start add up');
+  for (const [args, msg] of [[['--audio-start', '1'], /--audio-start needs --audio/], [['--audio', wav, '--audio-start', '5'], /past the end of the track/]]) {
+    const r = run([scene, '--out', path.join(tmp, 'as-x.mp4'), ...args, ...SIZE]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, msg);
+  }
+});
 
 test('--audio-fade fades the sound out where the video ends, or where a shorter track ends', () => {
   const tone = path.join(tmp, 'tone10.wav'), shortTone = path.join(tmp, 'tone1.wav');

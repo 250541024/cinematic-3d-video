@@ -131,7 +131,8 @@ More options (all in `node scripts/render.mjs --help`):
 # check the scene contract (WebGL, __ready, seek, no page errors or failed loads) without rendering anything
 node scripts/render.mjs my-video/index.html --check
 
-# size presets: 720p, 1080p (default), 4k, vertical / reels / shorts (1080x1920), square, or WxH;
+# size presets: 720p, 1080p (default), 1440p, 4k, vertical / reels / shorts (1080x1920),
+# portrait (1080x1350, a 4:5 feed post), square, or WxH;
 # --width/--height still override it
 node scripts/render.mjs my-video/index.html --out reel.mp4 --size vertical
 
@@ -154,8 +155,9 @@ node scripts/render.mjs my-video/index.html --out video.mp4 --workers 4
 node scripts/render.mjs my-video/index.html --out logo.webm --alpha --query alpha
 
 # soundtrack: muxed in, and its loudness (rms/low/mid/high) is available to the scene as audio(t);
-# --audio-fade 1.5 fades the music out over the last 1.5 s instead of cutting it off
-node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --audio-fade 1.5
+# --audio-start 30 starts the track at its 30th second (the chorus), --audio-fade 1.5 fades the music out over the
+# last 1.5 s instead of cutting it off
+node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --audio-start 30 --audio-fade 1.5
 
 # extra files next to the video: video.poster.png (the frame at 4 s, uncompressed, for a cover image)
 # and video.gif (a looping preview, 15 fps, long side 640 px)
