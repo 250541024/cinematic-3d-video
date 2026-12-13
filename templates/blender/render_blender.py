@@ -3,11 +3,15 @@ Headless Blender scene: glossy hero object, orbiting camera, area lights, Cycles
 
     blender -b -P render_blender.py -- --out frames --frames 240 --fps 30 --res 1920x1080 --samples 64
 
+--device auto (default) uses a GPU if Cycles finds one and the CPU otherwise; --device gpu stops when there is no GPU;
+--device cpu always uses the CPU.
+
 Then encode:
     ffmpeg -framerate 30 -i frames/frame_%04d.png -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv" -c:v libx264 -crf 18 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv video.mp4
 
-Tested with Blender 5.3 (Cycles on an NVIDIA GPU through OptiX). Written for 4.x as well, but not run there, and the
-CPU fallback has not been exercised; on a new machine render 1-2 frames first (--frames 2) and read the console output.
+Tested with Blender 5.3: Cycles on an NVIDIA GPU through OptiX, on an AMD GPU through HIP, and on the CPU (--device cpu,
+and the auto fallback with no GPU backend found). Written for 4.x as well, but not run there; on a new machine render
+1-2 frames first (--frames 2) and read the console output.
 This is a starting point; replace the hero, materials, lights and camera path with what the brief needs.
 """
 import argparse
@@ -25,6 +29,8 @@ ap.add_argument("--fps", type=int, default=30)
 ap.add_argument("--res", default="1920x1080")
 ap.add_argument("--samples", type=int, default=64)
 ap.add_argument("--orbit-degrees", type=float, default=120)
+ap.add_argument("--device", choices=("auto", "gpu", "cpu"), default="auto",
+                help="auto: a GPU if Cycles finds one, else the CPU; gpu: stop if there is none; cpu: always the CPU")
 args = ap.parse_args(argv)
 res_x, res_y = (int(v) for v in args.res.lower().split("x"))
 
@@ -134,21 +140,33 @@ for transform in ("AgX", "Filmic"):  # AgX in 4.x, Filmic in 3.x
     except TypeError:
         continue
 
-prefs = bpy.context.preferences.addons["cycles"].preferences
-for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
-    try:
-        prefs.compute_device_type = kind
-    except TypeError:
-        continue
-    prefs.get_devices()
-    gpus = [d for d in prefs.devices if d.type == kind]  # the list also holds other backends' entries
-    if gpus:
-        for d in prefs.devices:
-            d.use = d.type == kind
-        scene.cycles.device = "GPU"
-        print("Cycles GPU:", kind, [d.name for d in gpus])
-        break
-else:
+
+def use_gpu():
+    """Turn on the first GPU backend Cycles finds; return its name, or None if there is none."""
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:
+            continue
+        prefs.get_devices()
+        gpus = [d for d in prefs.devices if d.type == kind]  # the list also holds other backends' entries
+        if gpus:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            scene.cycles.device = "GPU"
+            print("Cycles GPU:", kind, [d.name for d in gpus])
+            return kind
+    return None
+
+
+if args.device == "cpu":
+    scene.cycles.device = "CPU"
+    print("Cycles CPU (--device cpu)")
+elif not use_gpu():
+    if args.device == "gpu":
+        print("No GPU device found for Cycles (--device gpu); stopping. Use --device auto or cpu to render on the CPU.")
+        sys.exit(1)
     print("No GPU device found for Cycles; rendering on CPU")
 
 r.image_settings.file_format = "PNG"
