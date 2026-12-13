@@ -12,6 +12,7 @@ This is a starting point; replace the hero, materials, lights and camera path wi
 """
 import argparse
 import math
+import os
 import sys
 
 import bpy
@@ -151,6 +152,9 @@ else:
     print("No GPU device found for Cycles; rendering on CPU")
 
 r.image_settings.file_format = "PNG"
-r.filepath = args.out.rstrip("/\\") + "/frame_"
+# Absolute, because Blender resolves a relative output path without a .blend file against the drive root, not the
+# working folder: --out frames wrote C:\frames\ on Windows (Blender 5.3.1).
+out_dir = os.path.abspath(args.out)
+r.filepath = os.path.join(out_dir, "frame_")
 bpy.ops.render.render(animation=True)
-print("Frames written to", args.out)
+print("Frames written to", out_dir)
