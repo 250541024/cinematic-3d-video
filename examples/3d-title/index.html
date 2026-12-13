@@ -111,7 +111,8 @@ function update(t) {
     const k = spring(t, start[i], { freq: 1.4, damping: 0.55 });        // 0 -> 1 with a small overshoot
     const s = seg(t, start[i], 0.2, ease.outCubic);                    // pops in as it starts to fly
     P.lerpVectors(from[i], target[i], k);
-    P.x += from[i].x * spread[i] * wide * (1 - k);
+    // Sideways only within the title's own width, so the flying cubes never reach the frame's edges.
+    P.x = THREE.MathUtils.clamp(P.x + from[i].x * spread[i] * wide * (1 - k), -titleW / 2, titleW / 2);
     E.set(spin[i].x * (1 - k), spin[i].y * (1 - k), spin[i].z * (1 - k));
     M.compose(P, Q.setFromEuler(E), S.setScalar(Math.max(s, 1e-4)));
     cubes.setMatrixAt(i, M);
