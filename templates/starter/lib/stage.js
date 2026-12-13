@@ -112,12 +112,36 @@ export function trackText(object, label, camera) {
     for (let o = object; o; o = o.parent) if (!o.visible) return [];
     const mats = [object.material].flat().filter(Boolean);
     if (mats.length && mats.every((m) => m.transparent && m.opacity < 0.3)) return [];
-    const box = new THREE.Box3().setFromObject(object);
-    if (box.isEmpty()) return [];
+    // The corners of each mesh's own box (each instance's, for an InstancedMesh), in world space. One box around the
+    // whole object would be too large when it is turned or spread in depth: its corners mix near and far.
+    object.updateWorldMatrix(true, true);
     camera.updateMatrixWorld();
+    const corners = [], local = new THREE.Matrix4(), world = new THREE.Matrix4();
+    const addBox = (box, matrix) => {
+      for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(matrix));
+    };
+    object.traverseVisible((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      // Instances scaled to (almost) nothing are hidden: a common way to keep them out of the picture until they appear.
+      if (o.isInstancedMesh) {
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, local);
+          if (Math.abs(local.determinant()) > 1e-9) addBox(o.geometry.boundingBox, world.multiplyMatrices(o.matrixWorld, local));
+        }
+      }
+      else addBox(o.geometry.boundingBox, o.matrixWorld);
+    });
+    let meshes = 0;
+    object.traverseVisible((o) => { if (o.isMesh) meshes++; });
+    if (meshes && !corners.length) return []; // every instance hidden
+    if (!corners.length) { // not a mesh (points, sprites, lines): the box around the object
+      const box = new THREE.Box3().setFromObject(object);
+      if (box.isEmpty()) return [];
+      addBox(box, new THREE.Matrix4());
+    }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (let i = 0; i < 8; i++) {
-      const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+    for (const p of corners) {
       if (p.clone().applyMatrix4(camera.matrixWorldInverse).z >= -camera.near) return []; // behind or at the camera
       p.project(camera);
       const x = ((p.x + 1) / 2) * innerWidth, y = ((1 - p.y) / 2) * innerHeight;
