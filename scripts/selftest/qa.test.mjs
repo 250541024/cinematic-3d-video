@@ -325,3 +325,16 @@ test('--qa --sheet frames the stills that have a warning in red and names their 
   const plain = path.join(tmp, 'sheet-plain');
   assert.match(ok([scene, '--stills', '0.5,2.5', '--sheet', '--out', plain, '--width', '640', '--height', '360']), /sheet\.png \(2x1\)/);
 });
+
+test('--qa contrast catches a short stretch where text is hard to read in a long shot', () => {
+  // White text on dark blue for 6 s, except 3.2-4.6 s where the background is near white. Measuring only a few moments
+  // per text (1, 3 and 5 s) missed it; the check looks every 0.5 s while the text is shown.
+  const scene = writeScene('contrast-gap', `<!doctype html><body style="margin:0;background:#235">
+    <div style="position:absolute;left:20%;top:40%;font:700 50px Arial;color:#fff">LOW</div>
+    <script>window.__duration = 6; window.seek = (t) => { document.body.style.background = t > 3.2 && t < 4.6 ? '#eee' : '#235'; }; window.seek(0); window.__ready = true;</script>`);
+  const f = path.join(tmp, 'contrast-gap.mp4');
+  ok([scene, '--out', f, '--qa', '--width', '640', '--height', '360', '--fps', '10']);
+  const w = qaJson(`${f}.qa.json`).warnings.find((x) => x.check === 'contrast');
+  assert.ok(w, 'no contrast warning');
+  assert.ok(w.start >= 3.2 && w.start <= 3.8 && w.end >= 4 && w.end <= 4.6, `${w.start}-${w.end}`);
+});

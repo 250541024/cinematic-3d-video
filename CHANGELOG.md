@@ -12,6 +12,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - With `--stills --sheet --qa`, the stills that have a QA warning are framed in red on `sheet.png` and labelled with
   the checks (`QA: blank, contrast`), and the renderer says how many. A sheet without warnings looks as before.
 
+### Fixed
+- The `--qa` contrast check measured each text at only three moments, so text that was hard to read for a second or
+  two of a longer shot could pass. It now looks every 0.5 s while the text is fully shown (at most 40 times per text);
+  on the examples at 1080p this adds about a second.
+
 ## [0.5.0] - 2026-12-13
 
 Automatic picture checks (`--qa`: black, blown-out, frozen and flickering frames, text outside the safe area or too
