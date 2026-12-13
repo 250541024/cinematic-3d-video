@@ -4,6 +4,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
+The `--qa` contrast check now covers 3D text and looks every half second instead of at three moments, so short
+stretches of unreadable text no longer pass; the contact sheet frames stills with a QA warning in red. No behaviour
+changes beyond that: a render or a sheet without warnings looks exactly as in 0.5.0.
+
 ### Added
 - The `--qa` contrast check also covers 3D text registered with the starter's `trackText()`: the frame is drawn once
   without it to see what is behind it, and its colour is taken from the frame, since light and tone mapping change it.
@@ -273,7 +279,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.3.0...v0.3.1
