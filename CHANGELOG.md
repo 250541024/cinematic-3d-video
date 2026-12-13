@@ -4,6 +4,14 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+The first release with a second contributor (Berkay Tatar). Renders no longer crawl on machines where Chrome's
+screenshots are slow (8-12x faster on an AMD laptop, unchanged on NVIDIA); a new example builds a 3D title from cubes
+and is checked by `--qa`, whose 3D text boxes are now measured accurately; the Blender template writes its frames
+where you asked; and CI tests Windows too. No behaviour changes for existing scenes: `--compositing auto` only acts
+where screenshots take 250 ms or more.
+
 ### Added
 - `examples/3d-title`: a 3D title built from cubes (one per pixel of the text drawn on a hidden canvas, so no font
   file) that fly in from the depth and lock into place, then a slow camera move and a light sweep (#71). It is
@@ -311,7 +319,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.3.1...v0.4.0
