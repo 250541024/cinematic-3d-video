@@ -18,6 +18,7 @@
 - **Transparent video:** `--alpha --out clip.webm` (or `.mov`, ProRes 4444). The scene must have a transparent background
   (no `scene.background`, a transparent clear colour, `body { background: transparent }`); check one still first.
   The page can read `--query alpha` from `location.search` to switch its background off.
+- **WebM:** `--out clip.webm` renders VP9 WebM directly (opaque, or transparent with `--alpha`).
 - **GIF / WebM / smaller copy:** re-encode the finished MP4 with ffmpeg; never re-render for a format change.
   `--gif` on the render writes `video.gif` with the recipe below (15 fps, long side 640 px); run it yourself for
   other sizes, or on a video that is already rendered.
