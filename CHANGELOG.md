@@ -48,6 +48,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   recipe from `references/formats.md`.
 
 ### Fixed
+- `--out clip.webm` without `--alpha` wrote an H.264 MP4 under the .webm name, which browsers may refuse to play; it is
+  now VP9 WebM. Other extensions (`.gif`, `.avi`, none) used to give an MP4 under that name too and are now refused
+  with a hint (`--gif` for a GIF). `.mp4`, `.m4v` and `.mov` stay H.264.
+- `--stills 2 --out cover.png` created a folder named `cover.png`; a `.png` name now writes that one file.
+- A scene in a folder whose name holds `#` or `%` did not load with `--root` (the URL was not encoded).
 - A soundtrack shorter than the video cut the video to the track's length (`-shortest`); now every frame is kept
   and the sound just ends early. The "change only the sound" recipe in `references/formats.md` pads with `apad`
   for the same reason.
