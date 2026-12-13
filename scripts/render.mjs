@@ -20,7 +20,8 @@
  *   node render.mjs scene.html --stills 0,2,4 --sheet --out stills   also write a contact sheet (stills/sheet.png)
  *
  * Options
- *   --out video.mp4              .mp4, .m4v or .mov (H.264) or .webm (VP9); with --stills a folder, or name.png for one still
+ *   --out video.mp4              .mp4, .m4v or .mov (H.264) or .webm (VP9); frames/f_%05d.png for a PNG sequence (frame
+ *                                0 first; transparent with --alpha); with --stills a folder, or name.png for one still
  *   --width 1920 --height 1080   output size in pixels (both must be even)
  *   --size 1080p                 preset (720p, 1080p, 1440p, 4k, vertical, reels, shorts, portrait, square) or WxH
  *   --fps 30                     frames per second
@@ -714,10 +715,11 @@ function qaCellDiffs(a, b, w) {
 }
 
 /** Per-frame statistics of a video file, streamed through ffmpeg so memory stays small. */
-function qaVideoFrames(file, { width, height, white, vp9Alpha }) {
+function qaVideoFrames(input, { width, height, white, vp9Alpha }) {
+  const file = input.at(-1);
   const [w, h] = qaAnalysisSize(width, height);
   const frameBytes = w * h * 2;
-  const args = ['-v', 'error', '-nostdin', ...(vp9Alpha ? ['-c:v', 'libvpx-vp9'] : []), '-i', file,
+  const args = ['-v', 'error', '-nostdin', ...(vp9Alpha ? ['-c:v', 'libvpx-vp9'] : []), ...input,
     '-vf', `scale=${w}:${h}:flags=area,format=ya8`, '-f', 'rawvideo', '-pix_fmt', 'ya8', '-'];
   return new Promise((resolve, reject) => {
     const ff = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -995,8 +997,14 @@ async function main() {
   const out = o.out && o.out !== true ? o.out : (stills ? 'stills' : alpha ? 'out.webm' : 'out.mp4');
   const ext = path.extname(out).toLowerCase();
   // The file is written in the format its extension names; anything else used to be an MP4 under another name.
+  // A PNG sequence: the name holds a frame-number pattern such as %05d (ffmpeg's image2 naming).
+  const sequence = !stills && !check && ext === '.png' && /%0?\d*d/.test(path.basename(out));
+  if (!stills && !check && ext === '.png' && !sequence) die(`for a PNG sequence put the frame number in the name, e.g. --out frames/frame_%05d.png (got "${out}")`);
+  if (sequence && (/%(?!0?\d*d)/.test(path.basename(out).replace(/%0?\d*d/, '')) || path.basename(out).match(/%0?\d*d/g).length > 1)) {
+    die(`--out ${out}: use one frame-number pattern (%05d) and no other % in the file name`);
+  }
   if (!stills && !check && ext === '.gif') die('--out cannot be a .gif: render an .mp4 and add --gif for a GIF copy');
-  if (!stills && !check && !['.mp4', '.m4v', '.mov', '.webm'].includes(ext)) {
+  if (!stills && !check && !sequence && !['.mp4', '.m4v', '.mov', '.webm'].includes(ext)) {
     die(`--out must end in .mp4, .m4v, .mov or .webm (got "${out}")`);
   }
   // --stills writes a folder of PNGs, or one PNG when --out names a .png file.
@@ -1004,8 +1012,8 @@ async function main() {
   if (stills && ['.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) die('--stills writes PNG files: use --out name.png for one still, or a folder name');
   if (stillFile && stills.length !== 1) die(`--out ${out} holds one still, but --stills lists ${stills.length}; give a folder name instead`);
   if (stillFile && o.sheet) die('--sheet needs a folder: use --out stills instead of a .png file');
-  if (!stills && !check && alpha && !['.webm', '.mov'].includes(ext)) die('--alpha needs an output ending in .webm (VP9) or .mov (ProRes 4444), e.g. --out logo.webm');
-  const usePng = !!o.png || alpha;
+  if (!stills && !check && alpha && !sequence && !['.webm', '.mov'].includes(ext)) die('--alpha needs an output ending in .webm (VP9), .mov (ProRes 4444) or a PNG sequence, e.g. --out logo.webm');
+  const usePng = !!o.png || alpha || sequence; // a PNG sequence is lossless, so the capture is too
   const blur = parseNumberOpt(o.blur, 1, '--blur', { min: 1, integer: true });
   const shutter = parseNumberOpt(o.shutter, 0.5, '--shutter', { min: 0, exclusiveMin: true });
   const workersAuto = o.workers === 'auto';
@@ -1031,7 +1039,9 @@ async function main() {
   // Second of the track that plays at scene time 0.
   const audioStart = parseNumberOpt(o['audio-start'], 0, '--audio-start', { min: 0 });
   // Extra files next to the video: video.mp4 -> video.poster.png and video.gif.
-  const outBase = path.join(path.dirname(out), path.basename(out, path.extname(out)));
+  // For a sequence, the name without its frame number: frames/frame_%05d.png -> frames/frame.
+  const outBase = path.join(path.dirname(out), path.basename(out, path.extname(out)).replace(/[-_.]?%0?\d*d/, '') || 'sequence');
+  if (sequence && audioFile) die('a PNG sequence has no sound track: render an .mp4 or .mov for --audio, or add the sound in your editor');
   if ((o.poster !== undefined || o.gif) && (stills || check)) die('--poster and --gif work with a video render (use --stills for single frames)');
   const posterAt = o.poster === undefined ? undefined : o.poster === true ? null : parseNumberOpt(o.poster, 0, '--poster', { min: 0 });
   const gif = !!o.gif;
@@ -1046,7 +1056,7 @@ async function main() {
   if (qaLoop && !qa) die('--qa-loop needs --qa');
   if (qaLoop && stills) die('--qa-loop checks a video render, not --stills');
   if (qa && check) die('--qa works with a video render or --stills, not with --check');
-  const qaFile = qa ? `${path.resolve(out)}.qa.json` : null;
+  const qaFile = qa ? `${path.resolve(sequence ? outBase : out)}.qa.json` : null;
   const textSamples = [];
 
   const chromePath = findChrome();
@@ -1062,7 +1072,7 @@ async function main() {
 
   const sessions = [];
   const children = new Set();
-  const workDir = stills || check ? null : `${path.resolve(out)}.work`;
+  const workDir = stills || check || sequence ? null : `${path.resolve(out)}.work`;
   let cleaned = false;
   const cleanup = async () => {
     if (cleaned) return;
@@ -1234,8 +1244,10 @@ async function main() {
     // workers is 3+3+3, not 3+3+3+0): ffmpeg fails on an empty input.
     const per = Math.ceil(total / Math.min(nWorkers, total));
     nWorkers = Math.ceil(total / per);
-    fs.rmSync(workDir, { recursive: true, force: true });
-    fs.mkdirSync(workDir, { recursive: true });
+    if (workDir) {
+      fs.rmSync(workDir, { recursive: true, force: true });
+      fs.mkdirSync(workDir, { recursive: true });
+    }
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
     const preset = o.preset && o.preset !== true ? String(o.preset) : 'veryfast';
 
@@ -1247,6 +1259,7 @@ async function main() {
       args: ['-pix_fmt', pixFmt, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'],
     });
     const encoder = () => {
+      if (sequence) return { vf: `format=${alpha ? 'rgba' : 'rgb24'}`, args: ['-c:v', 'png', '-f', 'image2'] }; // RGB, as captured
       if (ext === '.webm') {
         const c = bt709(alpha ? 'yuva420p' : 'yuv420p');
         return { vf: c.vf, args: ['-c:v', 'libvpx-vp9', ...c.args, '-crf', String(Math.max(crf + 6, 24)), '-b:v', '0', '-auto-alt-ref', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4'] };
@@ -1261,6 +1274,11 @@ async function main() {
 
     // Moves the index to the front of MP4/MOV files with H.264, so a browser can start playing before the download ends.
     const faststart = !alpha && ext !== '.webm' ? ['-movflags', '+faststart'] : [];
+
+    // Path of frame i of a sequence (ffmpeg's %05d naming).
+    const frameFile = (i) => out.replace(/%(0?)(\d*)d/, (_, zero, n) => String(i).padStart(Number(n) || 0, zero ? '0' : ' '));
+    // Input arguments that read the finished output back (the video file, or the numbered PNGs at the render's rate).
+    const finished = sequence ? ['-framerate', String(fps), '-start_number', '0', '-i', out] : ['-i', out];
 
     let done = 0;
     const started = Date.now();
@@ -1286,7 +1304,7 @@ async function main() {
       if (scale !== 1) vf.push(`scale=${width}:${height}:flags=lanczos`);
       vf.push(enc.vf);
       const ffArgs = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps * blur), '-c:v', usePng ? 'png' : 'mjpeg', '-i', '-',
-        '-vf', vf.join(','), '-r', String(fps), ...enc.args, file];
+        '-vf', vf.join(','), '-r', String(fps), ...enc.args, ...(sequence ? ['-start_number', String(i0)] : []), file];
       const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'inherit', 'inherit'] });
       children.add(ff);
       let ffFailed = null;
@@ -1324,12 +1342,13 @@ async function main() {
     console.error(`Rendering ${total} frames (${t0}s to ${(t0 + total / fps).toFixed(2)}s) at ${width}x${height}${scale !== 1 ? ` (captured at ${scale}x)` : ''}, ${fps} fps`
       + `${blur > 1 ? `, motion blur x${blur}` : ''}${nWorkers > 1 ? `, ${nWorkers} workers` : ''}${alpha ? ', alpha' : ''}`);
 
-    const parts = pool.map((_, k) => path.join(workDir, `part${k}${ext}`));
+    // A sequence is written straight to its files, each worker numbering from its first frame.
+    const parts = pool.map((_, k) => (sequence ? out : path.join(workDir, `part${k}${ext}`)));
     await Promise.all(pool.map((s, k) => renderChunk(s.S, k * per, Math.min(total, (k + 1) * per), parts[k])));
     if (tty) process.stderr.write('\n');
 
     let video = parts[0];
-    if (parts.length > 1) {
+    if (parts.length > 1 && !sequence) {
       const list = path.join(workDir, 'list.txt');
       fs.writeFileSync(list, parts.map((p) => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
       video = path.join(workDir, `merged${ext}`);
@@ -1350,8 +1369,10 @@ async function main() {
       if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
       video = final;
     }
-    fs.renameSync(video, out);
-    console.error(`Done: ${out}  (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    if (!sequence) fs.renameSync(video, out);
+    console.error(`Done: ${out}${sequence ? ` (${total} files, ${frameFile(0)} to ${frameFile(total - 1)})` : ''}  (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+    // Frames of an earlier, longer render with the same name are not deleted, but they would be imported with these.
+    if (sequence && fs.existsSync(frameFile(total))) console.error(`Warning: ${frameFile(total)} and maybe more are left from an earlier render; delete them before importing the sequence.`);
     if (posterAt !== undefined) {
       // Captured from the page as PNG (not decoded from the compressed video), at the output size.
       const t = posterAt ?? t0 + total / fps / 2;
@@ -1368,7 +1389,7 @@ async function main() {
       // The recipe from references/formats.md: a palette built from the clip itself, so gradients do not band.
       const file = `${outBase}.gif`, rate = Math.min(15, fps);
       const size = width >= height ? `${Math.min(640, width)}:-2` : `-2:${Math.min(640, height)}`;
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', out, '-vf',
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...finished, '-vf',
         `fps=${rate},scale=${size}:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
         '-loop', '0', file]);
       if (r.status !== 0) die('could not write the GIF: ' + r.stderr);
@@ -1377,7 +1398,7 @@ async function main() {
     let qaResult = null;
     if (qa) {
       const qaStart = Date.now();
-      const frames = await qaVideoFrames(out, { width, height, white: qaWhite, vp9Alpha: alpha && ext === '.webm' });
+      const frames = await qaVideoFrames(finished, { width, height, white: qaWhite, vp9Alpha: alpha && ext === '.webm' });
       const times = frames.map((_, i) => t0 + i / fps);
       const picture = qaPicture(frames, times, { stills: false, fps, alpha, loop: qaLoop });
       const textWarnings = qaText(textSamples, { width, height, stills: false, fps });
