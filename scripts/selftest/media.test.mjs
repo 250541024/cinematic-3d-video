@@ -187,15 +187,18 @@ test('the examples are transparent with --alpha --query alpha (no fog or floor)'
   }
 });
 
-test('the vertical-social and kinetic-type examples pass --qa in portrait and landscape', () => {
-  // Both are meant for any aspect ratio: text stays in the safe area and nothing freezes or blows out.
-  for (const [n, w, h] of [['vertical-social', 180, 320], ['vertical-social', 320, 180], ['kinetic-type', 320, 180], ['kinetic-type', 180, 320]]) {
+test('the vertical-social, kinetic-type and 3d-title examples pass --qa in portrait and landscape', () => {
+  // All three are meant for any aspect ratio: text stays in the safe area and readable, and nothing freezes or blows
+  // out. 3d-title's text is 3D (trackText), so this also covers trackText on an InstancedMesh.
+  for (const [n, w, h] of [['vertical-social', 180, 320], ['vertical-social', 320, 180], ['kinetic-type', 320, 180], ['kinetic-type', 180, 320],
+    ['3d-title', 320, 180], ['3d-title', 180, 320]]) {
     const f = path.join(tmp, `qa-${n}-${w}x${h}.mp4`);
     const out = ok([path.join(root, 'examples', n, 'index.html'), '--root', root, '--out', f, '--qa-strict', '--workers', 'auto', '--width', String(w), '--height', String(h)]);
     assert.match(out, /^QA {2}no warnings/m, `${n} ${w}x${h}`);
   }
   assert.equal(probe(path.join(tmp, 'qa-vertical-social-180x320.mp4')).video.nb_read_frames, '210');
   assert.equal(probe(path.join(tmp, 'qa-kinetic-type-320x180.mp4')).video.nb_read_frames, '270');
+  assert.equal(probe(path.join(tmp, 'qa-3d-title-320x180.mp4')).video.nb_read_frames, '180');
 });
 
 test('the starter eases its camera position and look target the same way', () => {
