@@ -9,6 +9,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   file) that fly in from the depth and lock into place, then a slow camera move and a light sweep (#71). It is
   registered with `trackText()`, works at any aspect ratio and passes `--qa` with no warnings at 16:9, 9:16, 4:5,
   1:1 and 720p (contrast 4.4-4.6:1); both READMEs show its preview.
+- `--compositing auto|gpu|cpu`: where Chrome composites the page; WebGL stays on the GPU either way. With `auto`, the
+  default, the renderer times a few screenshots before capturing and, when they take 250 ms or more on average,
+  restarts Chrome with `--disable-gpu-compositing` and says so in one line. On a Windows laptop with AMD graphics each
+  capture took about 600 ms at any size, which held every render to 1-2 frames per second; on the CPU it took 40-65 ms
+  and the starter rendered 8-12x faster (1 s at 640x360: 18.8 s to 1.6 s; at 1080p: 19.2 s to 2.4 s) with the same
+  frames (SSIM 0.9998). On an NVIDIA machine CPU compositing made renders 1.5x (1080p) to 2x (4K) slower, so there
+  the GPU compositor is kept. `gpu` and `cpu` force one and skip the test.
 
 ### Changed
 - CI also runs on Windows (#70), where both maintainers work and where problems such as #44, #45 and #67 showed up:
