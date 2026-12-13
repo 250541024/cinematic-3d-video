@@ -170,6 +170,13 @@ node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --
 # extra files next to the video: video.poster.png (the frame at 4 s, uncompressed, for a cover image)
 # and video.gif (a looping preview, 15 fps, long side 640 px)
 node scripts/render.mjs my-video/index.html --out video.mp4 --poster 4 --gif
+
+# a scene that loads a large model or many textures: wait up to 180 s for window.__ready (default 60)
+node scripts/render.mjs my-video/index.html --out video.mp4 --timeout 180
+
+# live preview on another port (--port 0 picks a free one), and the renderer's version
+node scripts/render.mjs my-video/index.html --serve --port 8080
+node scripts/render.mjs --version
 ```
 
 ## Testing
