@@ -15,6 +15,21 @@ test('toolchain doctor passes and lists ffprobe, encoders and drawtext', () => {
   }
 });
 
+test('doctor skips .cmd wrappers Node.js cannot start and says so when only those are found (#45)', { skip: process.platform !== 'win32' && 'Windows only' }, () => {
+  const dir = path.join(tmp, 'cmd-shim');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const name of ['ffmpeg', 'ffprobe']) fs.writeFileSync(path.join(dir, `${name}.cmd`), `@echo off\r\n${name}.exe %*\r\n`);
+  // The wrapper comes first on PATH: the real ffmpeg.exe behind it is used, with all its encoders.
+  const both = run(['--doctor'], { env: { ...process.env, PATH: dir + path.delimiter + process.env.PATH } }).out;
+  assert.match(both, /^OK {2}FFmpeg — .*ffmpeg\.exe$/m);
+  assert.match(both, /^OK {2}ffmpeg encoder libx264/m);
+  // Only the wrapper: FFmpeg is missing, and the detail names the wrapper instead of every encoder.
+  const only = run(['--doctor'], { env: { ...process.env, PATH: dir } });
+  assert.equal(only.code, 1);
+  assert.match(only.out, /MISSING {2}FFmpeg — only .*ffmpeg\.cmd was found, a wrapper script Node\.js cannot start; put the folder with ffmpeg\.exe on PATH/);
+  assert.doesNotMatch(only.out, /encoder libx264/);
+});
+
 test('doctor fails without libx264 and only warns about optional encoders and drawtext', { skip: process.platform === 'win32' && 'needs a shell-script ffmpeg' }, () => {
   const dir = fs.mkdtempSync(path.join(tmp, 'fake-ffmpeg-'));
   fs.writeFileSync(path.join(dir, 'ffmpeg'), '#!/bin/sh\ncase "$*" in *-encoders*) printf "%s\\n" "$FAKE_ENCODERS";; *-filters*) printf "%s\\n" "$FAKE_FILTERS";; esac\n', { mode: 0o755 });
