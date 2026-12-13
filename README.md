@@ -187,7 +187,7 @@ node scripts/selftest.mjs     # 2-4 minutes (the test files run in parallel); ne
 
 It renders real videos and checks frame counts, motion blur, parallel workers, the transparent WebM, audio
 muxing and the analysed loudness, the contact sheet, the `--qa` checks, the offline cache and the error paths. GitHub Actions runs it
-on every push and also renders the starter scene, attaching its stills to the run so you can see the look.
+on every push (on Linux, and the platform-dependent part on Windows) and also renders the starter scene, attaching its stills to the run so you can see the look.
 
 To measure what a change to the skill does to cost, time and the videos, `evals/run.mjs` runs the same requests
 through two versions (git refs) with the same model, each in an empty project folder with memory isolated. It calls
