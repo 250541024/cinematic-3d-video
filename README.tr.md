@@ -172,6 +172,10 @@ node scripts\render.mjs my-video\index.html --out video.mp4 --poster 4 --gif
 # Büyük bir model ya da çok sayıda doku yükleyen sahne: window.__ready için 180 saniyeye kadar bekle (varsayılan 60)
 node scripts\render.mjs my-video\index.html --out video.mp4 --timeout 180
 
+# Chrome sayfayı nerede birleştirsin; WebGL ekran kartında kalır. Varsayılan (auto), ekran görüntüleri yavaşsa kendisi
+# CPU'ya geçer; gpu ya da cpu ile zorlanabilir (CPU: bir AMD dizüstünde 8-12 kat hızlı, NVIDIA'da 1,5-2 kat yavaş)
+node scripts\render.mjs my-video\index.html --out video.mp4 --compositing gpu
+
 # Canlı önizlemeyi başka bir portta aç (--port 0 boş bir port seçer) ve renderer sürümünü yazdır
 node scripts\render.mjs my-video\index.html --serve --port 8080
 node scripts\render.mjs --version
