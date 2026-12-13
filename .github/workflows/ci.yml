@@ -32,3 +32,23 @@ jobs:
           path: |
             stills
             starter.mp4
+
+  # Both maintainers work on Windows, and some problems only show there (paths, .cmd wrappers, Blender output paths).
+  # The runner has Chrome but no GPU, so WebGL falls back to software, as on Linux. Not run for tags: the release
+  # commit was already tested on main.
+  test-windows:
+    if: github.ref_type != 'tag'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The full build: the self-test needs libvpx-vp9, prores_ks and drawtext.
+      - name: Install ffmpeg
+        run: choco install ffmpeg-full -y --no-progress
+      - name: Toolchain check
+        run: node scripts/render.mjs --doctor
+      - name: Self-test
+        run: node scripts/selftest.mjs
