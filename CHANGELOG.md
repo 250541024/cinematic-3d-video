@@ -4,6 +4,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- The `--qa` contrast check also covers 3D text registered with the starter's `trackText()`: the frame is drawn once
+  without it to see what is behind it, and its colour is taken from the frame, since light and tone mapping change it.
+  Other pages can take part by defining `window.__qaHideText(hidden)` and can give `color` and `size` in
+  `window.__qaText()` boxes (`references/contract.md`).
+
 ## [0.5.0] - 2026-12-13
 
 Automatic picture checks (`--qa`: black, blown-out, frozen and flickering frames, text outside the safe area or too
