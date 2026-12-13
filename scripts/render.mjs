@@ -37,7 +37,7 @@
  *   --png                        capture PNG instead of JPEG q92 (slower, lossless capture)
  *   --gl auto|gpu|software       WebGL backend. auto = GPU, falls back to software if there is no WebGL
  *   --compositing auto|gpu|cpu   where Chrome composites the page (WebGL stays on the GPU). auto = GPU, but when the
- *                                first screenshots take 300 ms or more, restart Chrome with CPU compositing and say so
+ *                                first screenshots take 250 ms or more, restart Chrome with CPU compositing and say so
  *                                (on an AMD laptop that made renders 8-12x faster; on NVIDIA CPU was 1.5-2x slower)
  *   --timeout 60                 seconds to wait for the scene to set window.__ready
  *   --root dir                   folder served to the page (default: the scene's folder)
