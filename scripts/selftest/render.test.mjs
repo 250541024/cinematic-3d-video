@@ -29,16 +29,28 @@ test('--compositing: cpu gives the same frames, auto switches to it when screens
   let diff = 0;
   for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) { const p = pa(x, y), q = pb(x, y); diff += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]); }
   assert.ok(diff / (320 * 180 * 3) < 2, `mean difference per channel ${(diff / (320 * 180 * 3)).toFixed(2)}`);
-  // auto, with the limit at 0 ms so any machine counts as slow: Chrome is restarted with CPU compositing, says so once,
-  // and the video still has every frame. Not on a machine without a GPU, where software WebGL composites on the CPU
-  // already and the check is skipped. --compositing gpu never restarts.
+  // auto, with the limit at 0 ms so any machine counts as slow. The WebGL backend is chosen with --gl rather than read
+  // from the log, so a reworded message cannot make the test expect the wrong thing.
   const slow = { env: { ...process.env, C3V_SLOW_CAPTURE_MS: '0' } };
-  const f = path.join(tmp, 'comp-auto.mp4');
-  const r = run([starter, '--out', f, '--duration', '0.5', ...SIZE], slow);
-  assert.equal(r.code, 0, r.out);
-  const restarts = r.out.match(/restarting Chrome with --disable-gpu-compositing/g)?.length ?? 0;
-  assert.equal(restarts, /switching to software rendering/.test(r.out) ? 0 : 1, r.out);
+  const restarts = (out) => out.match(/restarting Chrome with --disable-gpu-compositing/g)?.length ?? 0;
+  // Software WebGL composites on the CPU already, so auto never restarts there; on every machine.
+  const f = path.join(tmp, 'comp-auto-sw.mp4');
+  const s = run([starter, '--out', f, '--duration', '0.5', '--gl', 'software', ...SIZE], slow);
+  assert.equal(s.code, 0, s.out);
+  assert.equal(restarts(s.out), 0, s.out);
   assert.equal(probe(f).video.nb_read_frames, '15');
+  // Hardware WebGL: Chrome is restarted with CPU compositing exactly once and the video still has every frame. --gl gpu
+  // never falls back to software, so a success here means the GPU path ran. A machine without hardware WebGL (the
+  // Windows CI runner) stops with the "not available" error instead; any other failure fails the test.
+  const h = path.join(tmp, 'comp-auto-gpu.mp4');
+  const r = run([starter, '--out', h, '--duration', '0.5', '--gl', 'gpu', ...SIZE], slow);
+  if (r.code === 0) {
+    assert.equal(restarts(r.out), 1, r.out);
+    assert.equal(probe(h).video.nb_read_frames, '15');
+  } else {
+    assert.match(r.out, /WebGL is not available in headless Chrome/, r.out);
+  }
+  // --compositing gpu never restarts.
   const g = run([starter, '--out', path.join(tmp, 'comp-gpu.mp4'), '--duration', '0.2', '--compositing', 'gpu', ...SIZE], slow);
   assert.equal(g.code, 0, g.out);
   assert.doesNotMatch(g.out, /restarting Chrome/);
