@@ -244,10 +244,11 @@ function startServer(root, port = 0) {
 }
 
 // ---------------------------------------------------------------- chrome
-function which(name) {
-  const extensions = process.platform === 'win32'
-    ? (process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM').split(';')
-    : [''];
+// The program spawn(name) runs: on Windows Node starts only .com and .exe files from PATH. A .cmd or .bat wrapper
+// (from Scoop, Chocolatey or a script) cannot be started without a shell (Node 22+, CVE-2024-27980), so it is not
+// one; shims=true finds those instead, for --doctor to explain why FFmpeg is missing.
+function which(name, { shims = false } = {}) {
+  const extensions = process.platform !== 'win32' ? [''] : shims ? ['.cmd', '.bat'] : ['.com', '.exe'];
   for (const dir of (process.env.PATH || '').split(path.delimiter)) {
     if (!dir) continue;
     const candidates = path.extname(name) ? [name] : extensions.map((ext) => name + ext);
@@ -299,10 +300,14 @@ function runDoctor() {
   report('Built-in WebSocket', typeof globalThis.WebSocket === 'function',
     typeof globalThis.WebSocket === 'function' ? 'available' : 'upgrade Node.js to 22 or newer');
 
+  const missing = (name, hint) => {
+    const shim = which(name, { shims: true });
+    return shim ? `only ${shim} was found, a wrapper script Node.js cannot start; put the folder with ${name}.exe on PATH ahead of it` : hint;
+  };
   const ffmpegPath = which('ffmpeg');
-  report('FFmpeg', Boolean(ffmpegPath), ffmpegPath || 'install FFmpeg and add it to PATH');
+  report('FFmpeg', Boolean(ffmpegPath), ffmpegPath || missing('ffmpeg', 'install FFmpeg and add it to PATH'));
   const ffprobePath = which('ffprobe');
-  report('ffprobe', Boolean(ffprobePath), ffprobePath || 'ships with FFmpeg; used to verify finished videos. Reinstall a full FFmpeg build');
+  report('ffprobe', Boolean(ffprobePath), ffprobePath || missing('ffprobe', 'ships with FFmpeg; used to verify finished videos. Reinstall a full FFmpeg build'));
   if (ffmpegPath) {
     // Builds differ: distro and "essentials" builds can lack an encoder, and drawtext needs libfreetype.
     const list = (what) => {
