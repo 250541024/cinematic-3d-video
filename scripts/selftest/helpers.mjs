@@ -17,8 +17,10 @@ const SIZE = ['--width', '320', '--height', '180'];
 // Every scene in examples/: each is rendered offline, copied into the starter, and with --alpha below.
 const EXAMPLES = ['title-reveal', 'product-turntable', 'fly-through', 'audio-reactive', 'vertical-social', 'kinetic-type'];
 
+// How long one renderer or eval call may take; SELFTEST_TIMEOUT (seconds) raises it on slow machines.
+const timeout = (Number(process.env.SELFTEST_TIMEOUT) || 180) * 1000;
 const run = (args, opts = {}) => {
-  const r = spawnSync(process.execPath, [render, ...args], { encoding: 'utf8', timeout: 180000, ...opts });
+  const r = spawnSync(process.execPath, [render, ...args], { encoding: 'utf8', timeout, ...opts });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 };
 const ok = (args) => { const r = run(args); assert.equal(r.code, 0, r.out); return r.out; };
@@ -67,7 +69,7 @@ const qaChecks = (report) => report.warnings.map((w) => w.check).sort();
 const evalScript = path.join(root, 'evals', 'run.mjs');
 const evals = () => import(pathToFileURL(evalScript));
 const runEval = (args, opts = {}) => {
-  const r = spawnSync(process.execPath, [evalScript, ...args], { encoding: 'utf8', timeout: 180000, ...opts });
+  const r = spawnSync(process.execPath, [evalScript, ...args], { encoding: 'utf8', timeout, ...opts });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 };
 
