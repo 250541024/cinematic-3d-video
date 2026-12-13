@@ -20,6 +20,7 @@
  *   node render.mjs scene.html --stills 0,2,4 --sheet --out stills   also write a contact sheet (stills/sheet.png)
  *
  * Options
+ *   --out video.mp4              .mp4, .m4v or .mov (H.264) or .webm (VP9); with --stills a folder, or name.png for one still
  *   --width 1920 --height 1080   output size in pixels (both must be even)
  *   --size 1080p                 preset (720p, 1080p, 4k, vertical, reels, shorts, square) or WxH
  *   --fps 30                     frames per second
@@ -307,7 +308,7 @@ function runDoctor() {
     const has = (text, name) => new RegExp(`^\\s*\\S+\\s+${name.replace(/[-]/g, '\\$&')}\\s`, 'm').test(text);
     const install = 'install a full FFmpeg build (e.g. gyan.dev "full" on Windows)';
     report('ffmpeg encoder libx264', has(encoders, 'libx264'), has(encoders, 'libx264') ? 'MP4 (H.264)' : `needed for every MP4 render; ${install}`);
-    report('ffmpeg encoder libvpx-vp9', has(encoders, 'libvpx-vp9'), has(encoders, 'libvpx-vp9') ? 'transparent WebM (--alpha)' : `needed for --alpha .webm; ${install}`, { optional: true });
+    report('ffmpeg encoder libvpx-vp9', has(encoders, 'libvpx-vp9'), has(encoders, 'libvpx-vp9') ? 'WebM output (.webm, transparent with --alpha)' : `needed for .webm output; ${install}`, { optional: true });
     report('ffmpeg encoder prores_ks', has(encoders, 'prores_ks'), has(encoders, 'prores_ks') ? 'transparent MOV (--alpha)' : `needed for --alpha .mov; ${install}`, { optional: true });
     report('ffmpeg filter drawtext', has(filters, 'drawtext'), has(filters, 'drawtext') ? 'time labels on --sheet' : `--sheet works without it but has no time labels; ${install}`, { optional: true });
   }
@@ -990,6 +991,16 @@ async function main() {
   const alpha = !!o.alpha;
   const out = o.out && o.out !== true ? o.out : (stills ? 'stills' : alpha ? 'out.webm' : 'out.mp4');
   const ext = path.extname(out).toLowerCase();
+  // The file is written in the format its extension names; anything else used to be an MP4 under another name.
+  if (!stills && !check && ext === '.gif') die('--out cannot be a .gif: render an .mp4 and add --gif for a GIF copy');
+  if (!stills && !check && !['.mp4', '.m4v', '.mov', '.webm'].includes(ext)) {
+    die(`--out must end in .mp4, .m4v, .mov or .webm (got "${out}")`);
+  }
+  // --stills writes a folder of PNGs, or one PNG when --out names a .png file.
+  const stillFile = stills && ext === '.png' ? out : null;
+  if (stills && ['.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) die('--stills writes PNG files: use --out name.png for one still, or a folder name');
+  if (stillFile && stills.length !== 1) die(`--out ${out} holds one still, but --stills lists ${stills.length}; give a folder name instead`);
+  if (stillFile && o.sheet) die('--sheet needs a folder: use --out stills instead of a .png file');
   if (!stills && !check && alpha && !['.webm', '.mov'].includes(ext)) die('--alpha needs an output ending in .webm (VP9) or .mov (ProRes 4444), e.g. --out logo.webm');
   const usePng = !!o.png || alpha;
   const blur = parseNumberOpt(o.blur, 1, '--blur', { min: 1, integer: true });
@@ -1159,10 +1170,10 @@ async function main() {
 
     // ---- stills (+ optional contact sheet)
     if (stills) {
-      fs.mkdirSync(out, { recursive: true });
+      fs.mkdirSync(stillFile ? path.dirname(path.resolve(out)) : out, { recursive: true });
       const files = [];
       for (const t of stills) {
-        const file = path.join(out, `frame_${stillName(t)}s.png`);
+        const file = stillFile ?? path.join(out, `frame_${stillName(t)}s.png`);
         fs.writeFileSync(file, await grab(probe.S, t, qa ? t : null));
         files.push(file);
         console.error('wrote ' + file);
@@ -1229,17 +1240,20 @@ async function main() {
       args: ['-pix_fmt', pixFmt, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'],
     });
     const encoder = () => {
-      if (alpha && ext === '.webm') {
-        const c = bt709('yuva420p');
+      if (ext === '.webm') {
+        const c = bt709(alpha ? 'yuva420p' : 'yuv420p');
         return { vf: c.vf, args: ['-c:v', 'libvpx-vp9', ...c.args, '-crf', String(Math.max(crf + 6, 24)), '-b:v', '0', '-auto-alt-ref', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4'] };
       }
       if (alpha) {
         const c = bt709('yuva444p10le');
         return { vf: c.vf, args: ['-c:v', 'prores_ks', '-profile:v', '4444', ...c.args, '-vendor', 'apl0'] };
       }
-      const c = bt709('yuv420p');
+      const c = bt709('yuv420p'); // H.264 in .mp4, .m4v or .mov
       return { vf: c.vf, args: ['-c:v', 'libx264', '-preset', preset, '-crf', String(crf), ...c.args, '-movflags', '+faststart'] };
     };
+
+    // Moves the index to the front of MP4/MOV files with H.264, so a browser can start playing before the download ends.
+    const faststart = !alpha && ext !== '.webm' ? ['-movflags', '+faststart'] : [];
 
     let done = 0;
     const started = Date.now();
@@ -1303,7 +1317,7 @@ async function main() {
     console.error(`Rendering ${total} frames (${t0}s to ${(t0 + total / fps).toFixed(2)}s) at ${width}x${height}${scale !== 1 ? ` (captured at ${scale}x)` : ''}, ${fps} fps`
       + `${blur > 1 ? `, motion blur x${blur}` : ''}${nWorkers > 1 ? `, ${nWorkers} workers` : ''}${alpha ? ', alpha' : ''}`);
 
-    const parts = pool.map((_, k) => path.join(workDir, `part${k}${alpha ? ext : '.mp4'}`));
+    const parts = pool.map((_, k) => path.join(workDir, `part${k}${ext}`));
     await Promise.all(pool.map((s, k) => renderChunk(s.S, k * per, Math.min(total, (k + 1) * per), parts[k])));
     if (tty) process.stderr.write('\n');
 
@@ -1311,12 +1325,12 @@ async function main() {
     if (parts.length > 1) {
       const list = path.join(workDir, 'list.txt');
       fs.writeFileSync(list, parts.map((p) => `file '${p.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'));
-      video = path.join(workDir, `merged${alpha ? ext : '.mp4'}`);
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', ...(alpha ? [] : ['-movflags', '+faststart']), video]);
+      video = path.join(workDir, `merged${ext}`);
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', ...faststart, video]);
       if (r.status !== 0) die('could not join the rendered parts: ' + r.stderr);
     }
     if (audioFile) {
-      const final = path.join(workDir, `final${alpha ? ext : '.mp4'}`);
+      const final = path.join(workDir, `final${ext}`);
       // Always stereo: ffmpeg 9.1's built-in AAC encoder never finishes on some mono tracks at this bitrate.
       const ac = [...(ext === '.webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k']), '-ac', '2'];
       // --audio-fade ends at the end of the sound: the video's end, or the track's when it is shorter. The envelope was
@@ -1325,7 +1339,7 @@ async function main() {
       const af = audioFade > 0 && soundEnd > 0
         ? ['-af', `afade=t=out:st=${Math.max(0, soundEnd - audioFade).toFixed(3)}:d=${Math.min(audioFade, soundEnd).toFixed(3)}`] : [];
       // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(videoLen), ...(ext === '.mp4' ? ['-movflags', '+faststart'] : []), final]);
+      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(videoLen), ...faststart, final]);
       if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
       video = final;
     }
