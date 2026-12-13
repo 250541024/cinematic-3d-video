@@ -28,7 +28,8 @@ that uses them needs internet.
 ## QA warnings (`--qa`)
 `--qa` works with `--stills` and with a video render. It prints one line per problem and writes the details to
 `<out>.qa.json` (for stills `<out folder>.qa.json`). Lines start with `QA  WARN`, `QA  OK` (checks that passed) or `QA  NOTE`
-(worth knowing, not a fault). It only warns: the exit code stays 0 unless `--qa-strict` is given. It adds under a
+(worth knowing, not a fault). With `--sheet`, the stills that have a warning are framed in red on `sheet.png` and
+labelled with the checks (`QA: contrast, text`), so the sheet shows where to look. It only warns: the exit code stays 0 unless `--qa-strict` is given. It adds under a
 second to a render: the picture checks read a 320 px grey copy of the finished file, and the text check runs in the
 same call that draws each frame.
 

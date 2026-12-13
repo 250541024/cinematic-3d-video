@@ -140,8 +140,8 @@ node scripts/render.mjs my-video/index.html --check
 # --width/--height still override it
 node scripts/render.mjs my-video/index.html --out reel.mp4 --size vertical
 
-# all stills in one image, to review a scene with a single look
-node scripts/render.mjs my-video/index.html --stills 0,2,4,6 --sheet --out my-video/stills
+# all stills in one image, to review a scene with a single look; with --qa, stills with a warning are framed in red
+node scripts/render.mjs my-video/index.html --stills 0,2,4,6 --sheet --qa --out my-video/stills
 
 # automatic checks: black, too dark or blown-out frames, frozen or flickering stretches, text outside the safe area
 # or too low in contrast to read;
