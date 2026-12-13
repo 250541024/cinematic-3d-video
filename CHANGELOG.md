@@ -4,6 +4,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+- The Blender template wrote its frames to the drive root instead of the working folder: Blender resolves a relative
+  output path against the root when no .blend file is open, so `--out frames` wrote `C:\frames\` on Windows and the
+  encode line in `references/blender.md` found nothing. `--out` is now made absolute first. Found with Blender 5.3.1
+  on Windows, where the template also ran on an AMD GPU (Cycles through HIP) for the first time.
+
 ## [0.6.0] - 2026-12-13
 
 The `--qa` contrast check now covers 3D text and looks every half second instead of at three moments, so short
