@@ -30,12 +30,14 @@ test('--compositing: cpu gives the same frames, auto switches to it when screens
   for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) { const p = pa(x, y), q = pb(x, y); diff += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]); }
   assert.ok(diff / (320 * 180 * 3) < 2, `mean difference per channel ${(diff / (320 * 180 * 3)).toFixed(2)}`);
   // auto, with the limit at 0 ms so any machine counts as slow: Chrome is restarted with CPU compositing, says so once,
-  // and the video still has every frame. --compositing gpu never restarts.
+  // and the video still has every frame. Not on a machine without a GPU, where software WebGL composites on the CPU
+  // already and the check is skipped. --compositing gpu never restarts.
   const slow = { env: { ...process.env, C3V_SLOW_CAPTURE_MS: '0' } };
   const f = path.join(tmp, 'comp-auto.mp4');
   const r = run([starter, '--out', f, '--duration', '0.5', ...SIZE], slow);
   assert.equal(r.code, 0, r.out);
-  assert.equal(r.out.match(/restarting Chrome with --disable-gpu-compositing/g)?.length, 1, r.out);
+  const restarts = r.out.match(/restarting Chrome with --disable-gpu-compositing/g)?.length ?? 0;
+  assert.equal(restarts, /switching to software rendering/.test(r.out) ? 0 : 1, r.out);
   assert.equal(probe(f).video.nb_read_frames, '15');
   const g = run([starter, '--out', path.join(tmp, 'comp-gpu.mp4'), '--duration', '0.2', '--compositing', 'gpu', ...SIZE], slow);
   assert.equal(g.code, 0, g.out);
