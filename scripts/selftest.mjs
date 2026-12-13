@@ -284,6 +284,56 @@ test('SKILL.md points to files that exist, and references/looks.md has its six l
   }
 });
 
+test('the output is written in the format its extension names, and other extensions are refused', () => {
+  const info = (file) => {
+    const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=format_name:stream=codec_name', '-of', 'json', file], { encoding: 'utf8' });
+    const j = JSON.parse(r.stdout);
+    return { format: j.format.format_name, codec: j.streams[0].codec_name };
+  };
+  const mov = path.join(tmp, 'ext.mov');
+  ok([smoke, '--out', mov, '--duration', '0.5', ...SIZE]);
+  assert.deepEqual(info(mov), { format: 'mov,mp4,m4a,3gp,3g2,mj2', codec: 'h264' });
+  if (hasEncoder('libvpx-vp9')) {
+    // It used to be an H.264 MP4 named .webm, which browsers may refuse to play.
+    const webm = path.join(tmp, 'ext.webm');
+    ok([smoke, '--out', webm, '--duration', '0.5', '--workers', '2', ...SIZE]);
+    assert.deepEqual(info(webm), { format: 'matroska,webm', codec: 'vp9' });
+    assert.equal(probe(webm).video.nb_read_frames, '15');
+    assert.deepEqual(colorTags(webm), { pix_fmt: 'yuv420p', ...BT709 });
+  }
+  for (const [name, msg] of [['ext.gif', /cannot be a \.gif: render an \.mp4 and add --gif/], ['ext.avi', /must end in \.mp4, \.m4v, \.mov or \.webm/], ['noext', /must end in/]]) {
+    const r = run([smoke, '--out', path.join(tmp, name), '--duration', '0.5', ...SIZE]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, msg);
+    assert.ok(!fs.existsSync(path.join(tmp, name)), `${name} was written`);
+  }
+});
+
+test('--stills with --out name.png writes that one file', () => {
+  const f = path.join(tmp, 'single', 'cover.png');
+  ok([smoke, '--stills', '1', '--out', f, ...SIZE]);
+  assert.ok(fs.statSync(f).isFile(), 'a file, not a folder');
+  for (const [args, msg] of [
+    [['--stills', '1,2', '--out', path.join(tmp, 'two.png')], /holds one still, but --stills lists 2/],
+    [['--stills', '1', '--out', path.join(tmp, 'one.jpg')], /--stills writes PNG files/],
+    [['--stills', '1', '--sheet', '--out', path.join(tmp, 'sheet.png')], /--sheet needs a folder/],
+  ]) {
+    const r = run([smoke, ...args, ...SIZE]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, msg);
+  }
+});
+
+test('scene folders with #, % and non-ASCII names load under --root', () => {
+  for (const name of ['video #2', '100% done', 'çalışma klasörü']) {
+    const dir = path.join(tmp, 'names', name);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(smoke, path.join(dir, 'index.html'));
+    const out = ok([path.join(dir, 'index.html'), '--root', path.join(tmp, 'names'), '--check', ...SIZE]);
+    assert.match(out, /OK  No page errors or failed loads/, name);
+  }
+});
+
 test('stills and contact sheet', () => {
   const d = path.join(tmp, 'stills');
   ok([smoke, '--stills', '0,0.5,1', '--sheet', '--out', d, ...SIZE]);
@@ -915,7 +965,7 @@ test('--qa-loop finds loops that jump or repeat a frame, and passes seamless and
   ok([ball(cases.jump[0]), '--out', allowed, '--qa', '--qa-loop', '--qa-allow', 'loop', ...SIZE]);
   assert.ok(qaJson(`${allowed}.qa.json`).notes.some((n) => n.check === 'loop' && n.allowed));
   for (const [args, msg] of [[['--qa-loop'], /--qa-loop needs --qa/], [['--qa', '--qa-loop', '--stills', '1'], /not --stills/]]) {
-    const r = run([smoke, ...args, '--out', path.join(tmp, 'loop-x'), ...SIZE]);
+    const r = run([smoke, ...args, '--out', path.join(tmp, 'loop-x.mp4'), ...SIZE]);
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, msg);
   }
