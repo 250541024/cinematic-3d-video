@@ -259,8 +259,9 @@ SVG or a GSAP timeline. Everything animated must be a pure function of `t`. See 
   an opaque hero on the starter, and the same for a plain WebGL page (the smoke test with `?alpha`).
 - The viewport must be at least 160 px tall; shorter ones make headless Chrome hang, so the renderer refuses them.
 - The Blender template runs on Blender 5.3 (Cycles through OptiX on an NVIDIA GPU, about 4-5 s per 800x450 frame at
-  24 samples); below is its unchanged output. It is written for 4.x too, but has not been run there, and the CPU
-  fallback has not been exercised; render `--frames 2` first on a new machine.
+  24 samples); below is its unchanged output. It has also run on an AMD GPU (HIP) and on the CPU (`--device cpu`, about
+  3x slower than that AMD GPU). It is written for 4.x too, but has not been run there; render `--frames 2` first on a
+  new machine.
 
   ![Blender template output](templates/blender/preview.gif)
 

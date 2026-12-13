@@ -4,6 +4,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- The Blender template takes `--device auto|gpu|cpu` (#68). `auto`, the default, works as before: a GPU if Cycles finds
+  one, else the CPU. `gpu` stops with exit code 1 when there is no GPU instead of rendering slowly on the CPU, and
+  `cpu` always uses the CPU. The CPU path has now been run (Blender 5.3.1, Windows): the same frames as on the GPU
+  (SSIM 0.99999), at about 36 s per 1920x1080 frame at 64 samples on a Ryzen 5 7535HS against about 13 s on an
+  RX 6550M through HIP. The template header, `references/blender.md` and both READMEs now list AMD (HIP) and CPU.
+
 ## [0.7.0] - 2026-12-13
 
 The first release with a second contributor (Berkay Tatar). Renders no longer crawl on machines where Chrome's
