@@ -4,6 +4,15 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
+Automatic picture checks (`--qa`: black, blown-out, frozen and flickering frames, text outside the safe area or too
+low in contrast, loops that jump), six tested looks, two new examples, motion helpers, PNG sequences, posters, GIF
+previews, soundtrack offsets and fades, `--workers auto`, and a range of rendering and `--doctor` fixes.
+Behaviour changes: `--out clip.webm` without `--alpha` is now a real VP9 WebM instead of an H.264 file under that name,
+and output names other than `.mp4`, `.m4v`, `.mov`, `.webm` and `.png` sequences are refused; a soundtrack shorter
+than the video no longer cuts the video short.
+
 ### Added
 - `--qa` checks that HTML text can be read: at up to three moments while each text is fully shown, the frame is drawn
   again with the text hidden and the area behind it is compared with the text colour as a WCAG contrast ratio (4.5:1,
@@ -251,7 +260,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.2.0...v0.3.0
