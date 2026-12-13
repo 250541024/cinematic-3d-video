@@ -13,9 +13,9 @@ rings, vertical 1080x1920"* and this skill has it write the scene, render it fra
 |---|---|---|
 | ![Logo and title reveal](examples/title-reveal/preview.gif) | ![Product turntable](examples/product-turntable/preview.gif) | ![Camera fly-through](examples/fly-through/preview.gif) |
 
-| Kinetic typography | Vertical social ad (1080x1920) |
-|---|---|
-| ![Kinetic typography](examples/kinetic-type/preview.gif) | ![Vertical social ad](examples/vertical-social/preview.gif) |
+| Kinetic typography | 3D title from cubes | Vertical social ad (1080x1920) |
+|---|---|---|
+| ![Kinetic typography](examples/kinetic-type/preview.gif) | ![3D title from cubes](examples/3d-title/preview.gif) | ![Vertical social ad](examples/vertical-social/preview.gif) |
 
 <sub>Rendered with this skill (`examples/`, 5 s each at 960x540 or 540x960 with `--scale 2`), shown here as small GIFs.</sub>
 
@@ -208,8 +208,9 @@ templates/starter/          Three.js starter: glossy hero, rings, particles, blo
                             (vendor/three holds Three.js r170, so it renders offline)
 templates/blender/          headless Blender template (Cycles, GPU if available)
 references/                 page contract, cinematography guide, six tested looks, troubleshooting, Blender notes
-examples/                   the five scenes shown at the top (each with its preview.gif): title-reveal,
-                            product-turntable, fly-through, kinetic-type (words built letter by letter) and
+examples/                   the six scenes shown at the top (each with its preview.gif): title-reveal,
+                            product-turntable, fly-through, kinetic-type (words built letter by letter),
+                            3d-title (a 3D title built from cubes, checked by --qa like HTML text) and
                             vertical-social (a 1080x1920 product ad ending on a call-to-action card), plus
                             audio-reactive, which pulses with the --audio track (and still animates without one)
 ```
