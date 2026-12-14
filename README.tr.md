@@ -13,9 +13,9 @@ intro yap, dikey 1080x1920"* de; bu skill sayesinde sahneyi o yazar, kare kare r
 |---|---|---|
 | ![Logo/başlık açılışı](examples/title-reveal/preview.gif) | ![Ürün tanıtımı](examples/product-turntable/preview.gif) | ![Kamera turu](examples/fly-through/preview.gif) |
 
-| Kinetik tipografi | Küplerden 3D başlık | Dikey sosyal medya reklamı (1080x1920) |
-|---|---|---|
-| ![Kinetik tipografi](examples/kinetic-type/preview.gif) | ![Küplerden 3D başlık](examples/3d-title/preview.gif) | ![Dikey sosyal medya reklamı](examples/vertical-social/preview.gif) |
+| Kinetik tipografi | Küplerden 3D başlık | Veri animasyonu | Dikey sosyal medya reklamı (1080x1920) |
+|---|---|---|---|
+| ![Kinetik tipografi](examples/kinetic-type/preview.gif) | ![Küplerden 3D başlık](examples/3d-title/preview.gif) | ![Veri animasyonu](examples/data-bars/preview.gif) | ![Dikey sosyal medya reklamı](examples/vertical-social/preview.gif) |
 
 <sub>Bu skill ile render edildi (`examples/`, her biri 5 sn, 960x540 ya da 540x960, `--scale 2`); burada küçük GIF olarak gösteriliyor.</sub>
 
@@ -222,9 +222,10 @@ aynı istekleri skill'in iki sürümüyle (iki git ref'i), aynı modelle ve haf�
   `vendor/three` içinde Three.js r170 var, internet gerekmez
 - `templates/blender/`: Blender şablonu (Cycles, varsa GPU)
 - `references/`: sahne sözleşmesi, sinematografi rehberi, denenmiş altı görünüm, sorun giderme, Blender notları
-- `examples/`: en üstteki altı örnek sahne (her birinin `preview.gif` dosyasıyla): title-reveal, product-turntable,
+- `examples/`: en üstteki yedi örnek sahne (her birinin `preview.gif` dosyasıyla): title-reveal, product-turntable,
   fly-through, kelimeleri harf harf kuran kinetic-type, küplerden kurulan ve `--qa` ile HTML yazısı gibi kontrol
-  edilen 3D başlık 3d-title ve harekete geçirici bir kartla biten 1080x1920 ürün reklamı
+  edilen 3D başlık 3d-title, çubukları ve sayaçları büyüyen, etiketleri 3D çubukları izleyen veri animasyonu
+  data-bars ve harekete geçirici bir kartla biten 1080x1920 ürün reklamı
   vertical-social; bir de `--audio` ile verilen müziğe göre atan audio-reactive (müzik olmadan da hareket eder). Başlangıç sahnesinin `lib/`
   klasörünü kullandıkları için repo kökünden `--root .` ile render edilirler:
   `node scripts\render.mjs examples\title-reveal\index.html --root . --out baslik.mp4`

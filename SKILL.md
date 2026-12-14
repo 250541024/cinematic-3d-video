@@ -118,6 +118,7 @@ subsurface skin, fluid/cloth/smoke simulation, fully photoreal product shots. Mu
 | `examples/vertical-social/index.html` | Reels/TikTok/Shorts ads: product drop, offer, call-to-action card in the safe area |
 | `examples/kinetic-type/index.html` | kinetic typography: words built letter by letter, any aspect ratio |
 | `examples/3d-title/index.html` | a 3D title (cubes, no font file) that flies in; `trackText` so `--qa` checks it |
+| `examples/data-bars/index.html` | animated data: bars grow, counters tick up, HTML labels follow the 3D bars |
 | `scripts/render.mjs` | all options: `node scripts/render.mjs --help` |
 
 The examples load the starter's `lib/` and Three.js from `../../templates/starter/`, so in place they render from the
