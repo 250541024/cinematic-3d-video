@@ -541,8 +541,11 @@ export function contactSheet(video, info, out, n = 5) {
 
 function killTree(child) {
   if (!child.pid) return;
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-  else { try { process.kill(-child.pid, 'SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } } }
+  if (process.platform === 'win32') {
+    // taskkill stops the whole tree. When it cannot run or fails (not found, blocked), stop at least the child itself.
+    const r = spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    if (r.status !== 0) { try { child.kill('SIGKILL'); } catch { /* gone */ } }
+  } else { try { process.kill(-child.pid, 'SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch { /* gone */ } } }
 }
 
 const stamp = (d = new Date()) => {

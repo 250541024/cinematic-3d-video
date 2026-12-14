@@ -15,6 +15,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   in the same way. Both are now hidden for that capture, a fill colour is read where it is set, and the colour of
   gradient text is measured from the frame (one more capture, only when such text is shown); pale gradient text on
   white now measures 1.2:1 and is reported.
+- `evals/run.mjs` stopped a trial past `--timeout` on Windows only through `taskkill`; when it could not run or failed,
+  the trial went on (#95). It now falls back to stopping the child process itself, as on Linux and macOS.
 
 ## [0.8.0] - 2026-12-14
 
