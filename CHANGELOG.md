@@ -4,6 +4,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+- `trackText()` looked only at the object's own material to tell whether the text had faded out, and a `THREE.Group`
+  has none, so a Group of letter or line meshes that faded out by their materials still counted as shown (#93).
+  `--qa` then checked it while it was invisible and could report it as cut off or hard to read. It now looks at the
+  materials of every visible mesh in the object: the text is faded out when all of them are below 30% opacity.
+
 ## [0.8.0] - 2026-12-14
 
 A release for Blender users and for data videos. The Blender template picks its device (`--device auto|gpu|cpu`),
