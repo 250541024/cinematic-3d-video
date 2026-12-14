@@ -305,4 +305,17 @@ test('evals: a run with a stand-in claude records video, sheet and isolation, an
   const tr = JSON.parse(fs.readFileSync(path.join(slow, 'results.json'), 'utf8')).trials[0];
   assert.equal(tr.status, 'timeout');
   assert.ok(tr.wallMs < 30000, `stopped after ${tr.wallMs} ms`);
+
+  // Windows stops the trial with taskkill. Where taskkill cannot run (here: not on PATH), the trial is still stopped
+  // (#95); without the fallback it would sleep its full 60 s.
+  if (process.platform === 'win32') {
+    const PATH = (env.PATH || process.env.PATH).split(path.delimiter).filter((d) => d && !fs.existsSync(path.join(d, 'taskkill.exe'))).join(path.delimiter);
+    const noKill = Object.fromEntries(Object.entries(env).filter(([k]) => k.toUpperCase() !== 'PATH'));
+    const slow2 = path.join(tmp, 'eval-timeout-no-taskkill');
+    const t2 = runEval(['--ref', 'HEAD', '--model', 'claude-test', '--reps', '1', '--prompts', 'title-reveal', '--claude', fake, '--out', slow2, '--timeout', '0.05'], { env: { ...noKill, PATH, FAKE_SLEEP: '1' } });
+    assert.equal(t2.code, 0, t2.out);
+    const tr2 = JSON.parse(fs.readFileSync(path.join(slow2, 'results.json'), 'utf8')).trials[0];
+    assert.equal(tr2.status, 'timeout');
+    assert.ok(tr2.wallMs < 30000, `without taskkill, stopped after ${tr2.wallMs} ms`);
+  }
 });
