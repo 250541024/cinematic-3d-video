@@ -18,6 +18,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   start. Off PATH it looks where the installers put it: the newest `Blender Foundation\Blender X.Y` in Program Files
   on Windows, or `/Applications/Blender.app`. It prints that full path and the line that puts it on PATH for one
   shell. A missing Blender is an optional warning and does not make the toolchain incomplete.
+- `examples/data-bars`: animated data (#84). Five bars grow out of a floor one after another with a small spring, a
+  counter above each ticks up with tabular figures (no sideways jitter), and the headline counts to the latest value.
+  The labels are HTML placed over the 3D bars every frame, so they follow the camera and `--qa` checks them as page
+  text. Replace `DATA` with your numbers. It passes `--qa` with no warnings at 16:9, 9:16, 4:5, 1:1 and 720p; both
+  READMEs show its preview.
 
 ## [0.7.0] - 2026-12-13
 
