@@ -24,6 +24,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   text. Replace `DATA` with your numbers. It passes `--qa` with no warnings at 16:9, 9:16, 4:5, 1:1 and 720p; both
   READMEs show its preview.
 
+### Changed
+- The Blender template has been run on Blender 4.2 LTS (4.2.23) and 4.5 LTS (4.5.17), from the portable zips, with
+  `--frames 2 --samples 16` and `--device auto` (HIP on an AMD GPU) and `cpu` (#81). No change was needed: the frames
+  match 5.3's (SSIM 0.994 and 0.999), AgX is used on both, and the Blender self-test passes with either on PATH. The
+  template header, `references/blender.md` and both READMEs list these versions instead of "not run on 4.x"; 4.0,
+  4.1, 4.3 and 4.4 have not been run.
+
 ## [0.7.0] - 2026-12-13
 
 The first release with a second contributor (Berkay Tatar). Renders no longer crawl on machines where Chrome's
