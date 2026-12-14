@@ -4,6 +4,14 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
+A release for Blender users and for data videos. The Blender template picks its device (`--device auto|gpu|cpu`),
+has been run on Blender 4.2 LTS, 4.5 LTS and 5.3 and on NVIDIA, AMD and the CPU, and is covered by the self-test
+where Blender is installed; `--doctor` finds Blender even off PATH. A new example animates data: bars, counters and
+labels that follow the 3D bars. The troubleshooting guide lists how long every example takes on an AMD and an NVIDIA
+laptop. Half of this release is Berkay Tatar's work (#78, #80, #87, #88). No behaviour changes for existing scenes.
+
 ### Added
 - The Blender template takes `--device auto|gpu|cpu` (#68). `auto`, the default, works as before: a GPU if Cycles finds
   one, else the CPU. `gpu` stops with exit code 1 when there is no GPU instead of rendering slowly on the CPU, and
@@ -350,7 +358,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.4.0...v0.5.0
