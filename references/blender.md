@@ -5,7 +5,9 @@ reveals, product spins, abstract motion graphics and fly-throughs the Three.js p
 
 ## Requirements
 Blender 4.x or 5.x on PATH (`blender --version`), ffmpeg. The template has been run on Blender 5.3, with Cycles on an
-NVIDIA GPU through OptiX, on an AMD GPU through HIP and on the CPU; it has not been run on 4.x. Blender is not available in every environment; check
+NVIDIA GPU through OptiX, on an AMD GPU through HIP and on the CPU, and on Blender 4.2 LTS (4.2.23) and 4.5 LTS (4.5.17)
+on HIP and the CPU, where it gave the same picture (SSIM 0.994 and 0.999 against 5.3); 4.0, 4.1, 4.3 and 4.4 have not
+been run. Blender is not available in every environment; check
 `blender --version` first and tell the user to install it from blender.org (Windows: `winget install BlenderFoundation.Blender`)
 if it is missing. The Windows installer does not add Blender to PATH: call it by its full path, e.g.
 `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"`. `node scripts/render.mjs --doctor` reports Blender

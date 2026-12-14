@@ -250,8 +250,8 @@ sahnesinde köşenin saydam, kahramanın opak olduğunu doğruluyor. Başlangı�
 yolu, başlığın okunurluğu) gerçek render'lara bakılarak gözle ayarlandı (Chrome 158, NVIDIA GPU, ANGLE/D3D11). Başka
 GPU'larda ya da yazılım WebGL'inde küçük farklar olabilir; önce birkaç kareye bak. Blender şablonu Blender 5.3'te çalışıyor
 (NVIDIA GPU, OptiX ile Cycles; 800x450 ve 24 sample'da kare başına 4-5 sn); çıktısı aşağıda. AMD GPU'da (HIP) ve
-CPU'da da (`--device cpu`, o AMD GPU'dan ~3 kat yavaş) çalıştı. 4.x için de yazıldı ama orada çalıştırılmadı; yeni bir
-makinede önce `--frames 2` ile dene.
+CPU'da da (`--device cpu`, o AMD GPU'dan ~3 kat yavaş) çalıştı; Blender 4.2 LTS ve 4.5 LTS'te de aynı görüntüyü verdi.
+Yeni bir makinede önce `--frames 2` ile dene.
 
 Hareket bulanıklığı render süresini `--blur` değeri kadar katlar (sadece son render'da kullan); bulanıklık gamma
 uzayında ortalanır, tipik hareketler için bu yeterlidir.

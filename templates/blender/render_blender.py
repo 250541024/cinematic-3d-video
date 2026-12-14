@@ -10,8 +10,9 @@ Then encode:
     ffmpeg -framerate 30 -i frames/frame_%04d.png -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv" -c:v libx264 -crf 18 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv video.mp4
 
 Tested with Blender 5.3: Cycles on an NVIDIA GPU through OptiX, on an AMD GPU through HIP, and on the CPU (--device cpu,
-and the auto fallback with no GPU backend found). Written for 4.x as well, but not run there; on a new machine render
-1-2 frames first (--frames 2) and read the console output.
+and the auto fallback with no GPU backend found). Also run on Blender 4.2 LTS (4.2.23) and 4.5 LTS (4.5.17), on HIP and
+the CPU, with the same picture; 4.0, 4.1, 4.3 and 4.4 have not been run. On a new machine render 1-2 frames first
+(--frames 2) and read the console output.
 This is a starting point; replace the hero, materials, lights and camera path with what the brief needs.
 """
 import argparse
