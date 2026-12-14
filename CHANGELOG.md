@@ -14,6 +14,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   It runs from an empty folder with a relative `--out`, on the CPU (320x180, 4 samples, about 2-3 s), and checks the
   frame landed in that folder, so the bug fixed in #67 (frames written to `C:\frames\`) would now fail it; run
   against the template from before #67, it does.
+- `--doctor` reports Blender, as optional (#83): its version when `blender` is on PATH, or a warning if it does not
+  start. Off PATH it looks where the installers put it: the newest `Blender Foundation\Blender X.Y` in Program Files
+  on Windows, or `/Applications/Blender.app`. It prints that full path and the line that puts it on PATH for one
+  shell. A missing Blender is an optional warning and does not make the toolchain incomplete.
 
 ## [0.7.0] - 2026-12-13
 

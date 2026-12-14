@@ -8,7 +8,9 @@ Blender 4.x or 5.x on PATH (`blender --version`), ffmpeg. The template has been 
 NVIDIA GPU through OptiX, on an AMD GPU through HIP and on the CPU; it has not been run on 4.x. Blender is not available in every environment; check
 `blender --version` first and tell the user to install it from blender.org (Windows: `winget install BlenderFoundation.Blender`)
 if it is missing. The Windows installer does not add Blender to PATH: call it by its full path, e.g.
-`"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"`.
+`"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"`. `node scripts/render.mjs --doctor` reports Blender
+(optional): its version when it is on PATH, otherwise the newest install it finds (Program Files on Windows,
+`/Applications/Blender.app` on macOS) with that full path and the line that puts it on PATH.
 
 ## Run
 ```bash

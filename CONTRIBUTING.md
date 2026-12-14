@@ -17,7 +17,8 @@ rest. On a slow machine `SELFTEST_TIMEOUT=600` gives each render 600 s instead o
 With Blender installed and `blender` on PATH, the self-test also renders one frame with the Blender template
 (`scripts/selftest/blender.test.mjs`, a few seconds on the CPU); without it that test is skipped, as on CI. The
 Windows installer does not add Blender to PATH: for one shell, run
-`$env:Path = "C:\Program Files\Blender Foundation\Blender 5.3;$env:Path"` (PowerShell) first.
+`$env:Path = "C:\Program Files\Blender Foundation\Blender 5.3;$env:Path"` (PowerShell) first; `--doctor` prints this
+line with the folder of your install.
 `SELFTEST_FILES=blender node scripts/selftest.mjs` runs that test alone.
 
 ## Pull requests
