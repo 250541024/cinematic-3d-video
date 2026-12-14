@@ -292,6 +292,33 @@ test('--qa contrast: text that is hard to read against what is behind it is repo
   assert.ok(check('grey-again', '#ffffff', 'color:#777;font-size:12px').ratio < 4.5);
 });
 
+test('--qa contrast: gradient text and text with its own fill colour (#94)', () => {
+  // Gradient text paints a background through the glyphs (background-clip: text) with a transparent fill, and
+  // -webkit-text-fill-color overrides color. Both must be hidden when the background is captured, and measured by
+  // what is drawn, not by color.
+  const still = (name, style) => {
+    const scene = writeScene(`gradient-${name}`, `<!doctype html><meta charset=utf-8>
+      <body style="margin:0;background:#fff"><div style="position:absolute;left:15%;top:40%;font:700 40px Arial;${style}">GRADIENT TEXT</div>
+      <script>window.__duration = 1; window.seek = () => {}; window.__ready = true;</script>`);
+    const dir = path.join(tmp, `gradient-${name}-out`);
+    ok([scene, '--stills', '0.5', '--qa', '--out', dir, '--width', '1280', '--height', '720']);
+    const report = qaJson(`${dir}.qa.json`);
+    return { warn: report.warnings.some((w) => w.check === 'contrast'), ratio: report.metrics?.textContrast?.['GRADIENT TEXT'], report };
+  };
+  const clip = 'background-clip:text;-webkit-background-clip:text;';
+  const cases = {
+    paleGradient: [`${clip}-webkit-text-fill-color:transparent;background-image:linear-gradient(90deg,#fff,#e8e8e8)`, true],
+    darkGradient: [`${clip}color:transparent;background-image:linear-gradient(90deg,#000,#1e2a5a)`, false],
+    paleFill: ['color:#000;-webkit-text-fill-color:#f2f2f2', true],   // looks pale on white, whatever color says
+    darkFill: ['color:#f2f2f2;-webkit-text-fill-color:#111', false],
+  };
+  for (const [name, [style, expectWarning]] of Object.entries(cases)) {
+    const { warn, ratio, report } = still(name, style);
+    assert.ok(Number.isFinite(ratio), `${name}: no contrast measured, ${JSON.stringify(report.metrics?.textContrast)}`);
+    assert.equal(warn, expectWarning, `${name}: ratio ${ratio}, ${JSON.stringify(report.warnings)}`);
+  }
+});
+
 test('--qa contrast measures text when it is fully shown, not while it fades in or out', () => {
   // Black text on white fades in over 1 s and out over the last 1 s: half shown, it is grey on white (low contrast).
   const scene = canvasScene('contrast-fade', 4, `bg(t); document.getElementById('t').style.opacity = Math.min(1, t, 4 - t);`,

@@ -9,6 +9,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   has none, so a Group of letter or line meshes that faded out by their materials still counted as shown (#93).
   `--qa` then checked it while it was invisible and could report it as cut off or hard to read. It now looks at the
   materials of every visible mesh in the object: the text is faded out when all of them are below 30% opacity.
+- `--qa` contrast misjudged gradient text and text with its own fill colour (#94). Gradient text (`background-clip:
+  text`) stayed visible in the capture meant to show what is behind it, and its `color` was used although the glyphs
+  are painted by the gradient, so pale gradient text on white measured 20:1. `-webkit-text-fill-color` was ignored
+  in the same way. Both are now hidden for that capture, a fill colour is read where it is set, and the colour of
+  gradient text is measured from the frame (one more capture, only when such text is shown); pale gradient text on
+  white now measures 1.2:1 and is reported.
 
 ## [0.8.0] - 2026-12-14
 

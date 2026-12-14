@@ -738,7 +738,15 @@ const TEXT_PROBE = `(() => {
     const shadows = cs.textShadow === 'none' ? [] : (cs.textShadow.match(/(rgba?|color)\\([^)]*\\)/g) || []).map(rgba).filter(Boolean);
     if (parseFloat(cs.webkitTextStrokeWidth) > 0) shadows.push(rgba(cs.webkitTextStrokeColor));
     const halo = shadows.filter(Boolean).sort((a, b) => b[3] - a[3])[0] || null;
-    out.push({ text: text.slice(0, 40), x0, y0, x1, y1, color: rgba(cs.color), opacity, size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400, halo });
+    // The glyphs are painted with -webkit-text-fill-color (color unless it is set). Gradient text paints a background
+    // through them instead (background-clip: text, with a transparent fill): its colour is measured from the frame.
+    const fill = rgba(cs.webkitTextFillColor) || rgba(cs.color);
+    let clipped = false;
+    if (fill && fill[3] === 0) for (let e = el; e && !clipped; e = e.parentElement) {
+      const es = getComputedStyle(e);
+      clipped = (es.backgroundClip === 'text' || es.webkitBackgroundClip === 'text') && (es.backgroundImage !== 'none' || rgba(es.backgroundColor)?.[3] > 0);
+    }
+    out.push({ text: text.slice(0, 40), x0, y0, x1, y1, color: clipped ? null : fill, measure: clipped, opacity, size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400, halo });
   }
   // Text the page draws itself (3D or canvas text) can be reported by window.__qaText() in CSS pixels.
   if (typeof window.__qaText === 'function') {
@@ -1008,9 +1016,17 @@ function qaText(samples, { width, height, stills, fps }) {
 // For a few moments while each HTML text is visible, the frame is drawn again with all text made transparent and the
 // area behind that text is captured. Each pixel there is compared with the text colour (blended by its opacity) as a
 // WCAG contrast ratio, or with its shadow or outline when that is stronger, which is how such text stays readable.
+// Hides all HTML text for the background capture: its colour and fill, outlines and shadows, and the background of
+// gradient text (background-clip: text), which is what paints its glyphs. Other backgrounds stay: they are what the
+// text is measured against.
 const HIDE_TEXT = `(() => { let s = document.getElementById('__qa_hide_text');
   if (!s) { s = document.createElement('style'); s.id = '__qa_hide_text'; (document.head || document.documentElement).appendChild(s); }
-  s.textContent = '*, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important; }'; })()`;
+  for (const e of document.querySelectorAll('[data-qa-clip]')) e.removeAttribute('data-qa-clip');
+  for (const e of document.querySelectorAll('body *')) {
+    const cs = getComputedStyle(e);
+    if (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') e.setAttribute('data-qa-clip', '');
+  }
+  s.textContent = '*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important; } [data-qa-clip] { background: none !important; }'; })()`;
 const SHOW_TEXT = `document.getElementById('__qa_hide_text')?.remove()`;
 const srgbToLinear = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const luminance = (r, g, b) => 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
@@ -1026,7 +1042,7 @@ function contrastMoments(samples, { width, height }) {
   const byText = new Map(), at = new Map();
   for (const { t, rects } of samples) {
     for (const r of rects || []) {
-      if ((r.page ? !r.hideable : !r.color) || r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue;
+      if ((r.page ? !r.hideable : !r.color && !r.measure) || r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue;
       byText.set(r.text, [...(byText.get(r.text) || []), { t, r }]);
     }
   }
@@ -1074,7 +1090,10 @@ function textContrast(pixels, r) {
  * The colour a page-drawn text (3D or canvas) shows on screen: the median of the pixels that change most between the
  * frame with the text and the frame without it, at full strength (opacity 1). null when the text did not show.
  */
-function measuredTextColor(shown, hidden, box, cw) {
+// The text's colour: the median of the pixels that change most when it is hidden. With a small change (under 30) the
+// text may not be drawn at all, so there is nothing to measure, unless it is known to be drawn (HTML gradient text):
+// then the small change means it barely stands out, and its colour is still taken.
+function measuredTextColor(shown, hidden, box, cw, { drawn = false } = {}) {
   const px = [];
   let most = 0;
   for (let y = box.y0; y < box.y1; y++) for (let x = box.x0; x < box.x1; x++) {
@@ -1082,15 +1101,16 @@ function measuredTextColor(shown, hidden, box, cw) {
     px.push([d, i]);
     most = Math.max(most, d);
   }
-  if (most < 30) return null;
+  if (most < (drawn ? 1 : 30)) return null;
   const core = px.filter(([d]) => d >= most / 2).map(([, i]) => i);
   const median = (c) => core.map((i) => shown[i + c]).sort((a, b) => a - b)[core.length >> 1];
   return [median(0), median(1), median(2), 1];
 }
 
 /**
- * Warnings for text that is hard to read. capture(t, { hidePage }) returns a PNG of the whole frame at t with the
- * HTML text hidden, and with the page's own text (window.__qaHideText) hidden too when hidePage is true.
+ * Warnings for text that is hard to read. capture(t, { hidePage, showHtml }) returns a PNG of the whole frame at t
+ * with the HTML text hidden (shown with showHtml), and with the page's own text (window.__qaHideText) hidden too when
+ * hidePage is true.
  */
 async function qaContrast(samples, { width, height, capture }) {
   const short = Math.min(width, height);
@@ -1102,16 +1122,18 @@ async function qaContrast(samples, { width, height, capture }) {
   };
   const groups = new Map();
   for (const { t, items } of contrastMoments(samples, { width, height })) {
-    const measure = items.some((r) => r.page && !r.color);
+    // 3D, canvas and gradient text: its colour is measured from the frame, against a capture with only it shown.
     const behind = await decode({ t, hidePage: true });
-    const shown = measure ? await decode({ t, hidePage: false }) : null;
+    const shown = items.some((r) => r.page && !r.color) ? await decode({ t, hidePage: false }) : null;
+    const shownHtml = items.some((r) => r.measure) ? await decode({ t, hidePage: true, showHtml: true }) : null;
     if (!behind) continue;
     for (const item of items) {
       const box = { x0: Math.max(0, Math.floor(item.x0 * k)), y0: Math.max(0, Math.floor(item.y0 * k)), x1: Math.min(cw, Math.ceil(item.x1 * k)), y1: Math.min(ch, Math.ceil(item.y1 * k)) };
       if (box.x1 - box.x0 < 1 || box.y1 - box.y0 < 1) continue;
       let r = item;
-      if (r.page && !r.color) {
-        const color = shown && measuredTextColor(shown, behind, box, cw);
+      if (!r.color) {
+        const drawn = r.measure ? shownHtml : shown;
+        const color = drawn && measuredTextColor(drawn, behind, box, cw, { drawn: r.measure });
         if (!color) continue;
         r = { ...r, color, opacity: 1 };
       }
@@ -1449,8 +1471,8 @@ async function main() {
     // --alpha what will be behind the text is not known yet, so it is not checked.
     const checkContrast = async (S) => {
       if (alpha) return { warnings: [], ratios: null };
-      const capture = async (t, { hidePage }) => {
-        await withTimeout(evaluate(S, `(async () => { if (typeof window.__qaHideText === 'function') window.__qaHideText(${hidePage}); window.seek(${t}); ${HIDE_TEXT}; await Promise.race([new Promise((r) => requestAnimationFrame(() => r())), new Promise((r) => setTimeout(r, 500))]); })()`), 60000, `window.seek(${t}) did not return within 60 s`);
+      const capture = async (t, { hidePage, showHtml = false }) => {
+        await withTimeout(evaluate(S, `(async () => { if (typeof window.__qaHideText === 'function') window.__qaHideText(${hidePage}); window.seek(${t}); ${showHtml ? SHOW_TEXT : HIDE_TEXT}; await Promise.race([new Promise((r) => requestAnimationFrame(() => r())), new Promise((r) => setTimeout(r, 500))]); })()`), 60000, `window.seek(${t}) did not return within 60 s`);
         try {
           const shot = await withTimeout(S('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true }), 60000, `Chrome did not return a screenshot for t=${t}s`);
           return Buffer.from(shot.data, 'base64');
