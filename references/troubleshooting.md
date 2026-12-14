@@ -82,20 +82,24 @@ checks came to their limits.
   renderer's own `Done (N s)`, which leaves out starting Chrome, loading the scene and, here, the screenshot test and
   the restart (together 6-12 s):
 
-  | example | length | total | frames |
-  |---|---|---|---|
-  | `title-reveal` | 5 s, 150 frames | 19 s | 11 s |
-  | `product-turntable` | 5 s, 150 frames | 21 s | 12 s |
-  | `fly-through` | 5 s, 150 frames | 21 s | 13 s |
-  | `audio-reactive` (no `--audio`) | 5 s, 150 frames | 22-24 s | 12 s |
-  | `3d-title` | 6 s, 180 frames | 31 s | 19-20 s |
-  | `data-bars` | 7 s, 210 frames | 24-25 s | 16 s |
-  | `vertical-social` | 7 s, 210 frames | 21-25 s | 15 s |
-  | `kinetic-type` | 9 s, 270 frames | 27-28 s | 19-20 s |
+  | example | length | AMD total | AMD frames | NVIDIA total | NVIDIA frames |
+  |---|---|---|---|---|---|
+  | `title-reveal` | 5 s, 150 frames | 19 s | 11 s | 9 s | 7-8 s |
+  | `product-turntable` | 5 s, 150 frames | 21 s | 12 s | 10-11 s | 8-9 s |
+  | `fly-through` | 5 s, 150 frames | 21 s | 13 s | 10-22 s | 8-18 s |
+  | `audio-reactive` (no `--audio`) | 5 s, 150 frames | 22-24 s | 12 s | 10-19 s | 8-15 s |
+  | `3d-title` | 6 s, 180 frames | 31 s | 19-20 s | 11-22 s | 9-18 s |
+  | `data-bars` | 7 s, 210 frames | 24-25 s | 16 s | 12-21 s | 10-17 s |
+  | `vertical-social` | 7 s, 210 frames | 21-25 s | 15 s | 12-20 s | 11-16 s |
+  | `kinetic-type` | 9 s, 270 frames | 27-28 s | 19-20 s | 15-24 s | 13-21 s |
 
   `vertical-social` at its own size (`--size vertical`, 1080x1920) took 23 s, 15 s of it frames. With
   `--compositing gpu` (no switch) `title-reveal` took 190 s and `3d-title` 169 s, 10x and 5.5x the `auto` totals.
-  There are no per-example times for NVIDIA yet, only the ratios above.
+  The NVIDIA columns are from a laptop with an RTX 4070 Laptop GPU and an Intel Core i7-14700HX (16 GB, Windows 11,
+  Chrome 159, on mains power), with the same command, five runs each; `auto` kept the GPU compositor in every run.
+  Their ranges are wide because the same render took either about 9 s or about 18 s (`3d-title`), in runs back to
+  back. The GPU stayed cool (43 C) and mostly in a low power state (P5/P8, about 450 MHz), so the cause looks like
+  power management, not heat. Compare renders on one machine in a row, and repeat a slow one before changing settings.
 - `--workers auto` renders different parts of the video in parallel Chrome instances and picks how many (1-4) from
   the CPU count, the number of frames and free memory; the log line `--workers auto: N (...)` says why. On a
   28-thread machine 4 workers rendered the starter 2.1x faster on a GPU and 1.7x faster on software WebGL (at
