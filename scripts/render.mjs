@@ -290,6 +290,30 @@ function findChrome() {
   return c.find((p) => fs.existsSync(p)) || null;
 }
 
+// Blender is only needed for templates/blender. Its Windows installer and the macOS app do not put it on PATH, so look
+// in the usual install places too: the newest "Blender Foundation\Blender X.Y" folder, or Blender.app.
+function findBlender() {
+  const onPath = which('blender');
+  if (onPath) return { path: onPath, onPath: true };
+  if (process.platform === 'win32') {
+    const roots = [...new Set([process.env.PROGRAMFILES, process.env.PROGRAMW6432, process.env['PROGRAMFILES(X86)']].filter(Boolean))];
+    const found = roots.flatMap((r) => {
+      const base = path.join(r, 'Blender Foundation');
+      let names = [];
+      try { names = fs.readdirSync(base); } catch { return []; }
+      return names.map((n) => ({ n, v: /^Blender (\d+)\.(\d+)$/.exec(n) }))
+        .filter(({ n, v }) => v && fs.existsSync(path.join(base, n, 'blender.exe')))
+        .map(({ n, v }) => ({ path: path.join(base, n, 'blender.exe'), version: `Blender ${v[1]}.${v[2]}`, major: +v[1], minor: +v[2] }));
+    });
+    found.sort((a, b) => b.major - a.major || b.minor - a.minor);
+    if (found.length) return { ...found[0], onPath: false };
+  } else if (process.platform === 'darwin') {
+    const app = '/Applications/Blender.app/Contents/MacOS/Blender';
+    if (fs.existsSync(app)) return { path: app, onPath: false };
+  }
+  return null;
+}
+
 function runDoctor() {
   let failed = false, limited = false;
   // Optional parts only switch one feature off (named in the detail), so they warn instead of failing the check.
@@ -336,6 +360,20 @@ function runDoctor() {
     chromeDetail = err.message;
   }
   report('Chrome or Edge', Boolean(chromePath), chromeDetail);
+
+  // Optional: only the Blender template needs it. On PATH, ask it for its version; elsewhere say how to call it.
+  const blender = findBlender();
+  if (!blender) {
+    report('Blender', false, 'only needed for the Blender template (templates/blender); install it from blender.org', { optional: true });
+  } else if (blender.onPath) {
+    const r = spawnSync(blender.path, ['--version'], { encoding: 'utf8', timeout: 60000 });
+    const version = r.status === 0 && /^Blender \d+\.\d+(\.\d+)?/m.exec(r.stdout || '');
+    report('Blender', Boolean(version), version ? `${version[0]} (${blender.path})` : `${blender.path} did not start (blender --version failed); the Blender template needs a working Blender`, { optional: true });
+  } else {
+    const dir = path.dirname(blender.path);
+    const add = process.platform === 'win32' ? `for one PowerShell session: $env:Path = "${dir};$env:Path"` : `export PATH="${dir}:$PATH"`;
+    report('Blender', true, `${blender.version ? `${blender.version} ` : ''}at ${blender.path}, not on PATH: call it by that path, or put it on PATH (${add})`);
+  }
 
   console.log(failed
     ? '\nToolchain is incomplete. Follow the install steps in README.md, then run --doctor again.'
