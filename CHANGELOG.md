@@ -24,6 +24,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   text. Replace `DATA` with your numbers. It passes `--qa` with no warnings at 16:9, 9:16, 4:5, 1:1 and 720p; both
   READMEs show its preview.
 
+- `references/troubleshooting.md` lists how long each of the 8 examples takes on an AMD laptop with
+  `--compositing auto` (#82): 19-31 s per example at 1920x1080 (5-9 s of video), against 190 s for `title-reveal`
+  and 169 s for `3d-title` with `--compositing gpu`.
+
 ### Changed
 - The Blender template has been run on Blender 4.2 LTS (4.2.23) and 4.5 LTS (4.5.17), from the portable zips, with
   `--frames 2 --samples 16` and `--device auto` (HIP on an AMD GPU) and `cpu` (#81). No change was needed: the frames

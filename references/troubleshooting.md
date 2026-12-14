@@ -76,6 +76,26 @@ checks came to their limits.
   (8-12x faster renders). On an NVIDIA machine CPU compositing made renders 1.5x (1080p) to 2x (4K) slower, so it is
   only used where the test screenshots are slow (250 ms or more on average). If a render still seems slower, compare
   1-2 s with `--compositing gpu` and `--compositing cpu`, which skip the test and keep one compositor.
+- Render times of the examples on that AMD laptop (Windows 11, Ryzen 5 7535HS with Radeon 680M graphics, 16 GB,
+  Chrome 159, on mains power), at 1920x1080 and 30 fps with the default settings, two runs each. `auto` switched to
+  CPU compositing in every run (test screenshots 400-920 ms). *Total* is the whole command; *frames* is the
+  renderer's own `Done (N s)`, which leaves out starting Chrome, loading the scene and, here, the screenshot test and
+  the restart (together 6-12 s):
+
+  | example | length | total | frames |
+  |---|---|---|---|
+  | `title-reveal` | 5 s, 150 frames | 19 s | 11 s |
+  | `product-turntable` | 5 s, 150 frames | 21 s | 12 s |
+  | `fly-through` | 5 s, 150 frames | 21 s | 13 s |
+  | `audio-reactive` (no `--audio`) | 5 s, 150 frames | 22-24 s | 12 s |
+  | `3d-title` | 6 s, 180 frames | 31 s | 19-20 s |
+  | `data-bars` | 7 s, 210 frames | 24-25 s | 16 s |
+  | `vertical-social` | 7 s, 210 frames | 21-25 s | 15 s |
+  | `kinetic-type` | 9 s, 270 frames | 27-28 s | 19-20 s |
+
+  `vertical-social` at its own size (`--size vertical`, 1080x1920) took 23 s, 15 s of it frames. With
+  `--compositing gpu` (no switch) `title-reveal` took 190 s and `3d-title` 169 s, 10x and 5.5x the `auto` totals.
+  There are no per-example times for NVIDIA yet, only the ratios above.
 - `--workers auto` renders different parts of the video in parallel Chrome instances and picks how many (1-4) from
   the CPU count, the number of frames and free memory; the log line `--workers auto: N (...)` says why. On a
   28-thread machine 4 workers rendered the starter 2.1x faster on a GPU and 1.7x faster on software WebGL (at
