@@ -52,7 +52,8 @@ same call that draws each frame.
 For the contrast check the frame is drawn again every half second while a text is shown, with all HTML text made
 transparent, so it measures
 what is really behind each text; 3D text registered with `trackText` is left out of that frame too, and its colour is
-measured from the frame (light and tone mapping change it), so it is checked the same way; fades in and out are skipped, and with `--alpha` it is not run (the background is
+measured from the frame (light and tone mapping change it), so it is checked the same way, as is gradient text
+(`background-clip: text`), whose colour is the middle of its gradient as drawn; fades in and out are skipped, and with `--alpha` it is not run (the background is
 not known yet). It adds a second or two to a render. Text that is fainter than 30% opacity, entirely off screen, or out of place for less than 0.25 s (a title sliding in) is
 not reported. HTML text is found on its own. Text drawn in WebGL or on a canvas is only checked when the page reports
 it: in the starter call `trackText(mesh, 'TITLE', camera)` once per text object (it checks the box around each mesh
