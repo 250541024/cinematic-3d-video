@@ -57,7 +57,7 @@ not known yet). It adds a second or two to a render. Text that is fainter than 3
 not reported. HTML text is found on its own. Text drawn in WebGL or on a canvas is only checked when the page reports
 it: in the starter call `trackText(mesh, 'TITLE', camera)` once per text object (it checks the box around each mesh
 in it, or each cube of an InstancedMesh, as drawn; instances scaled to zero count as hidden, see
-`examples/3d-title`); other pages can define `window.__qaText()` (see
+`examples/3d-title`; a Group counts as faded out when all of its meshes are); other pages can define `window.__qaText()` (see
 `references/contract.md`).
 
 A warning for an effect you want (a strobe, a held end card, a white flash) is turned into a note with
