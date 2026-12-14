@@ -101,7 +101,7 @@ export function createStage({
  * Lets `render.mjs --qa` check 3D text (a text mesh, a plane with a canvas texture) like HTML text: against the frame
  * edges and the safe area, and for contrast with what is behind it. Call it once per text object. The object's
  * on-screen box is reported through window.__qaText() while it is visible, in front of the camera and at least 30%
- * opaque; for the contrast check, window.__qaHideText(true) makes the frames installTimeline draws leave it out.
+ * opaque (for a Group, while any of its meshes is); for the contrast check, window.__qaHideText(true) makes the frames installTimeline draws leave it out.
  */
 const trackedText = [];
 let textHidden = false;
@@ -110,7 +110,9 @@ export function trackText(object, label, camera) {
   window.__qaHideText = (hide) => { textHidden = Boolean(hide); };
   window.__qaText = () => trackedText.flatMap(({ object, label, camera }) => {
     for (let o = object; o; o = o.parent) if (!o.visible) return [];
-    const mats = [object.material].flat().filter(Boolean);
+    // Faded out when every material drawn for it is: the object's own, or its meshes' for a Group of letters or lines.
+    const mats = [];
+    object.traverseVisible((o) => { if (o.material) mats.push(...[o.material].flat().filter(Boolean)); });
     if (mats.length && mats.every((m) => m.transparent && m.opacity < 0.3)) return [];
     // The corners of each mesh's own box (each instance's, for an InstancedMesh), in world space. One box around the
     // whole object would be too large when it is turned or spread in depth: its corners mix near and far.

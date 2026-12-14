@@ -226,6 +226,42 @@ installTimeline({ duration: 2, update: (t) => { safe.rotation.y = t * 1.5; edge.
   assert.match(qaJson(c2 + '.qa.json').warnings[0].message, /window\.__qaText\(\) threw "no boxes" at 0\.00-0\.97 s, so its text was not checked/);
 });
 
+test('trackText() treats a Group as hidden when all of its meshes have faded out (#93)', () => {
+  const d = path.join(tmp, 'qa-3d-group');
+  fs.cpSync(path.join(root, 'templates', 'starter'), d, { recursive: true });
+  // Two Groups of two letter planes slide past the right edge from 1 s. "FADED GROUP" fades its letters' materials out
+  // first, so it is not shown when it reaches the edge; "SHOWN GROUP" does not, and is cut off.
+  fs.writeFileSync(path.join(d, 'index.html'), fs.readFileSync(path.join(d, 'index.html'), 'utf8')
+    .replace(/<script type="module">[\s\S]*<\/script>/, `<script type="module">
+import { THREE, createStage, installTimeline, trackText } from './lib/stage.js';
+const stage = createStage({ bloom: null });
+const { scene, camera } = stage;
+camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0);
+const group = (y) => {
+  const g = new THREE.Group();
+  for (const x of [-0.6, 0.6]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true }));
+    m.position.x = x;
+    g.add(m);
+  }
+  g.position.y = y;
+  scene.add(g);
+  return g;
+};
+const faded = group(1.5), shown = group(-1.5);
+trackText(faded, 'FADED GROUP', camera);
+trackText(shown, 'SHOWN GROUP', camera);
+installTimeline({ duration: 2, update: (t) => {
+  for (const m of faded.children) m.material.opacity = t < 0.9 ? 1 : 0.1;
+  faded.position.x = shown.position.x = t < 1 ? 0 : 6;
+}, render: stage.render });
+</script>`).replace(/<div id="title".*<\/div>/, ''));
+  const f = path.join(tmp, 'qa-3d-group.mp4');
+  ok([path.join(d, 'index.html'), '--out', f, '--qa', ...SIZE]);
+  const texts = qaJson(f + '.qa.json').warnings.filter((w) => w.check === 'text').map((w) => w.text);
+  assert.deepEqual(texts, ['SHOWN GROUP'], JSON.stringify(texts));
+});
+
 test('--qa contrast: text that is hard to read against what is behind it is reported, readable text is not', () => {
   // One still per case: a 1280x720 page with a background and one line of text. Large text starts at 24 px at 1080p,
   // so at 720p at 15.8 px: 40 px is large, 12 and 16 px are small.
