@@ -10,7 +10,8 @@ import { BT709, EXAMPLES, SIZE, canvasScene, colorTags, evalScript, evals, first
 
 test('toolchain doctor passes and lists ffprobe, encoders and drawtext', () => {
   const out = ok(['--doctor']);
-  for (const label of ['ffprobe', 'ffmpeg encoder libx264', 'ffmpeg encoder libvpx-vp9', 'ffmpeg encoder prores_ks', 'ffmpeg filter drawtext']) {
+  // Blender is optional: where it is missing (as on CI) the doctor still passes.
+  for (const label of ['ffprobe', 'ffmpeg encoder libx264', 'ffmpeg encoder libvpx-vp9', 'ffmpeg encoder prores_ks', 'ffmpeg filter drawtext', 'Blender']) {
     assert.match(out, new RegExp(`^(OK|MISSING \\(optional\\))  ${label} `, 'm'), label);
   }
 });
@@ -28,6 +29,43 @@ test('doctor skips .cmd wrappers Node.js cannot start and says so when only thos
   assert.equal(only.code, 1);
   assert.match(only.out, /MISSING {2}FFmpeg — only .*ffmpeg\.cmd was found, a wrapper script Node\.js cannot start; put the folder with ffmpeg\.exe on PATH/);
   assert.doesNotMatch(only.out, /encoder libx264/);
+});
+
+test('doctor finds Blender where the Windows installer puts it, off PATH, and names the newest (#83)', { skip: process.platform !== 'win32' && 'Windows only' }, () => {
+  const pf = fs.mkdtempSync(path.join(tmp, 'program-files-'));
+  for (const name of ['Blender 4.9', 'Blender 4.10', 'Blender Launcher']) {
+    fs.mkdirSync(path.join(pf, 'Blender Foundation', name), { recursive: true });
+    fs.writeFileSync(path.join(pf, 'Blender Foundation', name, 'blender.exe'), '');
+  }
+  // No real Blender on PATH, and Program Files pointed at the fake one (Chrome is passed with CHROME_PATH).
+  const chrome = /^OK {2}Chrome or Edge — (.+)$/m.exec(ok(['--doctor']))[1];
+  const PATH = process.env.PATH.split(path.delimiter).filter((d) => d && !fs.existsSync(path.join(d, 'blender.exe'))).join(path.delimiter);
+  // Windows names are case-insensitive: drop ProgramFiles, Path and the like before setting them, or both copies reach
+  // the child. A 64-bit process also gets ProgramFiles reset from ProgramW6432 when it starts, so that is set too.
+  const withEnv = (vars) => ({ ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !Object.keys(vars).some((v) => v.toUpperCase() === k.toUpperCase()))), ...vars });
+  const programFiles = (dir) => ({ PROGRAMFILES: dir, PROGRAMW6432: dir, 'PROGRAMFILES(X86)': dir });
+  const env = withEnv({ PATH, ...programFiles(pf), CHROME_PATH: chrome });
+  const found = run(['--doctor'], { env });
+  assert.equal(found.code, 0, found.out);
+  const dir = path.join(pf, 'Blender Foundation', 'Blender 4.10');
+  assert.ok(found.out.includes(`OK  Blender — Blender 4.10 at ${path.join(dir, 'blender.exe')}, not on PATH`), found.out);
+  assert.ok(found.out.includes(`$env:Path = "${dir};$env:Path"`), found.out);
+  // Nothing installed: an optional warning, and the toolchain still passes.
+  const none = run(['--doctor'], { env: withEnv({ PATH, ...programFiles(tmp), CHROME_PATH: chrome }) });
+  assert.equal(none.code, 0, none.out);
+  assert.match(none.out, /^MISSING \(optional\) {2}Blender — only needed for the Blender template/m);
+});
+
+test('doctor reads the version of the Blender on PATH, and warns when it does not start (#83)', { skip: process.platform === 'win32' && 'needs a shell-script blender' }, () => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'fake-blender-'));
+  fs.writeFileSync(path.join(dir, 'blender'), '#!/bin/sh\n[ -n "$FAKE_FAIL" ] && exit 1\nprintf "Blender 4.2.3 LTS\\n\\tbuild date: 2024-10-21\\n"\n', { mode: 0o755 });
+  const doctor = (extra = {}) => run(['--doctor'], { env: { ...process.env, PATH: dir + path.delimiter + process.env.PATH, ...extra } });
+  const good = doctor();
+  assert.equal(good.code, 0, good.out);
+  assert.ok(good.out.includes(`OK  Blender — Blender 4.2.3 (${path.join(dir, 'blender')})`), good.out);
+  const bad = doctor({ FAKE_FAIL: '1' });
+  assert.equal(bad.code, 0, bad.out);
+  assert.match(bad.out, /^MISSING \(optional\) {2}Blender — .*did not start/m);
 });
 
 test('doctor fails without libx264 and only warns about optional encoders and drawtext', { skip: process.platform === 'win32' && 'needs a shell-script ffmpeg' }, () => {
