@@ -1,6 +1,7 @@
 # Several scenes, audio, other formats
 
-- **Multi-scene videos:** render each scene to its own MP4 with identical size, fps and encoder settings, then join
+- **Several shots:** keep them in one scene and cut with `shotAt()`, see "Several shots: cuts" in `references/cinematography.md`.
+- **Separate scene files** (different worlds that share nothing): render each scene to its own MP4 with identical size, fps and encoder settings, then join
   without re-encoding: write a `list.txt` with `file 'a.mp4'` lines and run
   `ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4`. Put crossfades inside a scene's own timeline (the last second
   of one scene and first second of the next both fade through black/colour) rather than blending finished files,

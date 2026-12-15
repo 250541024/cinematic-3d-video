@@ -4,6 +4,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- Videos with cuts (#101): `shotAt(shots, t)` in the starter's `lib/math.js` says which shot is playing and gives it its
+  own clock, and `references/cinematography.md` has a recipe: shot list, a camera per shot, match cuts, rhythm. In a
+  product test a request for a multi-shot launch video gave one continuous camera move. The cut is placed just outside
+  the shutter, so `--blur` does not mix two shots in one frame.
+
 ### Changed
 - `templates/blender/render_blender.py` denoises on the GPU when it renders there and keeps the scene in memory between
   frames (#100): 1.5 instead of 6.2 s per frame on an RTX 4070 Laptop GPU, with the same picture (SSIM 0.9996). Cycles

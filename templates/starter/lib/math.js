@@ -66,6 +66,26 @@ export function keys(frames, t, fn = ease.inOutCubic) {
  */
 export const stagger = (t, i, start, gap, dur, fn = ease.outCubic) => seg(t, start + i * gap, dur, fn);
 
+// shotAt() cuts this many seconds before the frame a cut falls on: --blur spreads its sub-frames around the frame time,
+// and a cut exactly on it would mix both shots in that frame. 0.011 s is past the default shutter at 24-60 fps, and
+// less than a frame.
+const CUT_EARLY = 0.011;
+
+/**
+ * The shot playing at time t, for a video with cuts. `shots` is [[name, seconds], ...] in playing order.
+ * Returns { name, index, t, dur, p }: t is seconds since this shot began, p its progress 0..1.
+ *   const shot = shotAt([['wide', 3], ['close', 2], ['logo', 3]], t);
+ *   wideGroup.visible = shot.name === 'wide';   // a hard cut: from one frame to the next
+ * Before the first shot it returns the first one, after the last one the last one.
+ */
+export function shotAt(shots, t) {
+  if (!Array.isArray(shots) || shots.length === 0) throw new Error('shotAt() requires at least one shot');
+  let start = 0, index = 0;
+  while (index < shots.length - 1 && t >= start + shots[index][1] - CUT_EARLY) start += shots[index++][1];
+  const [name, dur] = shots[index], local = clamp(t - start, 0, dur);
+  return { name, index, t: local, dur, p: dur > 0 ? local / dur : 1 };
+}
+
 /**
  * Damped spring from 0 to 1 starting at `start`: overshoots, wobbles and settles, like something with weight
  * landing. freq is in wobbles per second, damping 0..1 (lower wobbles longer). 0 before start.

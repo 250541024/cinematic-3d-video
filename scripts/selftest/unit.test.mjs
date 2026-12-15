@@ -57,6 +57,27 @@ test('math helpers', async () => {
   delete globalThis.window;
 });
 
+test('shotAt: which shot plays at t, its own clock, and cuts that motion blur cannot mix', async () => {
+  const { shotAt } = await import(pathToFileURL(path.join(root, 'templates', 'starter', 'lib', 'math.js')));
+  const shots = [['wide', 3], ['detail', 2.5], ['logo', 3.5]];
+  assert.deepEqual(shotAt(shots, 0), { name: 'wide', index: 0, t: 0, dur: 3, p: 0 });
+  assert.deepEqual(shotAt(shots, 3), { name: 'detail', index: 1, t: 0, dur: 2.5, p: 0 });
+  assert.deepEqual(shotAt(shots, 4.25), { name: 'detail', index: 1, t: 1.25, dur: 2.5, p: 0.5 });
+  assert.deepEqual(shotAt(shots, 99), { name: 'logo', index: 2, t: 3.5, dur: 3.5, p: 1 });
+  assert.equal(shotAt(shots, -1).name, 'wide');
+  assert.equal(shotAt([['a', 0.1], ['b', 0.2], ['c', 1]], 0.3).name, 'c'); // 0.1 + 0.2 > 0.3 in floating point
+  assert.throws(() => shotAt([], 0), /at least one shot/);
+  // --blur: every sub-frame of a frame (default shutter 0.5, centred on the frame) must be in the same shot
+  const whole = [['wide', 3], ['detail', 2], ['logo', 4]]; // whole frames at every fps (2.5 s is 62.5 frames at 25 fps)
+  for (const fps of [24, 25, 30, 50, 60]) {
+    for (let f = 1; f < 9 * fps; f++) {
+      const names = [-0.25, 0, 0.25].map((d) => shotAt(whole, (f + d) / fps).name);
+      assert.equal(new Set(names).size, 1, `frame ${f} at ${fps} fps mixes ${names}`);
+    }
+    assert.equal(shotAt(whole, (3 * fps - 1) / fps).name, 'wide', `the cut comes a frame early at ${fps} fps`);
+  }
+});
+
 test('motion helpers: stagger, spring, cycle, noise and shake', async () => {
   const m = await import(pathToFileURL(path.join(root, 'templates', 'starter', 'lib', 'math.js')));
   // stagger: item i starts i * gap later
