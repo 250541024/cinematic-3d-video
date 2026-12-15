@@ -33,10 +33,40 @@ The CPU is much slower: on a laptop with a Ryzen 5 7535HS and an RX 6550M, a 192
 36 s on the CPU and about 13 s on the GPU (HIP; the first frame 17 s, which includes loading the GPU kernels), and the
 frames matched (SSIM 0.99999). Budget for it before rendering a long sequence on the CPU.
 
+## Fast settings
+Keep these in every scene, also one written from scratch; the template has them:
+```python
+scene.render.use_persistent_data = True        # do not load the scene again for every frame
+scene.cycles.use_denoising = True
+if hasattr(scene.cycles, "denoising_use_gpu"):  # Blender 4.1+; only when rendering on the GPU
+    scene.cycles.denoising_use_gpu = True       # off by default: the CPU denoises while the GPU waits
+```
+Together they took the template from 6.2 to 1.5 s per frame (1920x1080, 64 samples, RTX 4070 Laptop GPU, Blender 5.3).
+GPU denoising has not been timed on AMD.
+
+What each setting costs, measured on a coffee-cup product shot on the same GPU (1080x1920, depth of field, motion blur,
+steam and room haze as volumes; seconds per frame after the first, SSIM against a 1024-sample frame):
+
+| Setting | s/frame | SSIM |
+|---|---|---|
+| 48 samples, denoised on the CPU (the default) | 11-19 | 0.997 |
+| 48 samples, denoised on the GPU | 6.6-7.5 | 0.997 |
+| ... with 24 samples | 4.6 | 0.996 |
+| ... with 16 samples | 3.5 | 0.996 |
+| ... without the room haze | 3.9 | changes the look |
+| ... without haze and steam | 2.4 | changes the look |
+| ... at 67% resolution, scaled up | 3.1 | 0.996 |
+
+- **Start at 24 samples with the denoiser.** Fewer samples flicker a little more from frame to frame, which a still does
+  not show: check a short range as video before going to 16.
+- **Volumes are the expensive part.** Use one only where it is seen (steam over a cup). For a general haze or light
+  beams, try a soft gradient or glow added in compositing first; a volume that fills the room cost about 40% of the frame.
+- Motion blur cost almost nothing here.
+
 ## Practical notes
 - **Test small, render once:** 1 frame at 50% resolution and 16 samples to judge composition; then 2-3 frames at full quality; then the sequence.
-- **Time budget:** frames x seconds-per-frame. A 10 s / 30 fps clip is 300 frames; at 10 s/frame that is 50 minutes. Cycles samples
-  and resolution are the levers (denoising lets 32-64 samples look clean). EEVEE is far faster but its engine identifier changed
+- **Time budget:** frames x seconds-per-frame. A 10 s / 30 fps clip is 300 frames; at 10 s/frame that is 50 minutes. The levers
+  are in "Fast settings" above. EEVEE is far faster but its engine identifier changed
   across versions (`BLENDER_EEVEE_NEXT` in 4.2-4.4); if you switch, try both names in a `try/except TypeError`.
 - **Render a PNG sequence, never a movie file:** a crash loses nothing, you can resume with `scene.frame_start`, and ffmpeg does the encode.
 - **Resume after a crash:** pass `-s <start> -e <end> -a` on the command line, or set the frame range in the script.

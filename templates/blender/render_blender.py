@@ -134,6 +134,7 @@ r.fps = args.fps
 r.engine = "CYCLES"
 scene.cycles.samples = args.samples
 scene.cycles.use_denoising = True
+r.use_persistent_data = True  # keep the scene in memory between frames instead of loading it again for each one
 for transform in ("AgX", "Filmic"):  # AgX in 4.x, Filmic in 3.x
     try:
         scene.view_settings.view_transform = transform
@@ -156,6 +157,9 @@ def use_gpu():
             for d in prefs.devices:
                 d.use = d.type == kind
             scene.cycles.device = "GPU"
+            # Cycles denoises on the CPU by default, which can take longer than the render itself (Blender 4.1+ has the switch).
+            if hasattr(scene.cycles, "denoising_use_gpu"):
+                scene.cycles.denoising_use_gpu = True
             print("Cycles GPU:", kind, [d.name for d in gpus])
             return kind
     return None
