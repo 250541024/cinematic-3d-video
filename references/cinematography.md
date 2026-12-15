@@ -34,6 +34,60 @@ Most of the "expensive" look comes from a few decisions. Work through them in th
 - 6-10 s is plenty for a logo/title reveal; 10-20 s for a product showcase; each shot should last at least 2 s.
 - Never hold a completely static frame for more than about a second; keep a slow drift going (particles, light sweep, camera creep).
 
+## Several shots: cuts
+
+"Multi-shot", "launch film", "trailer" or "ad" means cuts, not one long camera move. Write the shot list first; each
+shot has one thing to say and its own framing:
+
+| Shot | Seconds | Framing | Says |
+|---|---|---|---|
+| wide | 3 | whole product, slow push-in | what it is |
+| detail | 2.5 | close on one part, drifting sideways | why it is good |
+| logo | 3.5 | front, centred, almost still | the name |
+
+All shots live in one scene and one timeline. `shotAt()` from `lib/stage.js` says which one is playing and gives its own
+clock, so a shot can be made longer without touching the others:
+
+```js
+const SHOTS = [['wide', 3], ['detail', 2.5], ['logo', 3.5]];
+const DURATION = SHOTS.reduce((sum, [, s]) => sum + s, 0);
+const CAMERA = {                                     // from, to, look at, field of view
+  wide:   { from: [0, 1.6, 9],     to: [0, 1.3, 7.5],    look: [0, 0.6, 0],   fov: 35 },
+  detail: { from: [1.6, 1.1, 2.4], to: [0.9, 1.0, 2.5],  look: [0.2, 0.8, 0], fov: 28 },
+  logo:   { from: [0, 1.0, 6.5],   to: [0, 1.0, 6.2],    look: [-1.2, 0.8, 0], fov: 35 },  // product right, title left
+};
+const ANGLE = { wide: -0.4, detail: -0.1, logo: -0.5 };   // the product's best side for each shot
+
+function update(t) {
+  const shot = shotAt(SHOTS, t), cam = CAMERA[shot.name];
+  camera.position.set(...cam.from.map((a, i) => lerp(a, cam.to[i], shot.p)));   // linear: already moving at the cut
+  camera.fov = cam.fov;
+  camera.updateProjectionMatrix();                   // a new fov has no effect without this
+  camera.lookAt(...cam.look);
+  product.rotation.y = ANGLE[shot.name] + shot.t * 0.12;   // slow enough to keep the detail in frame
+  titleEl.style.opacity = shot.name === 'logo' ? seg(shot.t, 0.2, 0.5) : 0;   // set it in every frame, also to 0
+}
+```
+
+- **Change the framing clearly at a cut:** at least double or halve the size of the subject, or move 30 degrees or more around it.
+  A small change looks like a mistake.
+- **Be in motion on both sides.** Start and end a shot mid-move (linear camera); ease only the last shot to rest. A move
+  that eases out before every cut feels like a slide show.
+- **Match cut:** keep one shape at the same place and size on screen and change everything else, e.g. a round cup seen from
+  above becomes the round logo. Something of height `h` fills the share `f` of the frame at the distance
+  `h / (2 * f * Math.tan(THREE.MathUtils.degToRad(fov) / 2))`; give both shots the same `f`.
+- **Cut on action or on the beat:** as something lands, flashes or passes the lens. With music at 120 bpm a beat is 0.5 s.
+- **Rhythm:** 2-3 s for a shot with something to read, 1-1.5 s for a pure detail, the longest for the end card.
+- **Make shot lengths whole frames** (at 30 fps 2.5 s, not 2.52), or `--blur` can mix both shots in one frame. For the
+  same reason cut with `shotAt()`, not with your own `t >= 3`: it puts the cut just outside the shutter.
+- **The end card still needs life:** keep the product, dust or a light sweep moving behind the title.
+- **Light each shot:** a rim light that flatters the wide shot may sit in the frame of the close-up. Move lights per shot
+  like the camera.
+- Use a fade to black only to say "time passes". A cut is the default; crossfades between 3D shots look dated.
+
+Check both sides of every cut in the stills, e.g. `--stills 2.9,3,5.4,5.5,8 --sheet`: each must work as a picture, and the
+two sides must look clearly different.
+
 ## Lighting
 
 - **Three sources.** One key light with a shadow (`DirectionalLight`, intensity ~2), two coloured rim lights from behind

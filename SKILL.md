@@ -96,7 +96,7 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
 
 ## 4. Several scenes, audio, other formats
 
-Multi-scene videos, soundtracks and music-reactive scenes (`--audio`, `audio(t)`), transparent video (`--alpha`) and
+Several shots with cuts (trailers, launch films, most ads): "Several shots" in `references/cinematography.md`. Separate scene files, soundtracks and music-reactive scenes (`--audio`, `audio(t)`), transparent video (`--alpha`) and
 GIF/WebM copies: read `references/formats.md`. Never re-render for a format change; re-encode the finished MP4.
 
 ## 5. Three.js or Blender
