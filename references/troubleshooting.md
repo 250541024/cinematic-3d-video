@@ -45,6 +45,7 @@ same call that draws each frame.
 | `loop ... the loop jumps` (`--qa-loop`) | Played on repeat, the step from the last frame back to the first is over 3x the steps around it | Make every motion a whole number of cycles over the duration: `Math.sin(TAU * t / D)`, rotation `TAU * k * t / D` (see "Seamless loops" in `references/cinematography.md`) |
 | `loop ... the loop hitches` (`--qa-loop`) | The last frame is the same picture as the first, so it shows twice in a row (only judged where the frames around the seam clearly move) | The scene comes back to its start one frame early: use `t / D` with `D = window.__duration`, not `t / (D - 1 / fps)` |
 | `text "..." is cut off at the right edge` | Visible HTML text runs past the frame | Smaller font (in `vh`), shorter text, or `white-space: normal` with a max width |
+| `text "..." is partly hidden ...: "..." is in front of it` | For at least 0.5 s an object between the camera and a 3D text or panel covers 8% or more of it | Move the object behind the text, end it before the text, or bring the text forward; set `mesh.name` so the warning names it |
 | `window.__qaText() threw ...` | The page's own text hook failed, so that text was not checked | Fix the error; with `trackText()`, pass the scene camera |
 | `contrast ... text "..." is hard to read against what is behind it` | While fully shown, the text has less than 4.5:1 contrast (WCAG) with what is behind it, or 3:1 when large (24 px, or 18.5 px bold, at 1080p); 80% of the area behind it must reach that | Darken or blur the area behind the text (a gradient scrim, a darker floor), change the text colour, or add a dark `text-shadow` (alpha 0.5 or more counts) |
 | `text "..." is inside the bottom 15% safe margin` | Text is closer to the edge than the safe area: 5% on every side, and for vertical video 10% at the top and 15% at the bottom, where social apps put their buttons and captions | Move it inwards (for vertical video, bottom at least `16vh`) |
@@ -58,7 +59,10 @@ not known yet). It adds a second or two to a render. Text that is fainter than 3
 not reported. HTML text is found on its own. Text drawn in WebGL or on a canvas is only checked when the page reports
 it: in the starter call `trackText(mesh, 'TITLE', camera)` once per text object (it checks the box around each mesh
 in it, or each cube of an InstancedMesh, as drawn; instances scaled to zero count as hidden, see
-`examples/3d-title`; a Group counts as faded out when all of its meshes are); other pages can define `window.__qaText()` (see
+`examples/3d-title`; a Group counts as faded out when all of its meshes are). For a surface with text on it (a UI panel with a canvas
+texture, a screen, a sign) call `trackText(panel, 'request log', camera, { panel: true })`: only objects in front of it are
+reported, not its contrast or the frame edges. Glows and smoke (transparent with a texture or a shader), glass, points, sprites and
+1 px lines in front of text are not seen by that check, so look at the stills for those. Other pages can define `window.__qaText()` (see
 `references/contract.md`).
 
 A warning for an effect you want (a strobe, a held end card, a white flash) is turned into a note with

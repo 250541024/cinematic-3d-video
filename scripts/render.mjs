@@ -681,6 +681,8 @@ const QA = {
   fadeSec: 1,         // black or dark frames at the very start or end up to this long are a fade, not a fault
   gapSec: 0.5,        // ... and in the middle up to this long are a dip-to-black transition
   textSec: 0.25,      // text problems shorter than this (a title sliding in) are not reported
+  coverShare: 0.08,   // share of a 3D text hidden by objects in front of it above which it is reported ...
+  coverSec: 0.5,      // ... when that lasts at least this long in total (an object may pass quickly)
   textOpacity: 0.3,   // text fainter than this is ignored
   contrastSmall: 4.5, // WCAG contrast ratio that text needs against what is behind it ...
   contrastLarge: 3,   // ... or, when large (24 px, or 18.5 px bold, at 1080p: scaled with the frame's short side)
@@ -756,7 +758,8 @@ const TEXT_PROBE = `(() => {
         // For the contrast check: the page can hide this text (window.__qaHideText), so what is behind it can be
         // captured; its colour is measured from the frame unless b.color gives it. b.size is the font size in px.
         out.push({ text: String(b.text ?? '').slice(0, 40), x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, page: true,
-          hideable: typeof window.__qaHideText === 'function', color: b.color == null ? null : anyColor(b.color),
+          panel: Boolean(b.panel), covered: Number.isFinite(b.covered) ? b.covered : 0, coveredBy: b.coveredBy ? String(b.coveredBy).slice(0, 40) : '',
+          hideable: !b.panel && typeof window.__qaHideText === 'function', color: b.color == null ? null : anyColor(b.color),
           opacity: Number.isFinite(b.opacity) ? b.opacity : 1, size: Number.isFinite(b.size) ? b.size : b.y1 - b.y0, weight: Number.isFinite(b.weight) ? b.weight : 700, halo: null });
       }
     } catch (e) { out.push({ error: String(e && e.message || e) }); }
@@ -980,10 +983,18 @@ function qaText(samples, { width, height, stills, fps }) {
   const margin = { left: 0.05, right: 0.05, top: portrait ? 0.1 : 0.05, bottom: portrait ? 0.15 : 0.05 };
   const groups = new Map();
   const errors = new Map(); // window.__qaText() failures: message -> times
+  const covers = new Map(); // 3D text with something in front of it: text -> { times, worst, by }
   for (const { t, rects } of samples) {
     for (const r of rects || []) {
       if (r.error !== undefined) { errors.set(r.error, [...(errors.get(r.error) || []), t]); continue; }
       if (r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue; // entirely off screen: not seen
+      if (r.covered >= QA.coverShare) {
+        const c = covers.get(r.text) || { times: [], worst: 0, by: '' };
+        c.times.push(t);
+        if (r.covered > c.worst) { c.worst = r.covered; c.by = r.coveredBy; }
+        covers.set(r.text, c);
+      }
+      if (r.panel) continue; // a panel may run out of the frame
       const outside = [r.x0 < -0.5 && 'left', r.x1 > width + 0.5 && 'right', r.y0 < -0.5 && 'top', r.y1 > height + 0.5 && 'bottom'].filter(Boolean);
       const unsafe = [r.x0 < margin.left * width && 'left', r.x1 > width * (1 - margin.right) && 'right',
         r.y0 < margin.top * height && 'top', r.y1 > height * (1 - margin.bottom) && 'bottom'].filter(Boolean);
@@ -1005,6 +1016,12 @@ function qaText(samples, { width, height, stills, fps }) {
       message: g.kind === 'outside'
         ? `text "${g.text}" is cut off at the ${where} edge ${fmtRange(start, end)}`
         : `text "${g.text}" is inside the ${where} safe margin ${fmtRange(start, end)}` });
+  }
+  for (const [text, { times, worst, by }] of covers) {
+    if (!stills && times.length / fps < QA.coverSec - 1e-9) continue;
+    const start = Math.min(...times), end = Math.max(...times);
+    warnings.push({ check: 'text', start, end, text, covered: +worst.toFixed(2), coveredBy: by,
+      message: `text "${text}" is partly hidden ${fmtRange(start, end)}: ${by ? `"${by}"` : 'an object'} is in front of it (up to ${Math.round(worst * 100)}% covered)` });
   }
   for (const [msg, times] of errors) {
     warnings.push({ check: 'text', start: Math.min(...times), end: Math.max(...times), message: `window.__qaText() threw "${msg}" ${fmtRange(Math.min(...times), Math.max(...times))}, so its text was not checked` });
