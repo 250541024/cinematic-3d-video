@@ -4,6 +4,14 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
+A release about the first result. Two requests, a coffee ad and a launch film, were given to the skill as a new user
+would give them, and what went wrong was fixed: it now picks Three.js or Blender by what the video is about, reads its
+guides before writing a scene, knows how to cut between shots, and renders Blender scenes several times faster. Asked
+again with the same words (one try each), both videos came out clearly better at the first attempt. `--qa` sees objects
+in front of 3D text. The new flagship example, PULSE, is Berkay Tatar's work (#109). No behaviour changes for existing scenes.
+
 ### Added
 - `--qa` warns when an object in front of a 3D text hides part of it, and names the object (#102); in a product test a
   line ran across a dashboard panel's text with no warning. `trackText(mesh, label, camera, { panel: true })` registers a
@@ -28,6 +36,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   looked real after the user complained, and a render of over an hour started without a word.
 - `references/cinematography.md`: objects should belong to the subject, their identifying detail should read at the size
   shown, and secondary objects are placed, not scattered.
+
+- The README recommends one way to install (the plugin), says what each way gives you, and how to stay on a release (#103).
 
 ### Fixed
 - `trackText()` looked only at the object's own material to tell whether the text had faded out, and a `THREE.Group`
@@ -397,7 +407,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.5.0...v0.6.0
