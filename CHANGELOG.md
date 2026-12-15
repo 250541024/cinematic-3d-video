@@ -4,6 +4,14 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- `SKILL.md` now chooses between Three.js and Blender at the start, by what the video is about, has the cinematography
+  guide and the matching look read before any scene is written, and asks for an estimate and the user's OK before a
+  render of more than about 10 minutes (#99). In two product tests the guides were mostly skipped, a coffee ad only
+  looked real after the user complained, and a render of over an hour started without a word.
+- `references/cinematography.md`: objects should belong to the subject, their identifying detail should read at the size
+  shown, and secondary objects are placed, not scattered.
+
 ### Fixed
 - `trackText()` looked only at the object's own material to tell whether the text had faded out, and a `THREE.Group`
   has none, so a Group of letter or line meshes that faded out by their materials still counted as shown (#93).

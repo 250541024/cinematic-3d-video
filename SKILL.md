@@ -39,11 +39,12 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
    the user leaves things open, choose defaults and say what you chose: 1920x1080, 30 fps, 8-12 s, dark
    background, one hero object, one camera move, one title. Vertical (TikTok/Reels/Shorts) is 1080x1920, a 4:5
    feed post `--size portrait`. Asking more than one short question before starting is rarely worth it; a
-   first render is the best question. Derive the look (palette, light, camera, composition) from this brief
+   first render is the best question. Then **choose the path** (section 5): Three.js or Blender. Derive the look (palette, light, camera, composition) from this brief
    alone, not from other videos you remember making. Being different from them is not a goal: the same brief
-   should get a result of the same quality. `references/looks.md` has six tested looks with exact values;
-   start from the one the brief points to.
-2. **Start from the starter.** Copy `templates/starter/` into the working directory (`cp -r`) and edit `index.html`.
+   should get a result of the same quality.
+2. **Read the guides, then start from the starter.** Before writing any scene, on either path, read
+   `references/cinematography.md` in full, and in `references/looks.md` the table and the one look the brief points to
+   (six tested looks with exact values). Skipping them is how a video ends up looking like a tech demo. For Three.js, copy `templates/starter/` into the working directory (`cp -r`) and edit `index.html`.
    It already has the renderer, tone mapping, studio reflections, bloom, shadows, seeded particles, a camera path,
    an HTML title overlay and the timeline hook. Replace the hero object, palette, camera path and text; keep the plumbing.
 3. **Verify the contract and look at stills before rendering video.** Run `--check` first to confirm WebGL,
@@ -67,7 +68,9 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
    `--scale 2` renders at 2x and downsamples, which removes shimmering edges (worth it for the final render only).
    Final-render extras: `--blur 8` for motion blur on fast moves (multiplies render time by 8), `--workers auto` to split
    the frames over parallel Chrome instances (it picks 1-4 from the CPU count, the length and free memory).
-   Long renders belong in the background with progress polled, so the user is never left staring at a silent terminal.
+   **Estimate before a long render**, on either path: frames x seconds per frame, measured on two or three frames at the
+   final settings from different moments. Over about 10 minutes, tell the user the estimate and a faster option, show a
+   still and wait for their OK; if nobody can answer, take the faster option and say so. Run it in the background and report progress.
 5. **Verify the file, not the log.** `ffprobe` for duration, size and fps; pull two or three frames out of the MP4
    (`ffmpeg -ss 3 -i video.mp4 -frames:v 1 check.png`) and look at them. Then hand over the MP4 plus the scene
    folder so the user can tweak it. For a cover image or a preview, add `--poster <t>` and `--gif` to the render.
@@ -96,21 +99,29 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
 Multi-scene videos, soundtracks and music-reactive scenes (`--audio`, `audio(t)`), transparent video (`--alpha`) and
 GIF/WebM copies: read `references/formats.md`. Never re-render for a format change; re-encode the finished MP4.
 
-## 5. When to use Blender instead
+## 5. Three.js or Blender
 
-Only when the brief needs what a real-time engine cannot fake: path-traced glass and caustics, volumetric light,
-subsurface skin, fluid/cloth/smoke simulation, fully photoreal product shots. Much slower per frame; see `references/blender.md`.
+| The brief is about | Path | Render time for 10 s |
+|---|---|---|
+| software, UI, data, logos, type, abstract or stylised motion | Three.js | minutes |
+| a real object that must look filmed (food, drink, cosmetics, jewellery, a device), glass and caustics, smoke, fluid, cloth | Blender, `references/blender.md` | tens of minutes to hours |
+
+For a real-object brief, `--doctor` shows whether Blender is installed. If it is and the user asked for a premium or
+realistic look, use Blender. If they did not say, ask that one question: a stylised version in minutes, or a photoreal one
+that renders much longer. Without Blender, say what it would add and make the Three.js version. Text over a
+Blender video is an HTML page rendered with `--alpha` and laid over the frames with ffmpeg
+(see "Transparent video" in `references/formats.md`).
 
 ## Reference files
 
 | File | Read it when |
 |---|---|
 | `references/contract.md` | writing a scene from scratch, loading models/textures, or debugging "never set `__ready`" |
-| `references/looks.md` | choosing palette, light, materials and title style: six tested looks with exact values |
-| `references/cinematography.md` | making the result look good: camera, light, materials, easing, pacing, colour, text, particles |
+| `references/looks.md` | before writing every scene, the look you need: palette, light, materials and title style: six tested looks with exact values |
+| `references/cinematography.md` | before writing every scene: camera, light, materials, easing, pacing, colour, text, particles |
 | `references/formats.md` | several scenes in one video, audio or music-reactive scenes, transparent video, GIF/WebM copies, PNG sequences |
 | `references/troubleshooting.md` | black frames, slow renders, CDN/offline setup, Windows/macOS/Linux quirks, odd sizes |
-| `references/blender.md` | photoreal or simulation work |
+| `references/blender.md` | a real object that must look filmed, or simulation work |
 | `examples/title-reveal/index.html` | logo or title reveals, intros and outros: emblem turn-in, sparks, title fade |
 | `examples/product-turntable/index.html` | product showcases: turntable spin, studio light, reflective floor, side title |
 | `examples/fly-through/index.html` | camera fly-throughs, tunnels and travel shots along a path |
