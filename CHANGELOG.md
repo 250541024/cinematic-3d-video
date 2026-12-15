@@ -36,7 +36,6 @@ in front of 3D text. The new flagship example, PULSE, is Berkay Tatar's work (#1
   looked real after the user complained, and a render of over an hour started without a word.
 - `references/cinematography.md`: objects should belong to the subject, their identifying detail should read at the size
   shown, and secondary objects are placed, not scattered.
-
 - The README recommends one way to install (the plugin), says what each way gives you, and how to stay on a release (#103).
 
 ### Fixed
