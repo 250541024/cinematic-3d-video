@@ -5,6 +5,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Changed
+- `templates/blender/render_blender.py` denoises on the GPU when it renders there and keeps the scene in memory between
+  frames (#100): 1.5 instead of 6.2 s per frame on an RTX 4070 Laptop GPU, with the same picture (SSIM 0.9996). Cycles
+  denoises on the CPU by default, and the GPU waited for it. `references/blender.md` has the settings and a table of
+  what samples, volumes and resolution cost.
 - `SKILL.md` now chooses between Three.js and Blender at the start, by what the video is about, has the cinematography
   guide and the matching look read before any scene is written, and asks for an estimate and the user's OK before a
   render of more than about 10 minutes (#99). In two product tests the guides were mostly skipped, a coffee ad only
