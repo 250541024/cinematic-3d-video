@@ -123,6 +123,7 @@ Blender video is an HTML page rendered with `--alpha` and laid over the frames w
 | `references/formats.md` | several scenes in one video, audio or music-reactive scenes, transparent video, GIF/WebM copies, PNG sequences |
 | `references/troubleshooting.md` | black frames, slow renders, CDN/offline setup, Windows/macOS/Linux quirks, odd sizes |
 | `references/blender.md` | a real object that must look filmed, or simulation work |
+| `examples/pulse/index.html` | launch films and ads with cuts: five shots, a match cut, live UI panels, a logo that lights up |
 | `examples/title-reveal/index.html` | logo or title reveals, intros and outros: emblem turn-in, sparks, title fade |
 | `examples/product-turntable/index.html` | product showcases: turntable spin, studio light, reflective floor, side title |
 | `examples/fly-through/index.html` | camera fly-throughs, tunnels and travel shots along a path |

@@ -9,6 +9,10 @@
 **Bir cümle yaz, render edilmiş 3D videoyu al.** Claude'a *"AURORA için parlayan halkalı, 10 saniyelik sinematik bir
 intro yap, dikey 1080x1920"* de; bu skill sayesinde sahneyi o yazar, kare kare render eder ve sana MP4 verir.
 
+![PULSE: bir API izleme aracı için 12 saniyelik lansman filmi](examples/pulse/preview.gif)
+
+<sub>`examples/pulse`, [@250541024](https://github.com/250541024) yaptı: tek sahneden beş çekimlik, 12 sn'lik bir lansman filmi.</sub>
+
 | Logo/başlık açılışı | Ürün tanıtımı (turntable) | Kamera turu (fly-through) |
 |---|---|---|
 | ![Logo/başlık açılışı](examples/title-reveal/preview.gif) | ![Ürün tanıtımı](examples/product-turntable/preview.gif) | ![Kamera turu](examples/fly-through/preview.gif) |
@@ -17,7 +21,7 @@ intro yap, dikey 1080x1920"* de; bu skill sayesinde sahneyi o yazar, kare kare r
 |---|---|---|---|
 | ![Kinetik tipografi](examples/kinetic-type/preview.gif) | ![Küplerden 3D başlık](examples/3d-title/preview.gif) | ![Veri animasyonu](examples/data-bars/preview.gif) | ![Dikey sosyal medya reklamı](examples/vertical-social/preview.gif) |
 
-<sub>Bu skill ile render edildi (`examples/`, her biri 5 sn, 960x540 ya da 540x960, `--scale 2`); burada küçük GIF olarak gösteriliyor.</sub>
+<sub>Bu skill ile render edildi (`examples/`, tablolardakilerin her biri 5 sn, 960x540 ya da 540x960, `--scale 2`); burada küçük GIF olarak gösteriliyor.</sub>
 
 Claude'a **3D animasyon tarzı videolar** (logo/başlık açılışları, ürün tanıtımları, soyut hareket grafikleri, kamera
 turları) yapmayı öğreten bir skill. Claude kodla bir Three.js sahnesi yazar, sahne headless Chrome'da kare kare
@@ -222,7 +226,8 @@ aynı istekleri skill'in iki sürümüyle (iki git ref'i), aynı modelle ve haf�
   `vendor/three` içinde Three.js r170 var, internet gerekmez
 - `templates/blender/`: Blender şablonu (Cycles, varsa GPU)
 - `references/`: sahne sözleşmesi, sinematografi rehberi, denenmiş altı görünüm, sorun giderme, Blender notları
-- `examples/`: en üstteki yedi örnek sahne (her birinin `preview.gif` dosyasıyla): title-reveal, product-turntable,
+- `examples/`: en üstteki sekiz örnek sahne (her birinin `preview.gif` dosyasıyla): kesmeli lansman filmi pulse,
+  title-reveal, product-turntable,
   fly-through, kelimeleri harf harf kuran kinetic-type, küplerden kurulan ve `--qa` ile HTML yazısı gibi kontrol
   edilen 3D başlık 3d-title, çubukları ve sayaçları büyüyen, etiketleri 3D çubukları izleyen veri animasyonu
   data-bars ve harekete geçirici bir kartla biten 1080x1920 ürün reklamı

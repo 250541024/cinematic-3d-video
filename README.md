@@ -9,6 +9,10 @@
 **Type one sentence, get a rendered 3D video.** Ask Claude for *"a 10-second cinematic intro for AURORA with glowing
 rings, vertical 1080x1920"* and this skill has it write the scene, render it frame by frame and hand you an MP4.
 
+![PULSE: a 12-second launch film for an API monitoring tool](examples/pulse/preview.gif)
+
+<sub>`examples/pulse`, by [@250541024](https://github.com/250541024): a 12 s launch film with five shots, made from one scene.</sub>
+
 | Logo and title reveal | Product turntable | Camera fly-through |
 |---|---|---|
 | ![Logo and title reveal](examples/title-reveal/preview.gif) | ![Product turntable](examples/product-turntable/preview.gif) | ![Camera fly-through](examples/fly-through/preview.gif) |
@@ -17,7 +21,7 @@ rings, vertical 1080x1920"* and this skill has it write the scene, render it fra
 |---|---|---|---|
 | ![Kinetic typography](examples/kinetic-type/preview.gif) | ![3D title from cubes](examples/3d-title/preview.gif) | ![Animated data](examples/data-bars/preview.gif) | ![Vertical social ad](examples/vertical-social/preview.gif) |
 
-<sub>Rendered with this skill (`examples/`, 5 s each at 960x540 or 540x960 with `--scale 2`), shown here as small GIFs.</sub>
+<sub>Rendered with this skill (`examples/`, the ones in the tables 5 s each at 960x540 or 540x960 with `--scale 2`), shown here as small GIFs.</sub>
 
 A [Claude skill](https://docs.claude.com) that teaches Claude to make **3D-animation-style videos** (logo and title
 reveals, product showcases, abstract motion graphics, camera fly-throughs) by writing a Three.js scene as code,
@@ -222,8 +226,9 @@ templates/starter/          Three.js starter: glossy hero, rings, particles, blo
                             (vendor/three holds Three.js r170, so it renders offline)
 templates/blender/          headless Blender template (Cycles, GPU if available)
 references/                 page contract, cinematography guide, six tested looks, troubleshooting, Blender notes
-examples/                   the seven scenes shown at the top (each with its preview.gif): title-reveal,
-                            product-turntable, fly-through, kinetic-type (words built letter by letter),
+examples/                   the eight scenes shown at the top (each with its preview.gif): pulse (a launch
+                            film with cuts), title-reveal, product-turntable, fly-through,
+                            kinetic-type (words built letter by letter),
                             3d-title (a 3D title built from cubes, checked by --qa like HTML text),
                             data-bars (bars and counters that grow, labels that follow the 3D bars) and
                             vertical-social (a 1080x1920 product ad ending on a call-to-action card), plus
