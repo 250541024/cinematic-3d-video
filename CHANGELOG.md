@@ -9,6 +9,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   line ran across a dashboard panel's text with no warning. `trackText(mesh, label, camera, { panel: true })` registers a
   surface with text on it (a UI panel, a screen) for this check only. Pages without the starter can report
   `covered` and `coveredBy` from `window.__qaText()`.
+- `examples/pulse/`: a 12-second launch film for a made-up API monitoring tool, now at the top of the README (#104). It
+  grew out of the product test in #92: five shots cut with `shotAt()`, a match cut from a heartbeat line to the chart of
+  a panel, a service map, an outage told in a close-up, and a logo lit letter by letter as the heartbeat passes under it.
 - Videos with cuts (#101): `shotAt(shots, t)` in the starter's `lib/math.js` says which shot is playing and gives it its
   own clock, and `references/cinematography.md` has a recipe: shot list, a camera per shot, match cuts, rhythm. In a
   product test a request for a multi-shot launch video gave one continuous camera move. The cut is placed just outside
