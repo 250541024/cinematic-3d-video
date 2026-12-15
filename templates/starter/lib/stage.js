@@ -169,6 +169,7 @@ const SIDES = [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide];
 const solid = (m) => m && m.visible && m.colorWrite && !(m.transmission > 0.5)
   && !(m.transparent && (m.opacity < 0.3 || m.map || m.alphaMap || m.isShaderMaterial));
 function coverOf(object, camera, box) {
+  if (window.__qaSkipCover) return { covered: 0 }; // render.mjs asks for this on a few frames per second only
   const x0 = Math.max(0, box.x0), y0 = Math.max(0, box.y0), w = Math.min(innerWidth, box.x1) - x0, h = Math.min(innerHeight, box.y1) - y0;
   let scene = object, onTop = false;
   while (scene.parent) scene = scene.parent;
