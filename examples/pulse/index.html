@@ -38,7 +38,7 @@
 // Rendered from the repository root so it can share the starter's lib/ (see the command below). To use it elsewhere,
 // copy templates/starter/, replace its index.html with this file and change every ../../templates/starter/ to ./
 //   node scripts/render.mjs examples/pulse/index.html --root . --out pulse.mp4 --scale 2
-import { THREE, createStage, installTimeline, ease, seg, shotAt, shake, stagger, rng, clamp01, lerp, noise } from '../../templates/starter/lib/stage.js';
+import { THREE, createStage, installTimeline, ease, seg, shotAt, shake, stagger, trackText, rng, clamp01, lerp, noise } from '../../templates/starter/lib/stage.js';
 
 const SHOTS = [['beat', 2], ['latency', 2], ['wall', 2.5], ['alert', 2], ['logo', 3.5]];
 const DURATION = SHOTS.reduce((sum, [, s]) => sum + s, 0);
@@ -112,6 +112,7 @@ const RADIAL = 8;
 const lineGeo = new THREE.TubeGeometry(new Heartbeat(), SEGMENTS, 0.02, RADIAL, false);
 const line = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial());
 line.frustumCulled = false;
+line.name = 'heartbeat';
 const spark = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), new THREE.MeshBasicMaterial({ color: glow(0xdffbff, 3) }));
 const heart = new THREE.Group();
 heart.add(line, spark);
@@ -260,6 +261,9 @@ function drawTile({ g, tex, label, big, edge }, color) {
   edge.material.color.copy(glow(color, 1.6));
   tex.needsUpdate = true;
 }
+// --qa warns when something (the heartbeat) passes in front of a panel or a service.
+for (const s of [...panels, gateway, ...services]) trackText(s.face, s.title || s.label, camera, { panel: true });
+
 const PER = 14;
 const links = services.map((s) => {
   const a = gateway.base.clone().setZ(gateway.base.z - 0.15), b = s.base.clone().setZ(s.base.z - 0.15);
