@@ -39,6 +39,10 @@ never stutter. It has **no npm dependencies**: Node 22+, ffmpeg and Chrome/Edge 
 
 ## Install
 
+In Claude Code, install the **plugin**. Use the skill folder instead only if you want to edit the skill or stay on a
+release, and never both: Claude would see the skill twice. The plugin and `git clone` follow `main`, where finished work
+lands between [releases](https://github.com/cumalibilgic/cinematic-3d-video/releases); the zip is the latest release.
+
 **Claude Code, as a plugin** (recommended). Run this inside Claude Code:
 
 ```
@@ -59,13 +63,20 @@ claude plugin marketplace update cinematic-3d-video
 claude plugin update cinematic-3d-video@cinematic-3d-video
 ```
 
-**Claude Code, as a skill folder** (use this or the plugin, not both):
+**Claude Code, as a skill folder:**
 
 ```bash
 # macOS / Linux
 git clone https://github.com/cumalibilgic/cinematic-3d-video ~/.claude/skills/cinematic-3d-video
 # Windows (PowerShell)
 git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.claude\skills\cinematic-3d-video"
+```
+
+Run `git pull` in that folder to update. To stay on the latest release instead of `main`, run this there (and again after
+`git fetch` to move to a newer one):
+
+```bash
+git checkout "$(git describe --tags --abbrev=0 origin/main)"
 ```
 
 **Claude.ai / desktop app:** download
