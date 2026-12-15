@@ -38,6 +38,10 @@ ve ağır sahneler bile takılmadan çıkar. npm bağımlılığı yoktur; Node 
 
 ## Kurulum
 
+Claude Code'da **plugin'i** kur. Skill klasörünü yalnızca skill'i düzenlemek ya da yayınlanmış bir sürümde kalmak
+istiyorsan seç; ikisini birden kurma, Claude skill'i iki kez görür. Plugin ve `git clone`, `main` dalını izler: biten işler
+[sürümler](https://github.com/cumalibilgic/cinematic-3d-video/releases) arasında oraya eklenir. Zip ise son sürümdür.
+
 **Claude Code, plugin olarak** (önerilen). Claude Code'un içinde şunu çalıştır:
 
 ```
@@ -58,13 +62,20 @@ claude plugin marketplace update cinematic-3d-video
 claude plugin update cinematic-3d-video@cinematic-3d-video
 ```
 
-**Claude Code, skill klasörü olarak** (ya bunu ya plugin'i kullan, ikisini birden değil):
+**Claude Code, skill klasörü olarak:**
 
 ```powershell
 # macOS / Linux
 git clone https://github.com/cumalibilgic/cinematic-3d-video ~/.claude/skills/cinematic-3d-video
 # Windows (PowerShell)
 git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.claude\skills\cinematic-3d-video"
+```
+
+Güncellemek için o klasörde `git pull` çalıştır. `main` yerine son sürümde kalmak için orada şunu çalıştır (yeni sürüme
+geçmek için `git fetch` sonrasında tekrarla):
+
+```bash
+git checkout "$(git describe --tags --abbrev=0 origin/main)"
 ```
 
 **Claude.ai / masaüstü uygulaması:** son sürümdeki
