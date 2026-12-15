@@ -683,6 +683,7 @@ const QA = {
   textSec: 0.25,      // text problems shorter than this (a title sliding in) are not reported
   coverShare: 0.08,   // share of a 3D text hidden by objects in front of it above which it is reported ...
   coverSec: 0.5,      // ... when that lasts at least this long in total (an object may pass quickly)
+  coverStep: 0.2,     // seconds between the frames checked for it: each 3D text costs two extra small draws
   textOpacity: 0.3,   // text fainter than this is ignored
   contrastSmall: 4.5, // WCAG contrast ratio that text needs against what is behind it ...
   contrastLarge: 3,   // ... or, when large (24 px, or 18.5 px bold, at 1080p: scaled with the frame's short side)
@@ -977,6 +978,9 @@ function qaPicture(frames, times, { stills, duration, fps, alpha, loop = false }
   return { warnings, notes, metrics, checks: ['blank', 'blown-out', 'static', 'flicker', ...(loop ? ['loop'] : []), 'text', ...(alpha ? [] : ['contrast'])] };
 }
 
+// Every how many frames 3D text is checked for objects in front of it.
+const coverEvery = (fps) => Math.max(1, Math.round(fps * QA.coverStep));
+
 /** Text boxes outside the frame or inside the safe-area margins. samples: [{ t, rects }] in CSS pixels. */
 function qaText(samples, { width, height, stills, fps }) {
   const portrait = height > width;
@@ -984,11 +988,11 @@ function qaText(samples, { width, height, stills, fps }) {
   const groups = new Map();
   const errors = new Map(); // window.__qaText() failures: message -> times
   const covers = new Map(); // 3D text with something in front of it: text -> { times, worst, by }
-  for (const { t, rects } of samples) {
+  for (const { t, rects, cover } of samples) {
     for (const r of rects || []) {
       if (r.error !== undefined) { errors.set(r.error, [...(errors.get(r.error) || []), t]); continue; }
       if (r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue; // entirely off screen: not seen
-      if (r.covered >= QA.coverShare) {
+      if (cover && r.covered >= QA.coverShare) {
         const c = covers.get(r.text) || { times: [], worst: 0, by: '' };
         c.times.push(t);
         if (r.covered > c.worst) { c.worst = r.covered; c.by = r.coveredBy; }
@@ -1018,7 +1022,7 @@ function qaText(samples, { width, height, stills, fps }) {
         : `text "${g.text}" is inside the ${where} safe margin ${fmtRange(start, end)}` });
   }
   for (const [text, { times, worst, by }] of covers) {
-    if (!stills && times.length / fps < QA.coverSec - 1e-9) continue;
+    if (!stills && times.length * coverEvery(fps) / fps < QA.coverSec - 1e-9) continue;
     const start = Math.min(...times), end = Math.max(...times);
     warnings.push({ check: 'text', start, end, text, covered: +worst.toFixed(2), coveredBy: by,
       message: `text "${text}" is partly hidden ${fmtRange(start, end)}: ${by ? `"${by}"` : 'an object'} is in front of it (up to ${Math.round(worst * 100)}% covered)` });
@@ -1474,11 +1478,12 @@ async function main() {
     };
 
     // textAt: with --qa, the frame time under which the page's text boxes are recorded (read in the same call).
-    const grab = async (S, t, textAt = null, png = usePng || stills) => {
+    // cover: whether this frame is also checked for objects in front of 3D text (window.__qaSkipCover tells trackText).
+    const grab = async (S, t, textAt = null, png = usePng || stills, cover = true) => {
       const rects = await withTimeout(
-        evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); return ${textAt === null ? 'null' : TEXT_PROBE}; })()`),
+        evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 500))]); ${textAt === null ? '' : `window.__qaSkipCover = ${!cover};`} return ${textAt === null ? 'null' : TEXT_PROBE}; })()`),
         60000, `window.seek(${t}) did not return within 60 s (is the scene stuck in an endless loop?)`);
-      if (textAt !== null) textSamples.push({ t: textAt, rects });
+      if (textAt !== null) textSamples.push({ t: textAt, rects, cover });
       const shot = await withTimeout(S('Page.captureScreenshot', png ? { format: 'png', optimizeForSpeed: true } : { format: 'jpeg', quality: 92 }),
         60000, `Chrome did not return a screenshot for t=${t}s within 60 s (is the scene stuck, or the viewport too small?)`);
       return Buffer.from(shot.data, 'base64');
@@ -1640,7 +1645,7 @@ async function main() {
       for (let i = i0; i < i1 && !ffFailed && !ffClosed; i++) {
         for (let j = 0; j < blur && !ffFailed && !ffClosed; j++) {
           const t = t0 + i / fps + (blur > 1 ? ((j + 0.5) / blur - 0.5) * shutter / fps : 0);
-          const buf = await grab(S, t, qa && j === Math.floor(blur / 2) ? t0 + i / fps : null);
+          const buf = await grab(S, t, qa && j === Math.floor(blur / 2) ? t0 + i / fps : null, undefined, i % coverEvery(fps) === 0);
           if (ffFailed || ffClosed) break;
           if (!ff.stdin.write(buf)) await Promise.race([once(ff.stdin, 'drain'), ffExit]); // ffmpeg may die mid-render
         }

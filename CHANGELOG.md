@@ -8,7 +8,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `--qa` warns when an object in front of a 3D text hides part of it, and names the object (#102); in a product test a
   line ran across a dashboard panel's text with no warning. `trackText(mesh, label, camera, { panel: true })` registers a
   surface with text on it (a UI panel, a screen) for this check only. Pages without the starter can report
-  `covered` and `coveredBy` from `window.__qaText()`.
+  `covered` and `coveredBy` from `window.__qaText()`. Checked five times a second, as every text costs two small draws.
 - `examples/pulse/`: a 12-second launch film for a made-up API monitoring tool, now at the top of the README (#104). It
   grew out of the product test in #92: five shots cut with `shotAt()`, a match cut from a heartbeat line to the chart of
   a panel, a service map, an outage told in a close-up, and a logo lit letter by letter as the heartbeat passes under it.
