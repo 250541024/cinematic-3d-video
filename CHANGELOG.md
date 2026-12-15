@@ -5,6 +5,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- `--qa` warns when an object in front of a 3D text hides part of it, and names the object (#102); in a product test a
+  line ran across a dashboard panel's text with no warning. `trackText(mesh, label, camera, { panel: true })` registers a
+  surface with text on it (a UI panel, a screen) for this check only. Pages without the starter can report
+  `covered` and `coveredBy` from `window.__qaText()`.
 - Videos with cuts (#101): `shotAt(shots, t)` in the starter's `lib/math.js` says which shot is playing and gives it its
   own clock, and `references/cinematography.md` has a recipe: shot list, a camera per shot, match cuts, rhythm. In a
   product test a request for a multi-shot launch video gave one continuous camera move. The cut is placed just outside

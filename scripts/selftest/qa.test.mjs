@@ -401,3 +401,42 @@ test('--qa contrast catches a short stretch where text is hard to read in a long
   assert.ok(w, 'no contrast warning');
   assert.ok(w.start >= 3.2 && w.start <= 3.8 && w.end >= 4 && w.end <= 4.6, `${w.start}-${w.end}`);
 });
+
+test('--qa reports 3D text that an object in front of it hides (#102)', () => {
+  const d = path.join(tmp, 'qa-covered');
+  fs.cpSync(path.join(root, 'templates', 'starter'), d, { recursive: true });
+  // Six text planes, each with something at its place. Only LINE (a tube across a panel), and BLOCKS (instances that
+  // move in front of the text after the first frame) are hidden for long enough to be reported.
+  fs.writeFileSync(path.join(d, 'index.html'), fs.readFileSync(path.join(d, 'index.html'), 'utf8')
+    .replace(/<script type="module">[\s\S]*<\/script>/, `<script type="module">
+import { THREE, createStage, installTimeline, trackText } from './lib/stage.js';
+const stage = createStage({ bloom: null });
+const { scene, camera } = stage;
+camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0);
+const mat = (o) => new THREE.MeshBasicMaterial({ color: 0xffffff, ...o });
+const add = (geo, m, x, y, z, name = '') => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.name = name; scene.add(o); return o; };
+const text = (label, x, y, opts) => trackText(add(new THREE.PlaneGeometry(2.4, 0.8), mat(), x, y, 0), label, camera, opts);
+const box = new THREE.BoxGeometry(0.6, 1.2, 0.1), red = mat({ color: 0xff0000 });
+text('LINE', -2.5, 2, { panel: true });   add(new THREE.CylinderGeometry(0.08, 0.08, 3).rotateZ(Math.PI / 2), red, -2.5, 2, 0.5, 'ecg line');
+text('BEHIND', 2.5, 2);                   add(box, red, 2.5, 2, -1);
+text('FAINT', -2.5, 0);                   add(box, mat({ transparent: true, opacity: 0.15 }), -2.5, 0, 0.5);
+text('PASSING', 2.5, 0);                  const passing = add(box, red, 9, 0, 0.5);
+text('HIDDEN BOX', -2.5, -2);             add(box, red, -2.5, -2, 0.5).visible = false;
+text('BLOCKS', 2.5, -2);
+const blocks = new THREE.InstancedMesh(box, red, 2); blocks.name = 'blocks'; scene.add(blocks);
+text('PANEL PAST THE EDGE', 8, 3.4, { panel: true });
+installTimeline({ duration: 2, update: (t) => {
+  passing.position.x = t > 1 && t < 1.2 ? 2.5 : 9;
+  for (let i = 0; i < 2; i++) blocks.setMatrixAt(i, new THREE.Matrix4().makeTranslation(t < 0.5 ? -0.5 + i * 0.7 : 2 + i, -2, 0.5));
+  blocks.instanceMatrix.needsUpdate = true;
+}, render: stage.render });
+</script>`).replace(/<div id="title".*<\/div>/, ''));
+  const f = path.join(tmp, 'qa-covered.mp4');
+  ok([path.join(d, 'index.html'), '--out', f, '--qa', ...SIZE]);
+  const warnings = qaJson(f + '.qa.json').warnings.filter((w) => w.check === 'text');
+  assert.deepEqual(warnings.map((w) => w.text).sort(), ['BLOCKS', 'LINE'], JSON.stringify(warnings));
+  const line = warnings.find((w) => w.text === 'LINE'), blocks = warnings.find((w) => w.text === 'BLOCKS');
+  assert.match(line.message, /text "LINE" is partly hidden at .*: "ecg line" is in front of it \(up to \d+% covered\)/);
+  assert.ok(line.covered > 0.08 && line.covered < 0.4, `covered ${line.covered}`);
+  assert.ok(blocks.start >= 0.45 && blocks.covered > 0.3, JSON.stringify(blocks));
+});
