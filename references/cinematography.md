@@ -6,6 +6,11 @@ Most of the "expensive" look comes from a few decisions. Work through them in th
 
 - **One hero, one idea per scene.** Dark, uncluttered background; the hero takes about a third to half of the frame
   height. Leave a clear area (usually the lower-left or lower-third) for the title.
+- **Every object belongs to the subject.** Wireframe spheres, torus knots and orbit rings are what demos are made of; show
+  the product, its parts or its data instead.
+- **The detail that identifies an object must read at the size it is shown:** the crease of a coffee bean, the crown of a
+  watch. Crop a still around it; if it does not read, exaggerate it or move closer.
+- **Place secondary objects, do not scatter them:** a few, on a clear path or in foreground, middle and background layers.
 - **Always move the camera, slowly.** A static camera reads as a screenshot. Good default: a slow push-in plus a
   gentle orbit (about 60-120 degrees over the whole clip) using `keys()` with `ease.inOutSine`.
 - **A touch of handheld** makes a CG camera feel filmed: add `shake(t, { amount: 0.03 })` (an `[x, y, z]` offset from

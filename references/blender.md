@@ -1,7 +1,7 @@
 # Blender path (photoreal, simulations)
 
-Use this only when the brief needs path-traced realism or physics that a real-time engine cannot fake well. For logo
-reveals, product spins, abstract motion graphics and fly-throughs the Three.js path is faster to iterate and good enough.
+Use this when a real object must look filmed, or for physics that a real-time engine cannot fake well. For logo
+reveals, stylised product spins, abstract motion graphics and fly-throughs the Three.js path is faster to iterate and good enough.
 
 ## Requirements
 Blender 4.x or 5.x on PATH (`blender --version`), ffmpeg. The template has been run on Blender 5.3, with Cycles on an
