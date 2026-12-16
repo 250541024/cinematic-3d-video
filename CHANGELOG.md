@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- The READMEs open with a new PULSE launch film, in English in `README.md` and in Turkish in `README.tr.md`. The
+  five-shot `examples/pulse` stays and is linked under the examples.
+
 ## [0.10.0] - 2026-12-16
 
 Text that looks the same on every machine, and sound. The starter ships its own fonts and `--check` names the ones a

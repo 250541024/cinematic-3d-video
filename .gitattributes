@@ -2,4 +2,5 @@
 evals export-ignore
 # Preview images are for the README on GitHub; the skill does not need them, so the release zip stays small.
 examples/*/preview.webp export-ignore
+docs/*.webp export-ignore
 templates/blender/preview.gif export-ignore
