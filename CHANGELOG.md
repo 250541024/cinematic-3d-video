@@ -4,6 +4,16 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+- Chrome makes far fewer requests of its own during a render. It was started without the flags that turn off
+  component and field-trial updates, Safe Browsing lists, sync, metrics, pings and the optimization-guide downloads,
+  so a render that needs no network still tried to reach Google's servers (about 20 attempts to the update servers in
+  one self-test run behind a strict proxy). The update requests stop completely; on Windows a few others remain
+  (`accounts.google.com`, `www.google.com`, `clients2.google.com`, `www.gstatic.com`), for which there is no flag yet.
+  The renderer now passes `--disable-background-networking`, `--disable-component-update`, `--disable-sync`,
+  `--disable-features=OptimizationHints,...` and the related flags; a self-test reads the arguments of a stand-in
+  Chrome to keep them there.
+
 ## [0.9.0] - 2026-12-15
 
 A release about the first result. Two requests, a coffee ad and a launch film, were given to the skill as a new user

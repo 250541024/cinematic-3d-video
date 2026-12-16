@@ -390,6 +390,15 @@ function sheetFont() {
   return file ? file.split(path.sep).join('/').replace(/:/g, '\\:') : null;
 }
 
+const QUIET_CHROME_FLAGS = [
+  '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-default-apps',
+  '--disable-extensions', '--disable-domain-reliability', '--disable-client-side-phishing-detection',
+  '--metrics-recording-only', '--no-pings',
+  // Optimization-guide model downloads, Cast discovery and Translate are features, not switches. Chrome reads only the
+  // last --disable-features, so every feature to turn off goes in this one list.
+  '--disable-features=OptimizationHints,OptimizationGuideModelDownloading,OptimizationGuideOnDeviceModel,MediaRouter,Translate',
+];
+
 async function launchChrome(chromePath, { software, cpuCompositing, width, height }) {
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c3v-'));
   const args = [
@@ -397,6 +406,11 @@ async function launchChrome(chromePath, { software, cpuCompositing, width, heigh
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows', '--ignore-gpu-blocklist',
+    // No traffic of Chrome's own: component and field-trial updates, Safe Browsing lists, sync, metrics, pings.
+    // Without these a render contacted update servers (redirector.gvt1.com) about 20 times, although the scene and
+    // Three.js are served locally; behind a strict proxy or offline those requests only add noise and delays. A few
+    // requests on Windows (accounts.google.com, www.gstatic.com and the like) have no flag that stops them.
+    ...QUIET_CHROME_FLAGS,
     `--window-size=${width},${height}`, 'about:blank',
   ];
   if (software) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
