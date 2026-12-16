@@ -29,6 +29,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Changed
 - Both READMEs are short front pages now: examples, one way to install (the others fold out), what to ask. The options,
   the examples table, the repository contents and the known limits moved to `docs/guide.md` and `docs/guide.tr.md`.
+- The example previews are animated WebP instead of GIF, in the bundled fonts: sharper, smoother (20 fps) and without
+  colour bands in the glow. PULSE is twice as wide as before, 1280 px.
 
 ### Fixed
 - Chrome makes far fewer requests of its own during a render. It was started without the flags that turn off

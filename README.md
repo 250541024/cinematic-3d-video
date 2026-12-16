@@ -1,31 +1,54 @@
-# cinematic-3d-video
+<h1 align="center">cinematic-3d-video</h1>
 
-[![CI](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/cumalibilgic/cinematic-3d-video)](https://github.com/cumalibilgic/cinematic-3d-video/releases)
-[![License: MIT](https://img.shields.io/github/license/cumalibilgic/cinematic-3d-video)](LICENSE)
+<p align="center">
+  <b>Type one sentence, get a rendered 3D video.</b><br>
+  A <a href="https://docs.claude.com">Claude skill</a> that writes a 3D scene as code, renders it frame by frame and hands you an MP4.
+</p>
 
-**Type one sentence, get a rendered 3D video.** A [Claude skill](https://docs.claude.com) that writes a 3D scene as
-code, renders it frame by frame and hands you an MP4.
+<p align="center">
+  <a href="https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml"><img src="https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/cumalibilgic/cinematic-3d-video/releases"><img src="https://img.shields.io/github/v/release/cumalibilgic/cinematic-3d-video" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/cumalibilgic/cinematic-3d-video" alt="License: MIT"></a>
+</p>
 
-[Türkçe](README.tr.md) · [Install](#install) · [What to ask](#what-to-ask) · [Guide](docs/guide.md) · [Changelog](CHANGELOG.md)
+<p align="center">
+  <a href="README.tr.md">Türkçe</a> · <a href="#examples">Examples</a> · <a href="#install">Install</a> · <a href="#what-to-ask">What to ask</a> · <a href="docs/guide.md">Guide</a>
+</p>
 
-![PULSE: a 12-second launch film for an API monitoring tool](examples/pulse/preview.gif)
+<p align="center">
+  <a href="examples/pulse"><img src="examples/pulse/preview.webp" width="100%" alt="PULSE: a 12-second launch film for a made-up API monitoring tool"></a><br>
+  <sub><a href="examples/pulse">PULSE</a>, a launch film for a made-up API monitoring tool: 12 seconds, five shots, all code. By <a href="https://github.com/250541024">@250541024</a>.</sub>
+</p>
 
-<sub>[`examples/pulse`](examples/pulse), a 12-second launch film with five shots, by [@250541024](https://github.com/250541024).</sub>
+## Quick start
+
+**1.** Install the skill inside Claude Code (it also needs [Node.js, ffmpeg and Chrome or Edge](#install)):
+
+```
+/plugin install cinematic-3d-video --marketplace cumalibilgic/cinematic-3d-video
+```
+
+**2.** Ask for a video:
+
+> Make a 10-second cinematic 3D intro for "AURORA" with glowing rings and a slow camera orbit.
+
+**3.** Claude writes the scene, checks a few still frames, renders the video and gives you the MP4.
 
 ## Examples
 
 <table>
   <tr>
-    <td align="center"><a href="examples/title-reveal"><img src="examples/title-reveal/preview.gif" width="190" alt="Logo and title reveal"></a><br><sub>Title reveal</sub></td>
-    <td align="center"><a href="examples/product-turntable"><img src="examples/product-turntable/preview.gif" width="190" alt="Product turntable"></a><br><sub>Product turntable</sub></td>
-    <td align="center"><a href="examples/fly-through"><img src="examples/fly-through/preview.gif" width="190" alt="Camera fly-through"></a><br><sub>Camera fly-through</sub></td>
-    <td align="center" rowspan="2"><a href="examples/vertical-social"><img src="examples/vertical-social/preview.gif" width="155" alt="Vertical social ad"></a><br><sub>Vertical ad</sub></td>
+    <td align="center"><a href="examples/title-reveal"><img src="examples/title-reveal/preview.webp" width="236" alt="Logo and title reveal"></a><br><sub>Title reveal</sub></td>
+    <td align="center"><a href="examples/product-turntable"><img src="examples/product-turntable/preview.webp" width="236" alt="Product turntable"></a><br><sub>Product turntable</sub></td>
+    <td align="center" rowspan="3"><a href="examples/vertical-social"><img src="examples/vertical-social/preview.webp" width="284" alt="Vertical social ad"></a><br><sub>Vertical ad for Reels and Shorts</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="examples/kinetic-type"><img src="examples/kinetic-type/preview.gif" width="190" alt="Kinetic typography"></a><br><sub>Kinetic typography</sub></td>
-    <td align="center"><a href="examples/3d-title"><img src="examples/3d-title/preview.gif" width="190" alt="3D title built from cubes"></a><br><sub>3D title</sub></td>
-    <td align="center"><a href="examples/data-bars"><img src="examples/data-bars/preview.gif" width="190" alt="Animated data"></a><br><sub>Animated data</sub></td>
+    <td align="center"><a href="examples/fly-through"><img src="examples/fly-through/preview.webp" width="236" alt="Camera fly-through"></a><br><sub>Camera fly-through</sub></td>
+    <td align="center"><a href="examples/3d-title"><img src="examples/3d-title/preview.webp" width="236" alt="3D title built from cubes"></a><br><sub>3D title</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="examples/kinetic-type"><img src="examples/kinetic-type/preview.webp" width="236" alt="Kinetic typography"></a><br><sub>Kinetic typography</sub></td>
+    <td align="center"><a href="examples/data-bars"><img src="examples/data-bars/preview.webp" width="236" alt="Animated data"></a><br><sub>Animated data</sub></td>
   </tr>
 </table>
 
@@ -33,13 +56,7 @@ There is also [`audio-reactive`](examples/audio-reactive), a scene that pulses w
 
 ## Install
 
-Run this inside Claude Code:
-
-```
-/plugin install cinematic-3d-video --marketplace cumalibilgic/cinematic-3d-video
-```
-
-You also need these tools on your computer:
+The plugin command in [Quick start](#quick-start) is the recommended way. You also need these tools on your computer:
 
 | Tool | Windows | macOS |
 |---|---|---|
@@ -121,7 +138,6 @@ git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.
 
 Describe the video; Claude runs the commands. Some prompts to start from:
 
-- *"Make a 10-second cinematic 3D intro for 'AURORA' with glowing rings and a slow camera orbit, vertical 1080x1920."*
 - *"A 6-second product turntable of a glossy black wireless earbud case on a reflective floor, soft studio light."*
 - *"A camera fly-through of a neon city made of floating cubes, 15 seconds, 4k, with motion blur."*
 - *"A transparent logo sting for 'NOVA' I can drop over my YouTube videos."*

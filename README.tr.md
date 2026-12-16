@@ -1,31 +1,54 @@
-# cinematic-3d-video
+<h1 align="center">cinematic-3d-video</h1>
 
-[![CI](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/cumalibilgic/cinematic-3d-video)](https://github.com/cumalibilgic/cinematic-3d-video/releases)
-[![License: MIT](https://img.shields.io/github/license/cumalibilgic/cinematic-3d-video)](LICENSE)
+<p align="center">
+  <b>Bir cümle yaz, 3D videonu al.</b><br>
+  Claude'un kodla 3D sahne yazmasını, kare kare render etmesini ve sana MP4 vermesini sağlayan bir <a href="https://docs.claude.com">Claude skill'i</a>.
+</p>
 
-**Bir cümle yaz, 3D videonu al.** Claude'un kodla 3D sahne yazmasını, sahneyi kare kare render etmesini ve sana MP4
-vermesini sağlayan bir [Claude skill'i](https://docs.claude.com).
+<p align="center">
+  <a href="https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml"><img src="https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/cumalibilgic/cinematic-3d-video/releases"><img src="https://img.shields.io/github/v/release/cumalibilgic/cinematic-3d-video" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/cumalibilgic/cinematic-3d-video" alt="License: MIT"></a>
+</p>
 
-[English](README.md) · [Kurulum](#kurulum) · [Ne isteyebilirsin](#ne-isteyebilirsin) · [Kılavuz](docs/guide.tr.md) · [Değişiklikler](CHANGELOG.md)
+<p align="center">
+  <a href="README.md">English</a> · <a href="#örnekler">Örnekler</a> · <a href="#kurulum">Kurulum</a> · <a href="#ne-isteyebilirsin">Ne isteyebilirsin</a> · <a href="docs/guide.tr.md">Kılavuz</a>
+</p>
 
-![PULSE: bir API izleme aracı için 12 saniyelik lansman filmi](examples/pulse/preview.gif)
+<p align="center">
+  <a href="examples/pulse"><img src="examples/pulse/preview.webp" width="100%" alt="PULSE: hayali bir API izleme aracı için 12 saniyelik lansman filmi"></a><br>
+  <sub><a href="examples/pulse">PULSE</a>, hayali bir API izleme aracının lansman filmi: 12 saniye, beş çekim, tamamı kod. Yapan: <a href="https://github.com/250541024">@250541024</a>.</sub>
+</p>
 
-<sub>[`examples/pulse`](examples/pulse): beş çekimlik, 12 saniyelik lansman filmi. Yapan: [@250541024](https://github.com/250541024).</sub>
+## Hızlı başlangıç
+
+**1.** Skill'i Claude Code'un içinde kur ([Node.js, ffmpeg ve Chrome ya da Edge](#kurulum) de gerekir):
+
+```
+/plugin install cinematic-3d-video --marketplace cumalibilgic/cinematic-3d-video
+```
+
+**2.** Bir video iste:
+
+> "AURORA" için 10 saniyelik, parlayan halkalı, yavaş kamera dönüşlü sinematik bir 3D intro yap.
+
+**3.** Claude sahneyi yazar, birkaç kareye bakıp kontrol eder, videoyu render eder ve sana MP4'ü verir.
 
 ## Örnekler
 
 <table>
   <tr>
-    <td align="center"><a href="examples/title-reveal"><img src="examples/title-reveal/preview.gif" width="190" alt="Logo ve başlık açılışı"></a><br><sub>Başlık açılışı</sub></td>
-    <td align="center"><a href="examples/product-turntable"><img src="examples/product-turntable/preview.gif" width="190" alt="Dönen ürün tanıtımı"></a><br><sub>Ürün tanıtımı</sub></td>
-    <td align="center"><a href="examples/fly-through"><img src="examples/fly-through/preview.gif" width="190" alt="Kamera turu"></a><br><sub>Kamera turu</sub></td>
-    <td align="center" rowspan="2"><a href="examples/vertical-social"><img src="examples/vertical-social/preview.gif" width="155" alt="Dikey sosyal medya reklamı"></a><br><sub>Dikey reklam</sub></td>
+    <td align="center"><a href="examples/title-reveal"><img src="examples/title-reveal/preview.webp" width="236" alt="Logo ve başlık açılışı"></a><br><sub>Başlık açılışı</sub></td>
+    <td align="center"><a href="examples/product-turntable"><img src="examples/product-turntable/preview.webp" width="236" alt="Dönen ürün tanıtımı"></a><br><sub>Ürün tanıtımı</sub></td>
+    <td align="center" rowspan="3"><a href="examples/vertical-social"><img src="examples/vertical-social/preview.webp" width="284" alt="Dikey sosyal medya reklamı"></a><br><sub>Reels ve Shorts için dikey reklam</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="examples/kinetic-type"><img src="examples/kinetic-type/preview.gif" width="190" alt="Kinetik tipografi"></a><br><sub>Kinetik tipografi</sub></td>
-    <td align="center"><a href="examples/3d-title"><img src="examples/3d-title/preview.gif" width="190" alt="Küplerden 3D başlık"></a><br><sub>3D başlık</sub></td>
-    <td align="center"><a href="examples/data-bars"><img src="examples/data-bars/preview.gif" width="190" alt="Veri animasyonu"></a><br><sub>Veri animasyonu</sub></td>
+    <td align="center"><a href="examples/fly-through"><img src="examples/fly-through/preview.webp" width="236" alt="Kamera turu"></a><br><sub>Kamera turu</sub></td>
+    <td align="center"><a href="examples/3d-title"><img src="examples/3d-title/preview.webp" width="236" alt="Küplerden 3D başlık"></a><br><sub>3D başlık</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="examples/kinetic-type"><img src="examples/kinetic-type/preview.webp" width="236" alt="Kinetik tipografi"></a><br><sub>Kinetik tipografi</sub></td>
+    <td align="center"><a href="examples/data-bars"><img src="examples/data-bars/preview.webp" width="236" alt="Veri animasyonu"></a><br><sub>Veri animasyonu</sub></td>
   </tr>
 </table>
 
@@ -33,13 +56,7 @@ Bir de müziğine göre hareket eden [`audio-reactive`](examples/audio-reactive)
 
 ## Kurulum
 
-Claude Code'un içinde şunu çalıştır:
-
-```
-/plugin install cinematic-3d-video --marketplace cumalibilgic/cinematic-3d-video
-```
-
-Bilgisayarında şu araçlar da olmalı:
+Önerilen yol, [Hızlı başlangıç](#hızlı-başlangıç) bölümündeki plugin komutu. Bilgisayarında şu araçlar da olmalı:
 
 | Araç | Windows | macOS |
 |---|---|---|
@@ -122,7 +139,6 @@ git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.
 
 Videoyu anlatman yeter, komutları Claude çalıştırır. Başlamak için birkaç istek:
 
-- *"'AURORA' için 10 saniyelik, parlayan halkalı, yavaş kamera dönüşlü sinematik 3D intro yap, dikey 1080x1920."*
 - *"Yansıtıcı bir zeminde, parlak siyah kablosuz kulaklık kutusunun 6 saniyelik dönen ürün tanıtımı, yumuşak stüdyo ışığı."*
 - *"Havada süzülen küplerden oluşan neon bir şehirde 15 saniyelik kamera turu, 4k, hareket bulanıklığıyla."*
 - *"YouTube videolarımın üstüne koyabileceğim, 'NOVA' için arka planı saydam bir logo animasyonu."*
