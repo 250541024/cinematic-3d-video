@@ -8,6 +8,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - The READMEs open with a new PULSE launch film, in English in `README.md` and in Turkish in `README.tr.md`. The
   five-shot `examples/pulse` stays and is linked under the examples.
 - Chrome gets 60 s to start instead of 20, since a busy machine can need more; `C3V_CHROME_TIMEOUT_MS` changes it.
+- `scripts/render.mjs` is split into modules in `scripts/lib/`; options, output and messages are the same. Copy the whole
+  `scripts` folder, not `render.mjs` alone. The modules have their own fast tests (`SELFTEST_FILES=lib`).
 
 ### Fixed
 - `--qa` checks every text when several share their wording. Of two "200 OK" badges only one had its contrast measured,
