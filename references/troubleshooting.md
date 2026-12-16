@@ -19,6 +19,13 @@ Other remote files (fonts, models, CDN addons) are cached in `~/.cache/cinematic
 sees them and served from disk afterwards (`--cache-dir` moves it, `--no-cache` disables it), so only the first render
 that uses them needs internet.
 
+## Text looks different on another machine (`WARN  Fonts`)
+`--check` prints `WARN  Fonts: "Segoe UI" is not on this machine, so "..." is drawn in "..."` (renders print it as a
+`Note:`) when Chrome draws a text in another font than the first one its `font-family` list asks for. System fonts
+differ between Windows, macOS and Linux, and Linux often substitutes a look-alike without saying so. Use the fonts that
+ship with the starter (`Inter`, `JetBrains Mono`; link `fonts/fonts.css`) or add your font's `.woff2` with an
+`@font-face` rule next to the scene. Text drawn on a canvas is not checked: `await fontsReady()` before drawing it.
+
 ## Black, empty or flickering frames
 - Missing `preserveDrawingBuffer: true` on the WebGL renderer (the starter sets it).
 - `seek()` is asynchronous. It must draw before it returns.

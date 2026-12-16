@@ -8,6 +8,7 @@
   html, body { margin: 0; height: 100%; background: #06070b; overflow: hidden; }
   canvas { display: block; }
 </style>
+<link rel="stylesheet" href="../../templates/starter/fonts/fonts.css">
 <script type="importmap">
 { "imports": {
     "three": "../../templates/starter/vendor/three/build/three.module.min.js",
@@ -23,7 +24,7 @@
 // Rendered from the repository root so it can share the starter's lib/ (see the command below). To use it elsewhere,
 // copy templates/starter/, replace its index.html with this file and change every ../../templates/starter/ to ./
 //   node scripts/render.mjs examples/3d-title/index.html --root . --out title3d.mp4
-import { THREE, createStage, installTimeline, trackText, ease, seg, spring, rng, clamp01 } from '../../templates/starter/lib/stage.js';
+import { THREE, createStage, installTimeline, fontsReady, trackText, ease, seg, spring, rng, clamp01 } from '../../templates/starter/lib/stage.js';
 
 const DURATION = 6;
 const LINES = ['YOUR', 'TITLE']; // one or two short lines read best
@@ -31,13 +32,20 @@ const stage = createStage({ background: 0x06070b, envIntensity: 0.7, bloom: { st
 const { scene, camera } = stage;
 
 // ---- the letters as a pixel mask -------------------------------------------------------------------
+await fontsReady(); // the canvas is drawn once, so the bundled font must be there first
 const mask = document.createElement('canvas');
 mask.width = 220; mask.height = 120;
 const m = mask.getContext('2d');
 m.fillStyle = '#fff';
 m.textAlign = 'center'; m.textBaseline = 'middle';
-m.font = '900 50px "Arial Black", "Segoe UI Black", Arial, sans-serif';
-LINES.forEach((line, i) => m.fillText(line, mask.width / 2, mask.height / 2 + (i - (LINES.length - 1) / 2) * 54));
+m.font = '900 50px Inter, "Arial Black", "Segoe UI Black", Arial, sans-serif';
+// Inter's bold is lighter than Arial Black: an outline in the same colour gives the cubes the old weight.
+m.letterSpacing = '4px'; // keeps the outlined letters apart, so "TITLE" does not merge into one block
+m.strokeStyle = '#fff'; m.lineWidth = 3.5; m.lineJoin = 'round';
+LINES.forEach((line, i) => {
+  const y = mask.height / 2 + (i - (LINES.length - 1) / 2) * 54;
+  m.fillText(line, mask.width / 2, y); m.strokeText(line, mask.width / 2, y);
+});
 const STEP = 2, VOXEL = 0.1; // one cube per 2x2 canvas pixels, 0.1 units wide
 const px = m.getImageData(0, 0, mask.width, mask.height).data;
 const cells = [];

@@ -47,7 +47,7 @@ key:   DirectionalLight(0xffffff, 1.6); rims: PointLight(0xff2d95, 60), PointLig
 dust:  0xbfe9ff, opacity 0.8, AdditiveBlending
 ```
 ```css
-#title { color: #fff; font: 700 6.2vh/1 "Segoe UI", Arial, sans-serif; letter-spacing: .04em;
+#title { color: #fff; font: 700 6.2vh/1 Inter, "Segoe UI", Arial, sans-serif; letter-spacing: .04em;
          text-shadow: 0 .3vh 1.6vh rgba(0,0,0,.7), 0 0 2.4vh rgba(80,220,255,.45); }
 ```
 Camera: orbit plus push-in, 8-12 s. Watch out: more than two accent colours turns it into a rainbow.
@@ -64,7 +64,7 @@ key:   DirectionalLight(0xffffff, 2.2); rims: PointLight(0xffe6c8, 40), PointLig
 dust:  none
 ```
 ```css
-#title { color: #e8e8e8; font: 300 5vh/1 "Segoe UI", "Helvetica Neue", Arial, sans-serif; letter-spacing: .3em; }
+#title { color: #e8e8e8; font: 300 5vh/1 Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif; letter-spacing: .3em; }
 ```
 Camera: slow turntable or a 30-60 degree orbit, long lens (fov 30), 10-15 s. Watch out: the environment does the
 work here; if the product looks flat, raise `envIntensity` before adding lights.
@@ -82,7 +82,7 @@ key:   DirectionalLight(0xffffff, 1.4); rims: none
 dust:  0x8aa0c0, opacity 0.4, NormalBlending (additive dust disappears on a light background)
 ```
 ```css
-#title { color: #1b1f2a; font: 700 6vh/1 "Segoe UI", "Helvetica Neue", Arial, sans-serif; letter-spacing: .02em; }
+#title { color: #1b1f2a; font: 700 6vh/1 Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif; letter-spacing: .02em; }
 ```
 Camera: gentle orbit, 6-10 s, `outBack` pops for elements that appear. Watch out: tone mapping makes the background
 read as light grey; that is deliberate. A pure white background (`0xffffff`) with exposure above 0.9 is reported by
@@ -101,7 +101,7 @@ rims:  PointLight(0x2fb6c4, 40), PointLight(0xff7a3c, 30)
 dust:  0xffc890, opacity 0.7, AdditiveBlending
 ```
 ```css
-#title { color: #fff3e0; font: 400 6vh/1 Georgia, "Times New Roman", serif; letter-spacing: .12em;
+#title { color: #fff3e0; font: 400 6vh/1 Georgia, "Times New Roman", serif; letter-spacing: .12em; /* no serif ships with the starter: bundle one for identical renders everywhere */
          text-shadow: 0 0 2vh rgba(255,150,60,.45); }
 ```
 Camera: slow push-in with a low horizon, 10-15 s. Watch out: a gold hero blooms easily; keep the bloom threshold at
@@ -118,7 +118,7 @@ key:   DirectionalLight(0xffffff, 0.8); rims: PointLight(0x8a5cff, 80), PointLig
 dust:  2000 points, size 0.035, 0xc8d4ff, opacity 0.9, AdditiveBlending
 ```
 ```css
-#title { color: #dfe4ff; font: 300 5.5vh/1 "Segoe UI", Arial, sans-serif; letter-spacing: .4em;
+#title { color: #dfe4ff; font: 300 5.5vh/1 Inter, "Segoe UI", Arial, sans-serif; letter-spacing: .4em;
          text-shadow: 0 0 2.4vh rgba(138,92,255,.6); }
 ```
 Camera: a slow floating orbit of about 45 degrees, 10-20 s; it loops well. Watch out: without a floor nothing
@@ -137,7 +137,7 @@ key:   DirectionalLight(0xffffff, 2.5); rims: none
 dust:  none
 ```
 ```css
-#title { color: #fff; font: 900 8vh/1 "Arial Black", "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
+#title { color: #fff; font: 900 8vh/1 Inter, "Arial Black", "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
 ```
 Camera: quicker cuts (shots of 1.5-2 s), `outBack` pops and bouncy scale-ins, 6-8 s; works well vertical. Watch
 out: swap the background for the brand colour, but keep it saturated and darker than white, and keep the text

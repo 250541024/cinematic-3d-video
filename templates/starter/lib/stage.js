@@ -279,13 +279,28 @@ export function installTimeline({ duration, update, render }) {
   const seek = (t) => { lastT = t; update(t); drawFrame(render); };
   window.__duration = duration;
   window.seek = seek;
-  if (new URLSearchParams(location.search).has('live')) {
-    const start = performance.now();
-    const loop = () => { seek(((performance.now() - start) / 1000) % duration); requestAnimationFrame(loop); };
-    requestAnimationFrame(loop);
-  } else {
-    seek(0); // never leave the first frame black
-    window.addEventListener('resize', () => seek(lastT));
-  }
-  window.__ready = true;
+  // Fonts first: a frame drawn while a web font is still loading shows the fallback font, and stays in the video.
+  return fontsReady().then(() => {
+    if (new URLSearchParams(location.search).has('live')) {
+      const start = performance.now();
+      const loop = () => { seek(((performance.now() - start) / 1000) % duration); requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+    } else {
+      seek(0); // never leave the first frame black
+      window.addEventListener('resize', () => seek(lastT));
+    }
+    window.__ready = true;
+  });
+}
+
+/**
+ * Resolves once every font declared with @font-face on the page has loaded (fonts/fonts.css declares the bundled
+ * Inter and JetBrains Mono). installTimeline() waits for it. A browser only fetches a font when visible text needs
+ * it, so await this before drawing text on a canvas (a texture for a 3D title, a UI panel) once at start-up:
+ *   await fontsReady();  ctx.font = '700 64px Inter';  ctx.fillText('TITLE', 0, 64);
+ * A font that fails to load is left out (the renderer reports the failed request).
+ */
+export function fontsReady() {
+  if (typeof document === 'undefined' || !document.fonts) return Promise.resolve();
+  return Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(() => document.fonts.ready).then(() => undefined);
 }

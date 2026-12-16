@@ -131,7 +131,8 @@ Made one? Open an issue with a link or a GIF and a line about it, and it can be 
 A GPU is not required but makes rendering much faster. The log prints which WebGL renderer was used.
 
 Three.js r170 is vendored in `templates/starter/vendor/three`, so the starter and the examples render without
-internet. Anything else a scene downloads from another site (fonts, models, extra addons from a CDN) is cached in
+internet. So are two fonts, Inter and JetBrains Mono (`templates/starter/fonts`, SIL OFL), so text looks the same on
+every machine; `--check` warns when a scene asks for a font the machine does not have. Anything else a scene downloads from another site (fonts, models, extra addons from a CDN) is cached in
 `~/.cache/cinematic-3d-video` on the first render, so later renders work offline. `--no-cache` turns this off.
 
 ## Quick start
@@ -234,7 +235,8 @@ scripts/selftest.mjs        end-to-end tests (node scripts/selftest.mjs); the te
 evals/                      compares two versions of the skill on the same prompts and model (cost, time, videos)
 templates/smoke-test.html   dependency-free WebGL scene that checks the toolchain
 templates/starter/          Three.js starter: glossy hero, rings, particles, bloom, camera path, HTML title
-                            (vendor/three holds Three.js r170, so it renders offline)
+                            (vendor/three holds Three.js r170, so it renders offline; fonts/ holds Inter
+                            and JetBrains Mono, so text looks the same everywhere)
 templates/blender/          headless Blender template (Cycles, GPU if available)
 references/                 page contract, cinematography guide, six tested looks, troubleshooting, Blender notes
 examples/                   the eight scenes shown at the top (each with its preview.gif): pulse (a launch

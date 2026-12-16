@@ -4,6 +4,21 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- The starter ships two fonts, Inter (titles, captions) and JetBrains Mono (code, data, HUDs), in
+  `templates/starter/fonts` with `fonts.css` (SIL OFL 1.1, Latin and Latin Extended, 184 KB). The starter, the six
+  looks and all examples now ask for them first. They asked for "Segoe UI", "Arial Black" and Consolas, which a Linux
+  render machine usually lacks: there the same scene was drawn in DejaVu, Liberation or a fontconfig look-alike without
+  a word, so a video changed from machine to machine.
+- `--check` asks Chrome which font it really drew each text with (hidden text included) and prints
+  `WARN  Fonts: "Segoe UI" is not on this machine, so "..." is drawn in "Inter"` when that is not the first font of its
+  `font-family` list; stills and video renders print the same as `Note:` lines. Generic families are not checked. If
+  Chrome cannot answer, the check is skipped (`SKIP  Fonts`), never the render.
+- `fontsReady()` in `lib/stage.js` resolves once every `@font-face` font of the page has loaded, and
+  `installTimeline()` waits for it before it sets `window.__ready`, so no frame is drawn in a fallback font. Await it
+  before drawing text on a canvas once at start-up (`examples/3d-title` does, and outlines its letters, 4 px apart, so
+  the cubes keep the weight Arial Black gave them).
+
 ### Fixed
 - Chrome makes far fewer requests of its own during a render. It was started without the flags that turn off
   component and field-trial updates, Safe Browsing lists, sync, metrics, pings and the optimization-guide downloads,

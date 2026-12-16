@@ -43,12 +43,17 @@ dependency-free WebGL example).
   it some drivers present an empty buffer.
 - Render with `devicePixelRatio` (e.g. `renderer.setPixelRatio(devicePixelRatio)`); `--scale 2` relies on it for supersampling.
 - Size the canvas from `innerWidth/innerHeight`, not hard-coded numbers, so any `--width/--height` works.
-- Anything asynchronous (GLTFLoader, TextureLoader, `document.fonts.ready`) must finish before `__ready = true`:
+- Anything asynchronous (GLTFLoader, TextureLoader, fonts) must finish before `__ready = true`:
   ```js
   const gltf = await new GLTFLoader().loadAsync('./models/hero.glb');
-  await document.fonts.ready;
+  await fontsReady();            // from lib/stage.js; outside the starter: await document.fonts.ready
   window.__ready = true;
   ```
+  `installTimeline()` waits for `fontsReady()` itself before it sets `__ready`. A browser fetches a web font only when
+  visible text needs it, so a canvas drawn once at start-up (a texture for a 3D title) must `await fontsReady()` first.
+- `--check` asks Chrome which font it really drew each text with and prints `WARN  Fonts: ...` when that is not the
+  first font in its `font-family` list (a system font this machine lacks, or one Linux replaced with a look-alike);
+  renders print the same as `Note:` lines. Generic families (`sans-serif`) are not checked.
 - Physics or particle simulations that depend on the previous frame are not allowed. Either express them in closed
   form of `t`, or precompute the whole simulation into an array before `__ready` and index it by `t`.
 - CSS animations and `setTimeout` do not follow the virtual clock. Drive DOM styles from `update(t)`.

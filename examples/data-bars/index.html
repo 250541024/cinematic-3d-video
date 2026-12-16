@@ -8,7 +8,7 @@
   html, body { margin: 0; height: 100%; background: #0a0e1a; overflow: hidden; }
   canvas { display: block; }
   /* Numbers use tabular figures, so a counter does not jitter sideways while its digits change. */
-  .t { position: absolute; color: #fff; pointer-events: none; font-family: "Segoe UI", Arial, sans-serif;
+  .t { position: absolute; color: #fff; pointer-events: none; font-family: Inter, "Segoe UI", Arial, sans-serif;
     font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; }
   #kicker { top: 11vh; left: 0; right: 0; text-align: center; font-size: min(2.8vh, 4.6vw); font-weight: 600;
     letter-spacing: .32em; text-indent: .32em; color: #9fb4d8; }
@@ -20,6 +20,7 @@
   .value { font-size: min(3.4vh, 5.2vw); font-weight: 700; transform: translate(-50%, -100%); }
   .year { font-size: min(2.6vh, 4.2vw); font-weight: 600; color: #c9d6ee; transform: translate(-50%, 0); }
 </style>
+<link rel="stylesheet" href="../../templates/starter/fonts/fonts.css">
 <script type="importmap">
 { "imports": {
     "three": "../../templates/starter/vendor/three/build/three.module.min.js",
