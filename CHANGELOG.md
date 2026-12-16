@@ -5,6 +5,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- `--from-frames frames` makes a video from numbered PNG frames of another program, such as Blender, with the encoding,
+  `--audio`, `--sfx`, `--loudnorm`, `--qa` (picture checks), `--poster`, `--gif` and `--alpha` of a normal render. Missing,
+  cut-off or differently sized frames are named instead of ending up in the video. It replaces the ffmpeg command in the
+  Blender guide.
 - `--init my-video` copies the starter scene into a new folder and prints the next commands: one command for Windows,
   macOS and Linux instead of `cp -r` or `Copy-Item`. It never overwrites a folder that has files in it.
 

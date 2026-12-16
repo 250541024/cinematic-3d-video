@@ -93,22 +93,6 @@ test('MP4 output is converted and tagged as BT.709', () => {
   assert.ok(px[0] > 245 && px[1] < 12 && px[2] < 12, `pure red came back as ${px}`);
 });
 
-test('the Blender encode line in references/blender.md writes BT.709 video', () => {
-  const md = fs.readFileSync(path.join(root, 'references', 'blender.md'), 'utf8');
-  const line = md.split('\n').find((l) => l.startsWith('ffmpeg ') && l.includes('frame_%04d.png'));
-  assert.ok(line, 'encode line found');
-  const py = fs.readFileSync(path.join(root, 'templates', 'blender', 'render_blender.py'), 'utf8');
-  assert.ok(py.includes(line), 'render_blender.py shows the same encode line');
-  const dir = fs.mkdtempSync(path.join(tmp, 'blender-'));
-  fs.mkdirSync(path.join(dir, 'frames'));
-  const g = spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=320x180:d=0.1:r=30', path.join(dir, 'frames', 'frame_%04d.png')]);
-  assert.equal(g.status, 0, String(g.stderr));
-  const args = line.match(/"[^"]*"|\S+/g).slice(1).map((a) => a.replace(/^"|"$/g, ''));
-  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...args], { cwd: dir, encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(colorTags(path.join(dir, 'video.mp4')), { pix_fmt: 'yuv420p', ...BT709 });
-});
-
 test('--start/--end renders only that range', () => {
   const f = path.join(tmp, 'range.mp4');
   ok([smoke, '--out', f, '--start', '0.5', '--end', '1', '--fps', '20', ...SIZE]);

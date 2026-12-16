@@ -6,6 +6,7 @@ Bunların hepsini senin yerine Claude yapar. Bu sayfa, elle render almak ya da s
 - [Hızlı başlangıç](#hızlı-başlangıç)
 - [Seçenekler](#seçenekler)
 - [Örnekleri render etme](#örnekleri-render-etme)
+- [Blender karelerinden video yapma](#blender-karelerinden-video-yapma)
 - [Kendi sayfanı kullanma](#kendi-sayfanı-kullanma)
 - [İnternetsiz kullanım ve yazı tipleri](#i̇nternetsiz-kullanım-ve-yazı-tipleri)
 - [Repo içeriği](#repo-içeriği)
@@ -116,6 +117,17 @@ node scripts\render.mjs examples\vertical-social\index.html --root . --size vert
 
 Bir örneği repo dışında kullanmak için `templates/starter/` klasörünü kopyala, içindeki `index.html` yerine örneğinkini
 koy ve dosyadaki her `../../templates/starter/` ifadesini `./` yap.
+
+## Blender karelerinden video yapma
+
+Blender her kareyi ayrı bir PNG olarak yazar. Bu komut onları sesi, kontrolleri ve kapak resmiyle videoya çevirir:
+
+```powershell
+node scripts\render.mjs --from-frames frames --fps 30 --out video.mp4 --audio muzik.mp3 --qa --poster
+```
+
+Hangi programdan gelirse gelsin numaralı PNG'lerle (`frame_0001.png`, ...) çalışır. `--fps` olarak karelerin hazırlandığı
+hızı yaz. Eksik ya da bozuk kare varsa hangisi olduğunu söyler. `--qa` burada görüntüyü kontrol eder, yazıyı etmez.
 
 ## Kendi sayfanı kullanma
 

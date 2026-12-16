@@ -17,6 +17,7 @@
  *   node render.mjs scene.html --check                    verify scene contract and WebGL without rendering
  *   node render.mjs scene.html --out video.mp4 [options]      render a video
  *   node render.mjs scene.html --stills 0,2.5,5 --out stills  render PNG stills for a quick look
+ *   node render.mjs --from-frames frames --out video.mp4      a video from PNG frames of another program (Blender)
  *   node render.mjs scene.html --serve [--port 5173]           just serve the folder for live preview
  *   node render.mjs scene.html --stills 0,2,4 --sheet --out stills   also write a contact sheet (stills/sheet.png)
  *
@@ -39,6 +40,9 @@
  *                                [{ "file": "hit.wav", "at": 2.5, "db": -3 }, ...]; files are relative to the JSON
  *   --loudnorm [-14]             normalise the sound to N LUFS (default -14, the level of most video platforms),
  *                                peaks at most -1.5 dBTP
+ *   --from-frames frames         instead of a scene: a folder of numbered PNGs (frame_0001.png, ...) or a name such as
+ *                                frames/frame_%04d.png. Set --fps to the rate they were rendered for. Works with the sound
+ *                                options, --qa (picture checks), --poster, --gif, --alpha, --start, --end and --crf
  *   --poster 3.5                 also write <name>.poster.png, the frame at 3.5 s at full quality (no value: the middle)
  *   --gif                        also write <name>.gif, a looping preview (15 fps, long side 640 px, own palette)
  *   --png                        capture PNG instead of JPEG q92 (slower, lossless capture)
@@ -85,7 +89,9 @@ import { initProject, nextSteps } from './lib/init.mjs';
 import { startServer } from './lib/server.mjs';
 import { which, findChrome, runDoctor, sheetFont } from './lib/tools.mjs';
 import { openSession, evaluate, GL_PROBE, SLOW_CAPTURE, captureSpeed, autoWorkers } from './lib/chrome.mjs';
-import { analyseAudio, mediaSeconds, readSoundCues, premixSound } from './lib/audio.mjs';
+import { analyseAudio, mixCues, muxSound, readSoundCues } from './lib/audio.mjs';
+import { encoderArgs, faststartArgs, writeGif } from './lib/encode.mjs';
+import { checkFrameOptions, findFrames, renderFrames } from './lib/frames.mjs';
 import { missingFonts, fontLines } from './lib/fonts.mjs';
 import { qaVideoFrames, qaStill, qaPicture } from './lib/qa-picture.mjs';
 import { TEXT_PROBE, coverEvery, qaText, HIDE_TEXT, SHOW_TEXT, qaContrast } from './lib/qa-text.mjs';
@@ -107,12 +113,14 @@ async function main() {
     console.log(nextSteps(initProject(o.init)));
     return;
   }
-  if (!o.help && !scene) die('no scene file given. Usage: node render.mjs <scene.html> [options] (--help lists all options)');
+  const fromFrames = o['from-frames'] !== undefined;
+  if (!o.help && !scene && !fromFrames) die('no scene file given. Usage: node render.mjs <scene.html> [options] (--help lists all options)');
   if (o.help) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').match(/\/\*\*([\s\S]*?)\*\//)[1].replace(/^ \* ?/gm, '')); return; }
-  if (!fs.existsSync(scene)) die(`scene file not found: ${scene}`);
+  if (fromFrames) checkFrameOptions(o);
+  else if (!fs.existsSync(scene)) die(`scene file not found: ${scene}`);
 
-  const root = path.resolve(o.root && o.root !== true ? o.root : path.dirname(scene));
-  const rel = path.relative(root, path.resolve(scene)).split(path.sep).join('/');
+  const root = path.resolve(o.root && o.root !== true ? o.root : path.dirname(scene ?? '.'));
+  const rel = path.relative(root, path.resolve(scene ?? '.')).split(path.sep).join('/');
   // Folder names may hold characters that mean something in a URL (#, %, ?), so each part is encoded.
   const relUrl = rel.split('/').map(encodeURIComponent).join('/');
   if (rel.startsWith('..')) die('the scene must live inside --root');
@@ -170,6 +178,7 @@ async function main() {
   }
   // --stills writes a folder of PNGs, or one PNG when --out names a .png file.
   const stillFile = stills && ext === '.png' ? out : null;
+  if (fromFrames && sequence) die('--from-frames makes a video: --out must end in .mp4, .m4v, .mov or .webm');
   if (stills && ['.jpg', '.jpeg', '.webp', '.gif'].includes(ext)) die('--stills writes PNG files: use --out name.png for one still, or a folder name');
   if (stillFile && stills.length !== 1) die(`--out ${out} holds one still, but --stills lists ${stills.length}; give a folder name instead`);
   if (stillFile && o.sheet) die('--sheet needs a folder: use --out stills instead of a .png file');
@@ -180,6 +189,7 @@ async function main() {
   const workersAuto = o.workers === 'auto';
   const workers = workersAuto ? 1 : parseNumberOpt(o.workers, 1, '--workers', { min: 1, integer: true });
   const timeout = parseNumberOpt(o.timeout, 60, '--timeout', { min: 0, exclusiveMin: true });
+  const preset = o.preset && o.preset !== true ? String(o.preset) : 'veryfast';
   const crf = parseNumberOpt(o.crf, 18, '--crf', { min: 0, max: 51, integer: true });
   const t0 = parseNumberOpt(o.start, 0, '--start', { min: 0 });
   const endOpt = o.end !== undefined ? parseNumberOpt(o.end, 0, '--end', { min: 0 }) : undefined;
@@ -233,6 +243,14 @@ async function main() {
   if (qa && check) die('--qa works with a video render or --stills, not with --check');
   const qaFile = qa ? `${path.resolve(sequence ? outBase : out)}.qa.json` : null;
   const textSamples = [];
+
+  if (fromFrames) {
+    if (!which('ffmpeg')) die('ffmpeg not found on PATH. Install it (see README.md) and open a new terminal; `--doctor` checks the toolchain.');
+    fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+    await renderFrames(findFrames(o['from-frames']), { out, outBase, ext, fps, alpha, crf, preset, start: t0, end: endOpt ?? (durationOpt !== undefined ? t0 + durationOpt : undefined),
+      musicFile, audioStart, audioFade, sfx, loudnorm, posterAt, gif, qa, qaFile, qaWhite, qaAllow, qaLoop, qaStrict });
+    return;
+  }
 
   const chromePath = findChrome();
   if (!chromePath) die('Chrome/Edge not found. Install Google Chrome or set CHROME_PATH to its executable.');
@@ -312,22 +330,9 @@ async function main() {
     if (!stills && !(t1 > t0)) die('Unknown duration: pass --duration, or have the scene set window.__duration.');
 
     if (sfx && !check) {
-      const seconds = (stills ? Math.max(...stills) : t1) + 1;
-      // The mix lasts the whole video, so the end of the music is no longer the end of the track: --audio-start past
-      // the music and --audio-fade at a short track's end are both handled here, on the music alone.
-      let musicFade = null;
-      if (musicFile) {
-        const musicEnd = mediaSeconds(musicFile) - audioStart; // scene time at which the music runs out
-        if (!(musicEnd > 0)) die(`--audio-start ${audioStart}s is at or past the end of the track`);
-        const end = stills ? musicEnd : Math.min(musicEnd, t1);
-        if (audioFade > 0 && end > 0) musicFade = { start: Math.max(0, end - audioFade), duration: Math.min(audioFade, end) };
-      }
       soundDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c3v-sound-'));
-      audioFile = premixSound({ music: musicFile, musicStart: audioStart, musicFade, cues: sfx, seconds, dir: soundDir });
+      audioFile = mixCues({ musicFile, audioStart, audioFade, sfx, end: stills ? Math.max(...stills) : t1, stills: Boolean(stills), dir: soundDir });
       audioStart = 0;
-      const late = sfx.filter((c) => c.at >= (stills ? Math.max(...stills) : t1));
-      for (const c of late) console.error(`Note: sound cue ${path.basename(c.file)} at ${c.at}s starts after the ${stills ? 'last still' : 'video'} ends`);
-      console.error(`Sound: ${sfx.length} cue(s) mixed${musicFile ? ` over ${path.basename(musicFile)}` : ''}`);
     }
 
     let audio = null;
@@ -493,31 +498,8 @@ async function main() {
       fs.mkdirSync(workDir, { recursive: true });
     }
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-    const preset = o.preset && o.preset !== true ? String(o.preset) : 'veryfast';
 
-    // Every output converts RGB to YUV with the BT.709 matrix and is tagged BT.709, limited range: untagged HD video is
-    // assumed to be BT.709 by players, while ffmpeg's default RGB to YUV matrix is BT.601, which shifts saturated colours.
-    // setparams as well as the encoder flags: newer ffmpeg takes the tags from the frames, which would say "unknown".
-    const bt709 = (pixFmt) => ({
-      vf: `scale=out_color_matrix=bt709:out_range=tv,format=${pixFmt},setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv`,
-      args: ['-pix_fmt', pixFmt, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'],
-    });
-    const encoder = () => {
-      if (sequence) return { vf: `format=${alpha ? 'rgba' : 'rgb24'}`, args: ['-c:v', 'png', '-f', 'image2'] }; // RGB, as captured
-      if (ext === '.webm') {
-        const c = bt709(alpha ? 'yuva420p' : 'yuv420p');
-        return { vf: c.vf, args: ['-c:v', 'libvpx-vp9', ...c.args, '-crf', String(Math.max(crf + 6, 24)), '-b:v', '0', '-auto-alt-ref', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4'] };
-      }
-      if (alpha) {
-        const c = bt709('yuva444p10le');
-        return { vf: c.vf, args: ['-c:v', 'prores_ks', '-profile:v', '4444', ...c.args, '-vendor', 'apl0'] };
-      }
-      const c = bt709('yuv420p'); // H.264 in .mp4, .m4v or .mov
-      return { vf: c.vf, args: ['-c:v', 'libx264', '-preset', preset, '-crf', String(crf), ...c.args, '-movflags', '+faststart'] };
-    };
-
-    // Moves the index to the front of MP4/MOV files with H.264, so a browser can start playing before the download ends.
-    const faststart = !alpha && ext !== '.webm' ? ['-movflags', '+faststart'] : [];
+    const faststart = faststartArgs({ ext, alpha });
 
     // Path of frame i of a sequence (ffmpeg's %05d naming).
     const frameFile = (i) => out.replace(/%(0?)(\d*)d/, (_, zero, n) => String(i).padStart(Number(n) || 0, zero ? '0' : ' '));
@@ -542,7 +524,7 @@ async function main() {
     // Motion blur: capture `blur` sub-frames around each frame time and let ffmpeg average them (tmix),
     // keeping every blur-th result. The shutter is centred on the frame time.
     const renderChunk = async (S, i0, i1, file) => {
-      const enc = encoder();
+      const enc = encoderArgs({ ext, alpha, sequence, crf, preset });
       const vf = [];
       if (blur > 1) vf.push(`tmix=frames=${blur}`, `select='eq(mod(n,${blur}),${blur - 1})'`, 'setpts=PTS-STARTPTS');
       if (scale !== 1) vf.push(`scale=${width}:${height}:flags=lanczos`);
@@ -601,21 +583,9 @@ async function main() {
     }
     if (audioFile) {
       const final = path.join(workDir, `final${ext}`);
-      // Always stereo: ffmpeg 9.1's built-in AAC encoder never finishes on some mono tracks at this bitrate.
-      const ac = [...(ext === '.webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k']), '-ac', '2'];
-      // --audio-fade ends at the end of the sound: the video's end, or the track's when it is shorter. The envelope was
-      // decoded up to a second past the video, so it shows whether the track (from --start on) runs out first.
-      const videoLen = total / fps, soundEnd = Math.min(videoLen, audio.rms.length / audio.rate - t0);
-      // Loudness first, then the fade: normalised after the fade, the quiet end would be turned up again.
-      const filters = [
-        ...(loudnorm !== null ? [`loudnorm=I=${loudnorm}:TP=-1.5:LRA=11`, 'aresample=48000'] : []),
-        // With --sfx over music the fade was put on the music in the mix (premixSound): the cues keep their level.
-        ...(audioFade > 0 && soundEnd > 0 && !(sfx && musicFile) ? [`afade=t=out:st=${Math.max(0, soundEnd - audioFade).toFixed(3)}:d=${Math.min(audioFade, soundEnd).toFixed(3)}`] : []),
-      ];
-      const af = filters.length ? ['-af', filters.join(',')] : [];
-      // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(audioStart + t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(videoLen), ...faststart, final]);
-      if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
+      // The envelope was decoded up to a second past the video, so it shows whether the track (from --start on) runs out
+      // first. With --sfx over music the fade was put on the music in the mix (mixCues): the cues keep their level.
+      muxSound({ video, final, ext, audioFile, from: audioStart + t0, seconds: total / fps, soundSeconds: audio.rms.length / audio.rate - t0, loudnorm, audioFade: sfx && musicFile ? 0 : audioFade, faststart });
       video = final;
     }
     if (!sequence) fs.renameSync(video, out);
@@ -634,16 +604,7 @@ async function main() {
       }
       console.error(`wrote ${file} (t=${+t.toFixed(3)}s)`);
     }
-    if (gif) {
-      // The recipe from references/formats.md: a palette built from the clip itself, so gradients do not band.
-      const file = `${outBase}.gif`, rate = Math.min(15, fps);
-      const size = width >= height ? `${Math.min(640, width)}:-2` : `-2:${Math.min(640, height)}`;
-      const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...finished, '-vf',
-        `fps=${rate},scale=${size}:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
-        '-loop', '0', file]);
-      if (r.status !== 0) die('could not write the GIF: ' + r.stderr);
-      console.error(`wrote ${file} (${(fs.statSync(file).size / 2 ** 20).toFixed(1)} MB)`);
-    }
+    if (gif) writeGif(finished, `${outBase}.gif`, { width, height, fps });
     let qaResult = null;
     if (qa) {
       const qaStart = Date.now();

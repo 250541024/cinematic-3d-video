@@ -113,7 +113,9 @@ GIF/WebM copies: read `references/formats.md`. Never re-render for a format chan
 
 For a real-object brief, `--doctor` shows whether Blender is installed. If it is and the user asked for a premium or
 realistic look, use Blender. If they did not say, ask that one question: a stylised version in minutes, or a photoreal one
-that renders much longer. Without Blender, say what it would add and make the Three.js version. Text over a
+that renders much longer. Without Blender, say what it would add and make the Three.js version. Blender
+writes PNG frames; `render.mjs --from-frames frames --out video.mp4` turns them into the video, with the same sound, `--qa`
+and `--poster` options. Text over a
 Blender video is an HTML page rendered with `--alpha` and laid over the frames with ffmpeg
 (see "Transparent video" in `references/formats.md`).
 
