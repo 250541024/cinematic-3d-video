@@ -158,7 +158,7 @@ be added here.
 - [Troubleshooting](references/troubleshooting.md): black frames, slow renders, QA warnings
 - [Contributing](CONTRIBUTING.md): tests and pull requests
 
-Thanks to [@250541024](https://github.com/250541024) and [@EmreCansever](https://github.com/EmreCansever) for their
-contributions.
+Thanks to [@250541024](https://github.com/250541024), [@EmreCansever](https://github.com/EmreCansever) and
+[@Ohualtex](https://github.com/Ohualtex) for their contributions.
 
 MIT licensed, see [LICENSE](LICENSE). If this skill saved you time, a ⭐ helps other people find it.
