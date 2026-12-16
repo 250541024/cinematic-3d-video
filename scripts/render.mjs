@@ -32,6 +32,11 @@
  *   --audio track.mp3            mux an audio file (a longer one is cut to the video length)
  *   --audio-start 30             start the track at its 30th second (the drop, the chorus); audio(t) follows it
  *   --audio-fade 1.5             fade the sound out over its last N seconds (where the video or the track ends)
+ *   --sfx cues.json              sound effects at scene times, mixed over --audio (or over silence without it),
+ *                                held near -3 dBFS where they overlap:
+ *                                [{ "file": "hit.wav", "at": 2.5, "db": -3 }, ...]; files are relative to the JSON
+ *   --loudnorm [-14]             normalise the sound to N LUFS (default -14, the level of most video platforms),
+ *                                peaks at most -1.5 dBTP
  *   --poster 3.5                 also write <name>.poster.png, the frame at 3.5 s at full quality (no value: the middle)
  *   --gif                        also write <name>.gif, a looping preview (15 fps, long side 640 px, own palette)
  *   --png                        capture PNG instead of JPEG q92 (slower, lossless capture)
@@ -83,7 +88,7 @@ const KNOWN_FLAGS = new Set([
   'stills', 'sheet', 'check', 'alpha', 'out', 'png', 'blur', 'shutter', 'workers',
   'timeout', 'crf', 'preset', 'start', 'end', 'duration', 'gl', 'audio', 'query',
   'no-cache', 'cache-dir', 'verbose', 'allow-errors', 'qa', 'qa-strict', 'qa-white', 'qa-allow', 'qa-loop',
-  'audio-fade', 'audio-start', 'poster', 'gif', 'compositing',
+  'audio-fade', 'audio-start', 'poster', 'gif', 'compositing', 'sfx', 'loudnorm',
 ]);
 // Switches that never take a value: `--check scene.html` must not read the scene path as the value of --check.
 const BOOLEAN_FLAGS = new Set(['doctor', 'help', 'version', 'serve', 'sheet', 'check', 'alpha', 'png', 'verbose', 'no-cache', 'allow-errors', 'qa', 'qa-strict', 'qa-loop', 'gif']);
@@ -563,6 +568,57 @@ function analyseAudio(file, seconds, offset = 0) {
     const ref = sorted[Math.floor(sorted.length * 0.99)] || 1e-9; // 99th percentile: one click does not flatten the rest
     out[k] = out[k].map((v) => Math.round(Math.min(1, v / ref) * 1000) / 1000);
   }
+  return out;
+}
+
+/** Length of a media file in seconds (ffprobe), or Infinity when it cannot be told (no ffprobe, no duration). */
+function mediaSeconds(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  const d = Number.parseFloat(r.stdout);
+  return Number.isFinite(d) && d > 0 ? d : Infinity;
+}
+
+/**
+ * Reads --sfx: a JSON array of { file, at, db } (file relative to the JSON file, at in scene seconds, db the gain,
+ * default 0). Returns the cues with absolute paths, or stops with a message that names the bad entry.
+ */
+function readSoundCues(jsonPath) {
+  if (!fs.existsSync(jsonPath)) die(`--sfx file not found: ${jsonPath}`);
+  let list;
+  try { list = JSON.parse(fs.readFileSync(jsonPath, 'utf8')); } catch (e) { die(`--sfx ${jsonPath} is not valid JSON: ${e.message}`); }
+  if (!Array.isArray(list) || !list.length) die(`--sfx ${jsonPath} must hold a non-empty array of cues: [{ "file": "hit.wav", "at": 2.5 }]`);
+  const dir = path.dirname(path.resolve(jsonPath));
+  return list.map((c, i) => {
+    const where = `--sfx cue ${i + 1}`;
+    if (!c || typeof c !== 'object' || typeof c.file !== 'string' || !c.file) die(`${where} needs "file" (a sound file, relative to ${path.basename(jsonPath)})`);
+    if (typeof c.at !== 'number' || !Number.isFinite(c.at) || c.at < 0) die(`${where} (${c.file}) needs "at": the scene time in seconds, 0 or more`);
+    if (c.db !== undefined && (typeof c.db !== 'number' || !Number.isFinite(c.db))) die(`${where} (${c.file}): "db" must be a number (gain in dB)`);
+    const file = path.resolve(dir, c.file);
+    if (!fs.existsSync(file)) die(`${where}: sound file not found: ${file}`);
+    return { file, at: c.at, db: c.db ?? 0 };
+  });
+}
+
+/**
+ * Mixes the music (from musicStart on, or silence) and the sound cues into one stereo WAV that starts at scene time 0
+ * and lasts `seconds`. musicFade { start, duration } fades the music alone (scene seconds). A limiter holds the sum near
+ * -3 dBFS where several sounds overlap: AAC encoding raises sharp peaks again, by up to about 3 dB on overlapping noisy
+ * hits, so a limit near full scale still let the MP4 clip. --loudnorm sets an exact level and true peak.
+ */
+const PREMIX_LIMIT = 0.7;
+function premixSound({ music, musicStart, musicFade, cues, seconds, dir }) {
+  const out = path.join(dir, 'sound.wav');
+  const inputs = music
+    ? [...(musicStart ? ['-ss', String(musicStart)] : []), '-i', music]
+    : ['-f', 'lavfi', '-t', String(seconds), '-i', 'anullsrc=r=48000:cl=stereo'];
+  for (const c of cues) inputs.push('-i', c.file);
+  const norm = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
+  const fade = music && musicFade ? `,afade=t=out:st=${musicFade.start.toFixed(3)}:d=${musicFade.duration.toFixed(3)}` : '';
+  const graph = [`[0:a]${norm}${fade},apad,atrim=0:${seconds}[base]`,
+    ...cues.map((c, i) => `[${i + 1}:a]${norm},volume=${c.db}dB,adelay=${Math.round(c.at * 1000)}:all=1[c${i}]`),
+    `[base]${cues.map((_, i) => `[c${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=first,alimiter=limit=${PREMIX_LIMIT}:level=disabled[mix]`].join(';');
+  const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-nostdin', ...inputs, '-filter_complex', graph, '-map', '[mix]', '-c:a', 'pcm_s16le', out], { encoding: 'utf8' });
+  if (r.error || r.status !== 0) die(`could not mix the sound cues: ${r.stderr || r.error?.message}`);
   return out;
 }
 
@@ -1402,17 +1458,25 @@ async function main() {
   }
   // CPU compositing from the start with --compositing cpu; with auto, switched on below if screenshots are slow.
   let cpuCompositing = compositing === 'cpu';
-  const audioFile = o.audio && o.audio !== true ? o.audio : null;
-  if (audioFile && !fs.existsSync(audioFile)) die(`audio file not found: ${audioFile}`);
-  if (o['audio-fade'] !== undefined && !audioFile) die('--audio-fade needs --audio');
+  const musicFile = o.audio && o.audio !== true ? o.audio : null;
+  if (musicFile && !fs.existsSync(musicFile)) die(`audio file not found: ${musicFile}`);
+  if (o.sfx === true) die('--sfx needs a JSON file of sound cues');
+  const sfx = o.sfx !== undefined ? readSoundCues(String(o.sfx)) : null;
+  // With --sfx the music and the cues are mixed into one track up front (premixSound, below), and that track is used
+  // as if it were the --audio file, starting at scene time 0: the envelope, --start and --audio-fade all follow it.
+  let audioFile = musicFile;
+  const hasSound = Boolean(musicFile || sfx);
+  if (o.loudnorm !== undefined && !hasSound) die('--loudnorm needs --audio or --sfx');
+  const loudnorm = o.loudnorm === undefined ? null : o.loudnorm === true ? -14 : parseNumberOpt(o.loudnorm, -14, '--loudnorm', { min: -70, max: -5 });
+  if (o['audio-fade'] !== undefined && !hasSound) die('--audio-fade needs --audio or --sfx');
   const audioFade = parseNumberOpt(o['audio-fade'], 0, '--audio-fade', { min: 0 });
-  if (o['audio-start'] !== undefined && !audioFile) die('--audio-start needs --audio');
+  if (o['audio-start'] !== undefined && !musicFile) die('--audio-start needs --audio');
   // Second of the track that plays at scene time 0.
-  const audioStart = parseNumberOpt(o['audio-start'], 0, '--audio-start', { min: 0 });
+  let audioStart = parseNumberOpt(o['audio-start'], 0, '--audio-start', { min: 0 });
   // Extra files next to the video: video.mp4 -> video.poster.png and video.gif.
   // For a sequence, the name without its frame number: frames/frame_%05d.png -> frames/frame.
   const outBase = path.join(path.dirname(out), path.basename(out, path.extname(out)).replace(/[-_.]?%0?\d*d/, '') || 'sequence');
-  if (sequence && audioFile) die('a PNG sequence has no sound track: render an .mp4 or .mov for --audio, or add the sound in your editor');
+  if (sequence && hasSound) die('a PNG sequence has no sound track: render an .mp4 or .mov for --audio or --sfx, or add the sound in your editor');
   if ((o.poster !== undefined || o.gif) && (stills || check)) die('--poster and --gif work with a video render (use --stills for single frames)');
   const posterAt = o.poster === undefined ? undefined : o.poster === true ? null : parseNumberOpt(o.poster, 0, '--poster', { min: 0 });
   const gif = !!o.gif;
@@ -1433,7 +1497,7 @@ async function main() {
   const chromePath = findChrome();
   if (!chromePath) die('Chrome/Edge not found. Install Google Chrome or set CHROME_PATH to its executable.');
   // Without this check a missing ffmpeg shows up as a render that never finishes (nothing drains the pipe).
-  if (((!stills && !check) || o.sheet || audioFile || qa) && !which('ffmpeg')) die('ffmpeg not found on PATH. Install it (see README.md) and open a new terminal; `--doctor` checks the toolchain.');
+  if (((!stills && !check) || o.sheet || hasSound || qa) && !which('ffmpeg')) die('ffmpeg not found on PATH. Install it (see README.md) and open a new terminal; `--doctor` checks the toolchain.');
 
   const { server, port } = await startServer(root);
   const origin = `http://127.0.0.1:${port}`;
@@ -1444,6 +1508,7 @@ async function main() {
   const sessions = [];
   const children = new Set();
   const workDir = stills || check || sequence ? null : `${path.resolve(out)}.work`;
+  let soundDir = null; // the premixed --sfx track, deleted with the rest
   let cleaned = false;
   const cleanup = async () => {
     if (cleaned) return;
@@ -1453,6 +1518,7 @@ async function main() {
     await Promise.all(sessions.splice(0).map((s) => s.close().catch(() => { /* ignore */ })));
     try { server.close(); } catch { /* ignore */ }
     if (workDir) { try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { /* ignore */ } }
+    if (soundDir) { try { fs.rmSync(soundDir, { recursive: true, force: true }); } catch { /* ignore */ } }
   };
   const onSignal = (sig) => {
     console.error(`\nInterrupted (${sig}), cleaning up...`);
@@ -1504,6 +1570,25 @@ async function main() {
       die(`--start ${t0}s is at or past the end of the scene (window.__duration = ${sceneDuration}s). Pick an earlier --start, or pass --end or --duration.`);
     }
     if (!stills && !(t1 > t0)) die('Unknown duration: pass --duration, or have the scene set window.__duration.');
+
+    if (sfx && !check) {
+      const seconds = (stills ? Math.max(...stills) : t1) + 1;
+      // The mix lasts the whole video, so the end of the music is no longer the end of the track: --audio-start past
+      // the music and --audio-fade at a short track's end are both handled here, on the music alone.
+      let musicFade = null;
+      if (musicFile) {
+        const musicEnd = mediaSeconds(musicFile) - audioStart; // scene time at which the music runs out
+        if (!(musicEnd > 0)) die(`--audio-start ${audioStart}s is at or past the end of the track`);
+        const end = stills ? musicEnd : Math.min(musicEnd, t1);
+        if (audioFade > 0 && end > 0) musicFade = { start: Math.max(0, end - audioFade), duration: Math.min(audioFade, end) };
+      }
+      soundDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c3v-sound-'));
+      audioFile = premixSound({ music: musicFile, musicStart: audioStart, musicFade, cues: sfx, seconds, dir: soundDir });
+      audioStart = 0;
+      const late = sfx.filter((c) => c.at >= (stills ? Math.max(...stills) : t1));
+      for (const c of late) console.error(`Note: sound cue ${path.basename(c.file)} at ${c.at}s starts after the ${stills ? 'last still' : 'video'} ends`);
+      console.error(`Sound: ${sfx.length} cue(s) mixed${musicFile ? ` over ${path.basename(musicFile)}` : ''}`);
+    }
 
     let audio = null;
     if (audioFile && !stills) {
@@ -1781,8 +1866,13 @@ async function main() {
       // --audio-fade ends at the end of the sound: the video's end, or the track's when it is shorter. The envelope was
       // decoded up to a second past the video, so it shows whether the track (from --start on) runs out first.
       const videoLen = total / fps, soundEnd = Math.min(videoLen, audio.rms.length / audio.rate - t0);
-      const af = audioFade > 0 && soundEnd > 0
-        ? ['-af', `afade=t=out:st=${Math.max(0, soundEnd - audioFade).toFixed(3)}:d=${Math.min(audioFade, soundEnd).toFixed(3)}`] : [];
+      // Loudness first, then the fade: normalised after the fade, the quiet end would be turned up again.
+      const filters = [
+        ...(loudnorm !== null ? [`loudnorm=I=${loudnorm}:TP=-1.5:LRA=11`, 'aresample=48000'] : []),
+        // With --sfx over music the fade was put on the music in the mix (premixSound): the cues keep their level.
+        ...(audioFade > 0 && soundEnd > 0 && !(sfx && musicFile) ? [`afade=t=out:st=${Math.max(0, soundEnd - audioFade).toFixed(3)}:d=${Math.min(audioFade, soundEnd).toFixed(3)}`] : []),
+      ];
+      const af = filters.length ? ['-af', filters.join(',')] : [];
       // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
       const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(audioStart + t0), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(videoLen), ...faststart, final]);
       if (r.status !== 0) die('could not add the audio track: ' + r.stderr);

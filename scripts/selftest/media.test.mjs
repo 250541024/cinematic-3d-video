@@ -37,6 +37,60 @@ test('--audio: envelope reaches the page and the track is muxed (and offset by -
   assert.ok(audio, 'audio stream present');
 });
 
+test('--sfx mixes sound cues at scene times, over silence or over --audio, and follows --start', () => {
+  const dir = path.join(tmp, 'sfx'); fs.mkdirSync(path.join(dir, 'snd'), { recursive: true });
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=880:d=0.3', path.join(dir, 'snd', 'beep.wav')]);
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=220:d=4', '-af', 'volume=-20dB', path.join(dir, 'bed.wav')]);
+  const cues = path.join(dir, 'cues.json');
+  fs.writeFileSync(cues, JSON.stringify([{ file: 'snd/beep.wav', at: 1 }, { file: 'snd/beep.wav', at: 1.6, db: -12 }]));
+
+  const alone = path.join(tmp, 'sfx_alone.mp4');
+  ok([smoke, '--out', alone, '--duration', '2', '--sfx', cues, ...SIZE]);
+  assert.ok(probe(alone).audio, 'audio stream present');
+  assert.ok(meanVolume(alone, 0, 0.8) < -70, 'silent before the first cue');
+  const loud = meanVolume(alone, 1.02, 0.2), soft = meanVolume(alone, 1.62, 0.2);
+  assert.ok(loud > -30, `the cue at 1 s is heard (${loud} dB)`);
+  assert.ok(loud - soft > 9 && loud - soft < 15, `"db": -12 makes the second cue about 12 dB quieter (${loud} vs ${soft})`);
+
+  // Over music, and with --start 0.5 the cue at scene time 1 s is at 0.5 s in the file.
+  const over = path.join(tmp, 'sfx_over.mp4');
+  ok([smoke, '--out', over, '--duration', '1.5', '--start', '0.5', '--audio', path.join(dir, 'bed.wav'), '--sfx', cues, ...SIZE]);
+  const bed = meanVolume(over, 0.05, 0.3), cue = meanVolume(over, 0.52, 0.2);
+  assert.ok(bed > -60 && bed < -35, `the music plays under the cues (${bed} dB)`);
+  assert.ok(cue > -30, `the cue moved with --start (${cue} dB)`);
+});
+
+test('--sfx keeps --audio-fade at the end of a short track, and --audio-start past the music still fails', () => {
+  const dir = path.join(tmp, 'sfx-fade'); fs.mkdirSync(dir, { recursive: true });
+  const music = path.join(dir, 'm3.wav'), beep = path.join(dir, 'beep.wav');
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=220:d=3', '-af', 'volume=6dB', music]);
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=880:d=0.3', beep]);
+  const cues = path.join(dir, 'cues.json');
+  fs.writeFileSync(cues, JSON.stringify([{ file: 'beep.wav', at: 0.5 }, { file: 'beep.wav', at: 4 }]));
+  // A 3 s track in a 5 s video fades out over 1.5 s before it ends, with or without cues.
+  const plain = path.join(tmp, 'fade_plain.mp4'), mixed = path.join(tmp, 'fade_sfx.mp4');
+  ok([smoke, '--out', plain, '--duration', '5', '--audio', music, '--audio-fade', '1.5', ...SIZE]);
+  ok([smoke, '--out', mixed, '--duration', '5', '--audio', music, '--audio-fade', '1.5', '--sfx', cues, ...SIZE]);
+  const full = meanVolume(mixed, 1, 0.1), tailPlain = meanVolume(plain, 2.85, 0.1), tailMixed = meanVolume(mixed, 2.85, 0.1);
+  assert.ok(full - tailMixed > 15, `the music fades before it ends (${full} dB at 1 s, ${tailMixed} dB at 2.85 s)`);
+  assert.ok(Math.abs(tailMixed - tailPlain) < 3, `same fade as without --sfx (${tailMixed} vs ${tailPlain} dB)`);
+  assert.ok(meanVolume(mixed, 4.02, 0.2) > -30, 'a cue after the music ends keeps its level');
+  // The track is 3 s long: starting it at 99 s is an error, as it is without --sfx.
+  const late = run([smoke, '--out', path.join(tmp, 'late.mp4'), '--duration', '2', '--audio', music, '--audio-start', '99', '--sfx', cues, ...SIZE]);
+  assert.equal(late.code, 1, late.out);
+  assert.match(late.out, /--audio-start 99s is at or past the end of the track/);
+});
+
+test('--loudnorm brings a quiet track to the target loudness', () => {
+  const quiet = path.join(tmp, 'quiet.wav');
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=220:d=4', '-af', 'volume=-35dB', quiet]);
+  const f = path.join(tmp, 'loudnorm.mp4');
+  ok([smoke, '--out', f, '--duration', '3', '--audio', quiet, '--loudnorm', '-16', ...SIZE]);
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' });
+  const lufs = Number(/I:\s+(-?[\d.]+) LUFS\s*\n\s*Threshold/.exec(r.stderr)?.[1]);
+  assert.ok(Math.abs(lufs + 16) < 1.5, `integrated loudness near -16 LUFS (got ${lufs})`);
+});
+
 test('--audio-start plays the track from that second, in the file and in audio(t)', () => {
   // 1 s of silence, then 1 s of a loud tone: from second 1 on the track is loud.
   const wav = path.join(tmp, 'quiet-loud.wav');

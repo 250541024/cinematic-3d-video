@@ -12,6 +12,19 @@
   `ffmpeg -i video.mp4 -i new.mp3 -map 0:v -map 1:a -c:v copy -af apad -shortest out.mp4`.
   `--audio-start 30` starts the track at its 30th second (the drop or the chorus), and `audio(t)` follows it.
   Add `--audio-fade 1.5` so music that runs past the video fades out over its last 1.5 s instead of stopping dead.
+- **Sound effects:** `--sfx cues.json` mixes short sounds in at scene times, over the `--audio` track or over silence:
+  ```json
+  [{ "file": "sfx/whoosh.wav", "at": 0.4 }, { "file": "sfx/hit.wav", "at": 2.95, "db": -3 }]
+  ```
+  `file` is relative to the JSON file, `at` is in scene seconds (like `t` in `update(t)`, so it follows `--start`),
+  `db` is the gain (default 0). `audio(t)` sees the mix. With `--audio-fade` the music fades where it ends (the end of
+  the video, or of a shorter track) and the cues keep their level. A limiter holds overlapping sounds near -3 dBFS:
+  that reduces clipping, but AAC encoding can raise sharp peaks again, so use `--loudnorm` for an exact level. Keep
+  the cue times next to the moments in the scene they belong to (a cut, an impact, a logo landing), e.g. as constants
+  the scene and the JSON both use.
+- **Loudness:** `--loudnorm` normalises the finished sound to -14 LUFS with peaks at most -1.5 dBTP (the level most
+  video platforms play at; `--loudnorm -16` for another target). Without it the level is whatever the files have,
+  and a mix of music and effects can reach 0 dBFS.
 - **Cover image:** `--poster 4` also writes `video.poster.png`, the frame at 4 s captured from the page at the output
   size (no value: the middle of the video). Use it as the thumbnail for YouTube, Reels or a web `<video poster>`.
 - **Music-reactive scenes:** with `--audio`, the loudness is analysed up front and exposed to the page, so a scene can

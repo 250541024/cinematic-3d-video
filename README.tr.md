@@ -189,6 +189,9 @@ node scripts\render.mjs my-video\index.html --out frames\frame_%05d.png
 # --audio-start 30 müziği 30. saniyesinden (nakarattan) başlatır, --audio-fade 1.5 müziği aniden kesmek yerine
 # son 1,5 saniyede kısarak bitirir
 node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --audio-start 30 --audio-fade 1.5
+# --sfx efektler.json efektleri sahne zamanlarına yerleştirir ([{ "file": "vurus.wav", "at": 2.5 }]),
+# --loudnorm sesi -14 LUFS'e (video platformlarının seviyesi) getirir
+node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --sfx efektler.json --loudnorm
 
 # Videonun yanına ek dosyalar: video.poster.png (4. saniyedeki kare, sıkıştırmasız, kapak görseli için)
 # ve video.gif (döngüde oynayan önizleme, 15 fps, uzun kenarı 640 px)
