@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- `--init my-video` copies the starter scene into a new folder and prints the next commands: one command for Windows,
+  macOS and Linux instead of `cp -r` or `Copy-Item`. It never overwrites a folder that has files in it.
+
 ### Changed
 - The READMEs open with a new PULSE launch film, in English in `README.md` and in Turkish in `README.tr.md`. The
   five-shot `examples/pulse` stays and is linked under the examples.

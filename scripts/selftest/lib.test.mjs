@@ -3,8 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { tmp } from './helpers.mjs';
+import { root, run, tmp } from './helpers.mjs';
 import { closestFlag, parseArgs, parseNumberOpt, parseSizeOpt, stillName } from '../lib/cli.mjs';
+import { initProject, nextSteps } from '../lib/init.mjs';
 import { readSoundCues } from '../lib/audio.mjs';
 import { qaPicture, runsOf } from '../lib/qa-picture.mjs';
 import { contrastMoments, qaText, textContrast, textNames } from '../lib/qa-text.mjs';
@@ -27,6 +28,28 @@ test('cli: numbers, sizes and still names', () => {
   assert.deepEqual(parseSizeOpt('640x360'), [640, 360]);
   assert.throws(() => parseSizeOpt('huge'), /--size must be one of/);
   assert.deepEqual([0.5, 12, 0.125].map(stillName), ['000.50', '012.00', '000.125']);
+});
+
+test('init: copies the starter into a new or empty folder and never overwrites', () => {
+  const files = (d) => fs.readdirSync(d, { recursive: true }).map(String).sort();
+  const starter = path.join(root, 'templates', 'starter');
+  const dir = path.join(tmp, 'new', 'my video');
+  const r = run(['--init', dir]);
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(files(dir), files(starter));
+  assert.ok(r.out.includes(`"${path.join(dir, 'index.html')}"`) || r.out.includes('my video'), r.out);
+  fs.writeFileSync(path.join(dir, 'index.html'), 'mine');
+  assert.throws(() => initProject(dir), /is not empty, so nothing was copied/);
+  assert.equal(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), 'mine');
+  fs.mkdirSync(path.join(tmp, 'empty'));
+  assert.ok(fs.existsSync(initProject(path.join(tmp, 'empty'))));
+  fs.writeFileSync(path.join(tmp, 'a-file'), '');
+  assert.throws(() => initProject(path.join(tmp, 'a-file')), /is a file/);
+  assert.throws(() => initProject(true), /--init needs a folder name/);
+  assert.throws(() => initProject(path.join(starter, 'sub')), /outside templates\/starter/);
+  assert.match(run(['--init', 'my', 'video']).out, /takes no scene \(got "video"\)/);
+  // The printed commands quote paths with spaces.
+  assert.match(nextSteps(path.join(process.cwd(), 'my video', 'index.html'), path.join(process.cwd(), 'render.mjs')), /node render\.mjs "my video[\\/]index\.html" --serve/);
 });
 
 test('audio: sound cues are read relative to their file, and a bad one is named', () => {

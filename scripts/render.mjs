@@ -13,6 +13,7 @@
  *   node render.mjs --doctor                              check the local toolchain
  *   node render.mjs --help                                this text
  *   node render.mjs --version                             print the version
+ *   node render.mjs --init my-video                       copy the starter scene into a new folder
  *   node render.mjs scene.html --check                    verify scene contract and WebGL without rendering
  *   node render.mjs scene.html --out video.mp4 [options]      render a video
  *   node render.mjs scene.html --stills 0,2.5,5 --out stills  render PNG stills for a quick look
@@ -80,6 +81,7 @@ import os from 'node:os';
 import { once } from 'node:events';
 import { die, withTimeout } from './lib/util.mjs';
 import { parseArgs, parseNumberOpt, parseSizeOpt, stillName } from './lib/cli.mjs';
+import { initProject, nextSteps } from './lib/init.mjs';
 import { startServer } from './lib/server.mjs';
 import { which, findChrome, runDoctor, sheetFont } from './lib/tools.mjs';
 import { openSession, evaluate, GL_PROBE, SLOW_CAPTURE, captureSpeed, autoWorkers } from './lib/chrome.mjs';
@@ -98,6 +100,11 @@ async function main() {
   if (o.version) { console.log(VERSION); return; }
   if (o.doctor) {
     if (!runDoctor()) process.exitCode = 1;
+    return;
+  }
+  if (o.init !== undefined && !o.help) {
+    if (scene) die(`--init makes a new folder and takes no scene (got "${scene}"); put a folder name with spaces in quotes`);
+    console.log(nextSteps(initProject(o.init)));
     return;
   }
   if (!o.help && !scene) die('no scene file given. Usage: node render.mjs <scene.html> [options] (--help lists all options)');
