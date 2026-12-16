@@ -75,6 +75,11 @@ test('--sfx keeps --audio-fade at the end of a short track, and --audio-start pa
   assert.ok(full - tailMixed > 15, `the music fades before it ends (${full} dB at 1 s, ${tailMixed} dB at 2.85 s)`);
   assert.ok(Math.abs(tailMixed - tailPlain) < 3, `same fade as without --sfx (${tailMixed} vs ${tailPlain} dB)`);
   assert.ok(meanVolume(mixed, 4.02, 0.2) > -30, 'a cue after the music ends keeps its level');
+  // Cues without music are the whole sound, so they fade out at the end of the video.
+  const long = path.join(dir, 'long.json'), cuesOnly = path.join(tmp, 'fade_cues.mp4');
+  fs.writeFileSync(long, JSON.stringify([{ file: 'm3.wav', at: 0 }]));
+  ok([smoke, '--out', cuesOnly, '--duration', '3', '--sfx', long, '--audio-fade', '1.5', ...SIZE]);
+  assert.ok(meanVolume(cuesOnly, 1, 0.1) - meanVolume(cuesOnly, 2.85, 0.1) > 15, 'cues without music fade out at the end');
   // The track is 3 s long: starting it at 99 s is an error, as it is without --sfx.
   const late = run([smoke, '--out', path.join(tmp, 'late.mp4'), '--duration', '2', '--audio', music, '--audio-start', '99', '--sfx', cues, ...SIZE]);
   assert.equal(late.code, 1, late.out);

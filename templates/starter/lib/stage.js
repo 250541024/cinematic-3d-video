@@ -112,7 +112,7 @@ let textHidden = false;
 export function trackText(object, label, camera, { panel = false } = {}) {
   trackedText.push({ object, label: String(label), camera, panel });
   window.__qaHideText = (hide) => { textHidden = Boolean(hide); };
-  window.__qaText = () => trackedText.flatMap(({ object, label, camera, panel }) => {
+  window.__qaText = () => trackedText.flatMap(({ object, label, camera, panel }, id) => {
     for (let o = object; o; o = o.parent) if (!o.visible) return [];
     // Faded out when every material drawn for it is: the object's own, or its meshes' for a Group of letters or lines.
     const mats = [];
@@ -153,7 +153,7 @@ export function trackText(object, label, camera, { panel = false } = {}) {
       const x = ((p.x + 1) / 2) * innerWidth, y = ((1 - p.y) / 2) * innerHeight;
       x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
     }
-    return [{ text: label, x0, y0, x1, y1, panel, ...coverOf(object, camera, { x0, y0, x1, y1 }) }];
+    return [{ text: label, id, x0, y0, x1, y1, panel, ...coverOf(object, camera, { x0, y0, x1, y1 }) }];
   });
 }
 
@@ -240,10 +240,22 @@ function coverOf(object, camera, box) {
   for (let i = 0; i < W * H; i++) if (alone[i * 4] > 127) { total++; if (seen[i * 4] <= 127) hidden.push(i); }
   if (!hidden.length) return { covered: 0 };
   const tracked = trackedText.find((t) => t.object === object);
-  tracked.coveredBy ||= hidden.length / total > 0.05 ? nameInFront(hidden[hidden.length >> 1]) : '';
-  return { covered: hidden.length / total, coveredBy: tracked.coveredBy };
+  const covered = hidden.length / total;
+  // A ray through a detailed mesh is slow, so the name is only looked up when more is hidden than in any frame before.
+  // --qa reports the name from the worst frame, which is always one of these.
+  if (covered > 0.05 && covered > (tracked.worst || 0)) {
+    tracked.worst = covered;
+    // Several things can be in front at once: ask at 7 of the hidden pixels and take the name found most often.
+    const votes = new Map();
+    for (let k = 0; k < 7; k++) {
+      const name = nameInFront(hidden[Math.floor((k + 0.5) / 7 * hidden.length)]);
+      if (name) votes.set(name, (votes.get(name) || 0) + 1);
+    }
+    tracked.coveredBy = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  }
+  return { covered, coveredBy: tracked.coveredBy };
 
-  // The first mesh on the ray through mask pixel i. Looked up once per text: a ray through a detailed mesh is slow.
+  // The first mesh on the ray through mask pixel i.
   function nameInFront(i) {
     const x = x0 + ((i % W) + 0.5) / W * w, y = y0 + (1 - (Math.floor(i / W) + 0.5) / H) * h;
     const ray = new THREE.Raycaster();

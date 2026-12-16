@@ -10,6 +10,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Chrome gets 60 s to start instead of 20, since a busy machine can need more; `C3V_CHROME_TIMEOUT_MS` changes it.
 
 ### Fixed
+- `--qa` checks every text when several share their wording. Of two "200 OK" badges only one had its contrast measured,
+  so an unreadable second one passed. They are now told apart and numbered in page order in messages and in
+  `metrics.textContrast` (`"200 OK" #2`); texts with their own wording are reported as before.
+- `--qa` names the object that hides a 3D text the most. It kept the name of the first one that passed in front of it.
+- The docs say what `--audio-fade` does with `--sfx` but no music: the cues fade out at the end of the video.
 - When Chrome did not start in time, the renderer printed the error and then hung, because that Chrome kept running. It
   now stops Chrome, deletes its temporary profile and exits with code 1. The same goes for a Chrome that fails while
   its page is being set up.

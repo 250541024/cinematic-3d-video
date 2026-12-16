@@ -18,7 +18,8 @@
   ```
   `file` is relative to the JSON file, `at` is in scene seconds (like `t` in `update(t)`, so it follows `--start`),
   `db` is the gain (default 0). `audio(t)` sees the mix. With `--audio-fade` the music fades where it ends (the end of
-  the video, or of a shorter track) and the cues keep their level. A limiter holds overlapping sounds near -3 dBFS:
+  the video, or of a shorter track) and the cues keep their level; without `--audio` there is no music, so it fades the
+  cues out at the end of the video. A limiter holds overlapping sounds near -3 dBFS:
   that reduces clipping, but AAC encoding can raise sharp peaks again, so use `--loudnorm` for an exact level. Keep
   the cue times next to the moments in the scene they belong to (a cut, an impact, a logo landing), e.g. as constants
   the scene and the JSON both use.

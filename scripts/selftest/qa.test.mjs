@@ -402,6 +402,50 @@ test('--qa contrast catches a short stretch where text is hard to read in a long
   assert.ok(w.start >= 3.2 && w.start <= 3.8 && w.end >= 4 && w.end <= 4.6, `${w.start}-${w.end}`);
 });
 
+test('--qa checks each of several texts with the same wording, and numbers them', () => {
+  // Three "200 OK": the 2nd is unreadable, the 3rd runs out of the frame. The page rebuilds them on every seek, and
+  // the 1st is gone in the second half: the others keep their numbers.
+  const d = canvasScene('qa-same-text', 2, `bg(t); box.innerHTML = [[60, 30, '#fff', t < 1 ? 1 : 0], [60, 130, '#234', 1], [285, 30, '#fff', 1]]
+    .map(([x, y, c, o]) => '<b style="position:absolute;font:700 16px Arial;white-space:nowrap;left:' + x + 'px;top:' + y + 'px;color:' + c + ';opacity:' + o + '">200 OK</b>').join('');`, '<div id=box></div>');
+  const reports = ['1', '2'].map((workers) => {
+    const f = path.join(tmp, `qa-same-text-${workers}.mp4`);
+    ok([d, '--out', f, '--qa', '--workers', workers, ...SIZE]);
+    return qaJson(f + '.qa.json');
+  });
+  for (const r of reports) {
+    const contrast = r.warnings.filter((w) => w.check === 'contrast' && w.message.includes('#2')), text = r.warnings.filter((w) => w.check === 'text');
+    assert.equal(contrast.length, 1, JSON.stringify(r.warnings));
+    assert.match(contrast[0].message, /^text "200 OK" #2 is hard to read/);
+    assert.equal(contrast[0].text, '200 OK');
+    assert.deepEqual(text.map((w) => w.message.split(' is ')[0]), ['text "200 OK" #3'], JSON.stringify(text));
+    assert.ok(r.metrics.textContrast['200 OK #1'] > 4.5 && r.metrics.textContrast['200 OK #2'] < 3, JSON.stringify(r.metrics.textContrast));
+  }
+});
+
+test('--qa names the object that hides a 3D text the most, not the first one in front of it', () => {
+  const d = path.join(tmp, 'qa-covered-by');
+  fs.cpSync(path.join(root, 'templates', 'starter'), d, { recursive: true });
+  // A thin bar is in front of the first SIGN from the start, a wall in the second half. The second SIGN has only a bar.
+  fs.writeFileSync(path.join(d, 'index.html'), fs.readFileSync(path.join(d, 'index.html'), 'utf8')
+    .replace(/<script type="module">[\s\S]*<\/script>/, `<script type="module">
+import { THREE, createStage, installTimeline, trackText } from './lib/stage.js';
+const stage = createStage({ bloom: null });
+const { scene, camera } = stage;
+camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0);
+const add = (w, h, color, x, y, z, name = '') => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), new THREE.MeshBasicMaterial({ color })); o.position.set(x, y, z); o.name = name; scene.add(o); return o; };
+trackText(add(4, 1, 0xffffff, 0, 1.5, 0), 'SIGN', camera);
+trackText(add(4, 1, 0xffffff, 0, -1.5, 0), 'SIGN', camera);
+add(0.5, 1.2, 0xff0000, -1.5, 1.5, 0.5, 'bar');
+add(0.5, 1.2, 0xff0000, -1.5, -1.5, 0.5, 'low bar');
+const wall = add(2, 1.2, 0x00ff00, 9, 1.5, 0.5, 'wall');
+installTimeline({ duration: 2, update: (t) => { wall.position.x = t < 1 ? 9 : 1; }, render: stage.render });
+</script>`).replace(/<div id="title".*<\/div>/, ''));
+  const f = path.join(tmp, 'qa-covered-by.mp4');
+  ok([path.join(d, 'index.html'), '--out', f, '--qa', ...SIZE]);
+  const covered = qaJson(f + '.qa.json').warnings.filter((w) => w.covered);
+  assert.deepEqual(covered.map((w) => [w.message.split(' is ')[0], w.coveredBy]).sort(), [['text "SIGN" #1', 'wall'], ['text "SIGN" #2', 'low bar']], JSON.stringify(covered));
+});
+
 test('--qa reports 3D text that an object in front of it hides (#102)', () => {
   const d = path.join(tmp, 'qa-covered');
   fs.cpSync(path.join(root, 'templates', 'starter'), d, { recursive: true });

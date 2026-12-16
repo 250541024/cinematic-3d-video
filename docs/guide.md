@@ -59,7 +59,7 @@ Add these to `node scripts/render.mjs my-video/index.html`. `--help` lists all o
 |---|---|
 | `--audio track.mp3` | Adds a soundtrack. The scene can read its loudness with `audio(t)` |
 | `--audio-start 30` | Starts the track at its 30th second, for example at the chorus |
-| `--audio-fade 1.5` | Fades the music out over the last 1.5 s instead of cutting it off |
+| `--audio-fade 1.5` | Fades the music out over the last 1.5 s instead of cutting it off (`--sfx` sounds keep their level; without music they fade) |
 | `--sfx cues.json` | Adds sound effects at scene times: `[{ "file": "hit.wav", "at": 2.5 }]` |
 | `--loudnorm` | Sets the loudness to -14 LUFS, the level of most video platforms |
 

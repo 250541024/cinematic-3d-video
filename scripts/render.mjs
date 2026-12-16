@@ -31,7 +31,8 @@
  *   --crf 18 --preset veryfast   x264 quality (lower = better) and speed
  *   --audio track.mp3            mux an audio file (a longer one is cut to the video length)
  *   --audio-start 30             start the track at its 30th second (the drop, the chorus); audio(t) follows it
- *   --audio-fade 1.5             fade the sound out over its last N seconds (where the video or the track ends)
+ *   --audio-fade 1.5             fade the sound out over its last N seconds (where the video or the track ends); over
+ *                                music with --sfx only the music fades, cues without --audio fade at the video's end
  *   --sfx cues.json              sound effects at scene times, mixed over --audio (or over silence without it),
  *                                held near -3 dBFS where they overlap:
  *                                [{ "file": "hit.wav", "at": 2.5, "db": -3 }, ...]; files are relative to the JSON
@@ -879,6 +880,10 @@ const fontLines = (missing) => [...new Map(missing.map((f) => [`${f.family}>${f.
 // Visible text in the page: one box per text node (union of its line boxes), with its effective opacity.
 const TEXT_PROBE = `(() => {
   const out = [];
+  // Which of several texts with the same wording this is: its place among them in the page, hidden ones counted, so the
+  // number stays the same while others fade, when a scene rebuilds its text every frame, and in every worker.
+  const seen = new Map();
+  const nth = (text) => { seen.set(text, (seen.get(text) || 0) + 1); return seen.get(text); };
   // Colours as [r, g, b, a] (0-255, alpha 0-1), from a computed style or any CSS colour.
   const rgba = (v) => {
     const m = String(v).match(/-?[\\d.]+/g);
@@ -899,6 +904,7 @@ const TEXT_PROBE = `(() => {
     const text = n.textContent.replace(/\\s+/g, ' ').trim();
     const el = n.parentElement;
     if (!text || !el || el.closest('script,style,noscript,template,canvas')) continue;
+    const id = 'html ' + nth(text.slice(0, 40));
     let opacity = 1, shown = true;
     for (let e = el; e; e = e.parentElement) {
       const cs = getComputedStyle(e);
@@ -927,16 +933,18 @@ const TEXT_PROBE = `(() => {
       const es = getComputedStyle(e);
       clipped = (es.backgroundClip === 'text' || es.webkitBackgroundClip === 'text') && (es.backgroundImage !== 'none' || rgba(es.backgroundColor)?.[3] > 0);
     }
-    out.push({ text: text.slice(0, 40), x0, y0, x1, y1, color: clipped ? null : fill, measure: clipped, opacity, size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400, halo });
+    out.push({ text: text.slice(0, 40), id, x0, y0, x1, y1, color: clipped ? null : fill, measure: clipped, opacity, size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400, halo });
   }
   // Text the page draws itself (3D or canvas text) can be reported by window.__qaText() in CSS pixels.
   if (typeof window.__qaText === 'function') {
+    seen.clear();
     try {
       for (const b of window.__qaText() || []) {
         if (!b || ![b.x0, b.y0, b.x1, b.y1].every(Number.isFinite) || b.x1 <= b.x0) continue;
         // For the contrast check: the page can hide this text (window.__qaHideText), so what is behind it can be
         // captured; its colour is measured from the frame unless b.color gives it. b.size is the font size in px.
-        out.push({ text: String(b.text ?? '').slice(0, 40), x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, page: true,
+        const text = String(b.text ?? '').slice(0, 40), n = nth(text);
+        out.push({ text, id: 'page ' + (b.id ?? n), x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, page: true,
           panel: Boolean(b.panel), covered: Number.isFinite(b.covered) ? b.covered : 0, coveredBy: b.coveredBy ? String(b.coveredBy).slice(0, 40) : '',
           hideable: !b.panel && typeof window.__qaHideText === 'function', color: b.color == null ? null : anyColor(b.color),
           opacity: Number.isFinite(b.opacity) ? b.opacity : 1, size: Number.isFinite(b.size) ? b.size : b.y1 - b.y0, weight: Number.isFinite(b.weight) ? b.weight : 700, halo: null });
@@ -1159,22 +1167,45 @@ function qaPicture(frames, times, { stills, duration, fps, alpha, loop = false }
 // Every how many frames 3D text is checked for objects in front of it.
 const coverEvery = (fps) => Math.max(1, Math.round(fps * QA.coverStep));
 
+const textKey = (r) => `${r.text}\0${r.id}`;
+/**
+ * What to call each text in the report: Map of textKey -> { quoted, name }. Texts that share their wording (two
+ * "200 OK" badges) are numbered in page order: "200 OK" #1, "200 OK" #2.
+ */
+function textNames(samples) {
+  const ids = new Map();
+  for (const { rects } of samples) for (const r of rects || []) {
+    if (r.error !== undefined) continue;
+    if (!ids.has(r.text)) ids.set(r.text, new Set());
+    ids.get(r.text).add(r.id);
+  }
+  const names = new Map();
+  for (const [text, set] of ids) {
+    [...set].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).forEach((id, i) => {
+      const no = set.size > 1 ? ` #${i + 1}` : '';
+      names.set(textKey({ text, id }), { quoted: `"${text}"${no}`, name: text + no });
+    });
+  }
+  return names;
+}
+
 /** Text boxes outside the frame or inside the safe-area margins. samples: [{ t, rects }] in CSS pixels. */
 function qaText(samples, { width, height, stills, fps }) {
   const portrait = height > width;
   const margin = { left: 0.05, right: 0.05, top: portrait ? 0.1 : 0.05, bottom: portrait ? 0.15 : 0.05 };
   const groups = new Map();
   const errors = new Map(); // window.__qaText() failures: message -> times
-  const covers = new Map(); // 3D text with something in front of it: text -> { times, worst, by }
+  const covers = new Map(); // 3D text with something in front of it: textKey -> { text, times, worst, by }
+  const names = textNames(samples);
   for (const { t, rects, cover } of samples) {
     for (const r of rects || []) {
       if (r.error !== undefined) { errors.set(r.error, [...(errors.get(r.error) || []), t]); continue; }
       if (r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue; // entirely off screen: not seen
       if (cover && r.covered >= QA.coverShare) {
-        const c = covers.get(r.text) || { times: [], worst: 0, by: '' };
+        const c = covers.get(textKey(r)) || { text: r.text, times: [], worst: 0, by: '' };
         c.times.push(t);
         if (r.covered > c.worst) { c.worst = r.covered; c.by = r.coveredBy; }
-        covers.set(r.text, c);
+        covers.set(textKey(r), c);
       }
       if (r.panel) continue; // a panel may run out of the frame
       const outside = [r.x0 < -0.5 && 'left', r.x1 > width + 0.5 && 'right', r.y0 < -0.5 && 'top', r.y1 > height + 0.5 && 'bottom'].filter(Boolean);
@@ -1182,8 +1213,8 @@ function qaText(samples, { width, height, stills, fps }) {
         r.y0 < margin.top * height && 'top', r.y1 > height * (1 - margin.bottom) && 'bottom'].filter(Boolean);
       if (!outside.length && !unsafe.length) continue;
       const kind = outside.length ? 'outside' : 'unsafe', edges = outside.length ? outside : unsafe;
-      const key = `${r.text}\0${kind}\0${edges.join(',')}`;
-      const g = groups.get(key) || { text: r.text, kind, edges, times: [] };
+      const key = `${textKey(r)}\0${kind}\0${edges.join(',')}`;
+      const g = groups.get(key) || { text: r.text, quoted: names.get(textKey(r)).quoted, kind, edges, times: [] };
       g.times.push(t);
       groups.set(key, g);
     }
@@ -1196,14 +1227,14 @@ function qaText(samples, { width, height, stills, fps }) {
     const where = g.edges.map((e) => (g.kind === 'outside' ? e : `${e} ${Math.round(margin[e] * 100)}%`)).join(' and ');
     warnings.push({ check: 'text', start, end, text: g.text, edges: g.edges,
       message: g.kind === 'outside'
-        ? `text "${g.text}" is cut off at the ${where} edge ${fmtRange(start, end)}`
-        : `text "${g.text}" is inside the ${where} safe margin ${fmtRange(start, end)}` });
+        ? `text ${g.quoted} is cut off at the ${where} edge ${fmtRange(start, end)}`
+        : `text ${g.quoted} is inside the ${where} safe margin ${fmtRange(start, end)}` });
   }
-  for (const [text, { times, worst, by }] of covers) {
+  for (const [key, { text, times, worst, by }] of covers) {
     if (!stills && times.length * coverEvery(fps) / fps < QA.coverSec - 1e-9) continue;
     const start = Math.min(...times), end = Math.max(...times);
     warnings.push({ check: 'text', start, end, text, covered: +worst.toFixed(2), coveredBy: by,
-      message: `text "${text}" is partly hidden ${fmtRange(start, end)}: ${by ? `"${by}"` : 'an object'} is in front of it (up to ${Math.round(worst * 100)}% covered)` });
+      message: `text ${names.get(key).quoted} is partly hidden ${fmtRange(start, end)}: ${by ? `"${by}"` : 'an object'} is in front of it (up to ${Math.round(worst * 100)}% covered)` });
   }
   for (const [msg, times] of errors) {
     warnings.push({ check: 'text', start: Math.min(...times), end: Math.max(...times), message: `window.__qaText() threw "${msg}" ${fmtRange(Math.min(...times), Math.max(...times))}, so its text was not checked` });
@@ -1242,26 +1273,28 @@ function contrastMoments(samples, { width, height }) {
   for (const { t, rects } of samples) {
     for (const r of rects || []) {
       if ((r.page ? !r.hideable : !r.color && !r.measure) || r.x1 <= 0 || r.y1 <= 0 || r.x0 >= width || r.y0 >= height) continue;
-      byText.set(r.text, [...(byText.get(r.text) || []), { t, r }]);
+      const key = textKey(r);
+      if (!byText.has(key)) byText.set(key, []);
+      byText.get(key).push({ t, r });
     }
   }
   const strength = (r) => r.opacity * (r.color ? r.color[3] : 1);
   const picks = [];
-  for (const [text, list] of byText) {
+  for (const [key, list] of byText) {
     const top = Math.max(...list.map(({ r }) => strength(r)));
     const full = list.filter(({ r }) => strength(r) >= 0.95 * top);
-    for (const e of full) at.set(`${text}\0${e.t}`, e.r);
+    for (const e of full) at.set(`${key}\0${e.t}`, e.r);
     let chosen = [];
     for (const e of full) if (!chosen.length || e.t - chosen[chosen.length - 1].t >= QA.contrastStep - 1e-6) chosen.push(e);
     if (chosen.length > QA.contrastMax) chosen = Array.from({ length: QA.contrastMax }, (_, j) => chosen[Math.floor(((j + 0.5) / QA.contrastMax) * chosen.length)]);
-    for (const e of chosen) picks.push({ text, ...e });
+    for (const e of chosen) picks.push({ key, ...e });
   }
   picks.sort((a, b) => a.t - b.t);
   const moments = [];
   for (const p of picks) {
-    const shared = moments.find((m) => Math.abs(m.t - p.t) <= 0.25 && at.has(`${p.text}\0${m.t}`) && !m.items.some((r) => r.text === p.text));
-    if (shared) shared.items.push(at.get(`${p.text}\0${shared.t}`));
-    else if (!moments.some((m) => m.t === p.t && m.items.some((r) => r.text === p.text))) moments.push({ t: p.t, items: [p.r] });
+    const shared = moments.find((m) => Math.abs(m.t - p.t) <= 0.25 && at.has(`${p.key}\0${m.t}`) && !m.items.some((r) => textKey(r) === p.key));
+    if (shared) shared.items.push(at.get(`${p.key}\0${shared.t}`));
+    else if (!moments.some((m) => m.t === p.t && m.items.some((r) => textKey(r) === p.key))) moments.push({ t: p.t, items: [p.r] });
   }
   return moments;
 }
@@ -1319,7 +1352,7 @@ async function qaContrast(samples, { width, height, capture }) {
       { input: await capture(opts.t, opts), maxBuffer: 1 << 24 });
     return dec.status === 0 && dec.stdout.length >= cw * ch * 3 ? dec.stdout : null;
   };
-  const groups = new Map();
+  const groups = new Map(), names = textNames(samples);
   for (const { t, items } of contrastMoments(samples, { width, height })) {
     // 3D, canvas and gradient text: its colour is measured from the frame, against a capture with only it shown.
     const behind = await decode({ t, hidePage: true });
@@ -1341,19 +1374,19 @@ async function qaContrast(samples, { width, height, capture }) {
       const ratio = textContrast(pixels, r);
       const large = r.size >= 0.022 * short || (r.weight >= 700 && r.size >= 0.017 * short);
       const need = large ? QA.contrastLarge : QA.contrastSmall;
-      const g = groups.get(r.text) || { text: r.text, worst: Infinity, need, low: [] };
+      const g = groups.get(textKey(r)) || { text: r.text, ...names.get(textKey(r)), worst: Infinity, need, low: [] };
       g.worst = Math.min(g.worst, ratio);
       if (ratio < need) g.low.push(t);
-      groups.set(r.text, g);
+      groups.set(textKey(r), g);
     }
   }
   const warnings = [], ratios = {};
   for (const g of groups.values()) {
-    ratios[g.text] = +g.worst.toFixed(2);
+    ratios[g.name] = +g.worst.toFixed(2);
     if (!g.low.length) continue;
     const start = Math.min(...g.low), end = Math.max(...g.low);
     warnings.push({ check: 'contrast', start, end, text: g.text, ratio: +g.worst.toFixed(2), need: g.need,
-      message: `text "${g.text}" is hard to read against what is behind it ${fmtRange(start, end)} (contrast ${g.worst.toFixed(1)}:1, needs ${g.need}:1); darken or blur what is behind it, change the text colour, or add a dark text-shadow` });
+      message: `text ${g.quoted} is hard to read against what is behind it ${fmtRange(start, end)} (contrast ${g.worst.toFixed(1)}:1, needs ${g.need}:1); darken or blur what is behind it, change the text colour, or add a dark text-shadow` });
   }
   return { warnings, ratios };
 }
