@@ -81,7 +81,7 @@ import os from 'node:os';
 import { once } from 'node:events';
 
 // Keep in step with the newest release in CHANGELOG.md (the self-test checks it).
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 
 const KNOWN_FLAGS = new Set([
   'doctor', 'help', 'version', 'root', 'serve', 'port', 'size', 'width', 'height', 'fps', 'scale',

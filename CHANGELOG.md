@@ -4,6 +4,14 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
+Text that looks the same on every machine, and sound. The starter ships its own fonts and `--check` names the ones a
+computer lacks; `--sfx` places sound effects at scene times and `--loudnorm` sets the loudness of video platforms; Chrome
+makes far fewer requests of its own. All of this is Emre Cansever's work (#115, #116, #117), and it started from making
+a trailer for a mobile game with the skill. The READMEs are short now, with the details in a guide. Existing scenes
+render as before; one that asks for a font the computer lacks now gets a note about it.
+
 ### Added
 - The starter ships two fonts, Inter (titles, captions) and JetBrains Mono (code, data, HUDs), in
   `templates/starter/fonts` with `fonts.css` (SIL OFL 1.1, Latin and Latin Extended, 184 KB). The starter, the six
@@ -444,7 +452,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.6.0...v0.7.0
