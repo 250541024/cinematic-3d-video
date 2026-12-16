@@ -106,6 +106,15 @@ test('Chrome starts without its own background traffic (updates, sync, metrics)'
   }
 });
 
+test('a Chrome that does not start in time is stopped, and the command ends with a clear error', () => {
+  // 1 ms is too short for any Chrome. The renderer used to leave it running and then wait for it forever.
+  const isoTmp = fs.mkdtempSync(path.join(tmp, 'iso-start-'));
+  const r = run([smoke, '--check'], { env: { ...process.env, C3V_CHROME_TIMEOUT_MS: '1', TEMP: isoTmp, TMP: isoTmp, TMPDIR: isoTmp }, timeout: 60000 });
+  assert.equal(r.code, 1, `exit code ${r.code} (null: still running after 60 s)\n${r.out}`);
+  assert.match(r.out, /Error: Chrome did not start within 0\.001 s\..*C3V_CHROME_TIMEOUT_MS/);
+  assert.deepEqual(fs.readdirSync(isoTmp).filter((name) => name.startsWith('c3v-')), [], 'leftover Chrome profile folder');
+});
+
 test('--check names fonts the page asks for that this machine does not have, hidden text included', () => {
   const scene = writeScene('missing-font', `<!doctype html><meta charset=utf-8><body style="font-family: sans-serif">
     <h1 style="font-family: 'C3V No Such Font', sans-serif">Missing title</h1><p style="opacity: 0; font-family: 'C3V Hidden Font', monospace">Later</p>

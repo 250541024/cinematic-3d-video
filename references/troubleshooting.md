@@ -139,6 +139,8 @@ checks came to their limits.
   Use the suggested spelling, or check `node scripts/render.mjs --help`.
 - `CHROME_PATH does not exist: ...`: the variable points to a missing file and is used instead of auto-detection.
   Fix the path or unset it; `node scripts/render.mjs --doctor` shows which browser it finds (or the same error).
+- `Chrome did not start within 60 s`: the computer is very busy, or something (often antivirus software) holds Chrome
+  back. Close other heavy programs and run it again; `C3V_CHROME_TIMEOUT_MS=120000` allows two minutes.
 - `the scene reported N error(s) during the render`: the page threw outside `seek()` (a timer, promise or `requestAnimationFrame`
   callback), called `console.error`, or failed a load. The video or stills are written, but the exit code is 1 because
   they may be wrong. Fix the errors listed, or pass `--allow-errors` if they are harmless.

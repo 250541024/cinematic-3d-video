@@ -7,6 +7,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Changed
 - The READMEs open with a new PULSE launch film, in English in `README.md` and in Turkish in `README.tr.md`. The
   five-shot `examples/pulse` stays and is linked under the examples.
+- Chrome gets 60 s to start instead of 20, since a busy machine can need more; `C3V_CHROME_TIMEOUT_MS` changes it.
+
+### Fixed
+- When Chrome did not start in time, the renderer printed the error and then hung, because that Chrome kept running. It
+  now stops Chrome, deletes its temporary profile and exits with code 1. The same goes for a Chrome that fails while
+  its page is being set up.
 
 ## [0.10.0] - 2026-12-16
 
