@@ -38,6 +38,8 @@ line with the folder of your install.
 | `chrome.mjs` | Starts and stops Chrome, DevTools client, page sessions, `--workers auto` |
 | `cache.mjs` | Disk cache for remote files |
 | `audio.mjs` | Loudness envelope, sound cues, premix |
+| `encode.mjs` | Codecs, colour tags and the GIF copy |
+| `frames.mjs` | `--from-frames`: a video from PNG frames |
 | `fonts.mjs` | The font check |
 | `qa-limits.mjs`, `qa-picture.mjs`, `qa-text.mjs`, `qa-report.mjs` | `--qa`: its limits, the picture checks, the text checks, the report |
 | `util.mjs` | `die()` and `withTimeout()` |
@@ -51,7 +53,7 @@ the top of `render.mjs`.
 - Use [Conventional Commits](https://www.conventionalcommits.org): `fix:`, `feat:`, `docs:`, `ci:`, with an optional
   scope such as `docs(contract):`. Short, imperative, in English.
 - If you change behaviour (renderer flags, output, error messages, math helpers), add or update a test in
-  `scripts/selftest/` that would fail without your change. The tests are split by area (`blender`, `cli`, `render`, `media`,
+  `scripts/selftest/` that would fail without your change. The tests are split by area (`blender`, `cli`, `frames`, `render`, `media`,
   `qa`, `unit`, and `lib` for the modules in `scripts/lib/`, without Chrome and in under a second), share `helpers.mjs`, and `scripts/selftest.mjs` runs the files in parallel; pass
   `--test-name-pattern="..."` to run some of them, or `SELFTEST_CONCURRENCY=1` for one file at a time.
 - When a user-visible option changes, update `docs/guide.md`, `docs/guide.tr.md` and `references/`. Keep both READMEs short:

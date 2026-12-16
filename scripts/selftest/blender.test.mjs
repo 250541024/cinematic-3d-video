@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { probe, root, tmp } from './helpers.mjs';
+import { ok, probe, root, tmp } from './helpers.mjs';
 
 const template = path.join(root, 'templates', 'blender', 'render_blender.py');
 const hasBlender = spawnSync('blender', ['--version'], { encoding: 'utf8', timeout: 60000 }).status === 0;
@@ -23,4 +23,8 @@ test('the Blender template renders a frame into the --out folder', { skip: !hasB
   assert.ok(fs.existsSync(frame), `no frame_0001.png in ${path.join(cwd, 'frames')}:\n${out}`);
   const { width, height } = probe(frame).video;
   assert.deepEqual([width, height], [320, 180]);
+  // ... and --from-frames takes the folder as Blender left it.
+  const video = path.join(cwd, 'video.mp4');
+  ok(['--from-frames', path.join(cwd, 'frames'), '--out', video]);
+  assert.equal(probe(video).video.nb_read_frames, '1');
 });

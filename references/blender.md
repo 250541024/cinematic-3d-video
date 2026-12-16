@@ -17,8 +17,14 @@ if it is missing. The Windows installer does not add Blender to PATH: call it by
 ## Run
 ```bash
 blender -b -P templates/blender/render_blender.py -- --out frames --frames 240 --fps 30 --res 1920x1080 --samples 64
-ffmpeg -framerate 30 -i frames/frame_%04d.png -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv" -c:v libx264 -crf 18 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv video.mp4
+node <skill-dir>/scripts/render.mjs --from-frames frames --fps 30 --out video.mp4 --qa --poster
 ```
+`--from-frames` makes the video from the PNGs with the same encoding as a Three.js render, and takes the same options:
+`--audio`, `--sfx cues.json` (`at` is seconds from the first frame), `--loudnorm`, `--audio-fade`, `--poster`, `--gif`,
+`--crf`, `--start`/`--end`, and `--alpha` for frames rendered with `film_transparent`. Pass the `--fps` the scene was
+animated for. It stops when a frame is missing or was cut off, and names it. `--qa` checks the picture (blank, blown out,
+frozen, flicker); it cannot read text in finished frames, so look at that yourself.
+
 The script builds a hero object on a glossy floor, three coloured area lights and an orbiting camera. Treat it as a
 template: copy it, replace the hero (import a `.glb`/`.fbx` with `bpy.ops.import_scene.gltf`), the materials and the
 camera path. The first run should be a test: `--frames 2 --samples 16` and read the console output.
@@ -68,9 +74,9 @@ steam and room haze as volumes; seconds per frame after the first, SSIM against 
 - **Time budget:** frames x seconds-per-frame. A 10 s / 30 fps clip is 300 frames; at 10 s/frame that is 50 minutes. The levers
   are in "Fast settings" above. EEVEE is far faster but its engine identifier changed
   across versions (`BLENDER_EEVEE_NEXT` in 4.2-4.4); if you switch, try both names in a `try/except TypeError`.
-- **Render a PNG sequence, never a movie file:** a crash loses nothing, you can resume with `scene.frame_start`, and ffmpeg does the encode.
+- **Render a PNG sequence, never a movie file:** a crash loses nothing, you can resume with `scene.frame_start`, and `--from-frames` does the encode.
 - **Resume after a crash:** pass `-s <start> -e <end> -a` on the command line, or set the frame range in the script.
 - **Camera moves:** animate an empty (`pivot`) the camera is parented to, as the template does; keyframe default Bezier interpolation gives an eased move.
-- **Colour:** the encode line converts with the BT.709 matrix and tags the file BT.709, like `render.mjs`; without it
-  ffmpeg uses BT.601 and players shift saturated colours. Use `AgX` (4.x) or `Filmic` view transform; "Standard" clips highlights.
-- **Multi-scene videos:** render each scene's frames to its own folder, encode each with identical settings, join as in `references/formats.md`.
+- **Colour:** `--from-frames` converts with the BT.709 matrix and tags the file BT.709; a plain ffmpeg command
+  uses BT.601 and players shift saturated colours. Use `AgX` (4.x) or `Filmic` view transform; "Standard" clips highlights.
+- **Multi-scene videos:** render each scene's frames to its own folder, encode each with `--from-frames` and identical settings, join as in `references/formats.md`.

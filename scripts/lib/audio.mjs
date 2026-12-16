@@ -33,7 +33,7 @@ export function analyseAudio(file, seconds, offset = 0) {
 }
 
 /** Length of a media file in seconds (ffprobe), or Infinity when it cannot be told (no ffprobe, no duration). */
-export function mediaSeconds(file) {
+function mediaSeconds(file) {
   const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
   const d = Number.parseFloat(r.stdout);
   return Number.isFinite(d) && d > 0 ? d : Infinity;
@@ -67,7 +67,7 @@ export function readSoundCues(jsonPath) {
  * hits, so a limit near full scale still let the MP4 clip. --loudnorm sets an exact level and true peak.
  */
 const PREMIX_LIMIT = 0.7;
-export function premixSound({ music, musicStart, musicFade, cues, seconds, dir }) {
+function premixSound({ music, musicStart, musicFade, cues, seconds, dir }) {
   const out = path.join(dir, 'sound.wav');
   const inputs = music
     ? [...(musicStart ? ['-ss', String(musicStart)] : []), '-i', music]
@@ -81,4 +81,42 @@ export function premixSound({ music, musicStart, musicFade, cues, seconds, dir }
   const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-nostdin', ...inputs, '-filter_complex', graph, '-map', '[mix]', '-c:a', 'pcm_s16le', out], { encoding: 'utf8' });
   if (r.error || r.status !== 0) die(`could not mix the sound cues: ${r.stderr || r.error?.message}`);
   return out;
+}
+
+/**
+ * The finished sound track for --sfx: the cues over the music, from scene time 0 to a second past `end` (the end of the
+ * video or the last still). The mix lasts the whole video, so the end of the music is no longer the end of the track:
+ * --audio-start past the music and --audio-fade at a short track's end are both handled here, on the music alone.
+ */
+export function mixCues({ musicFile, audioStart, audioFade, sfx, end, stills = false, dir }) {
+  let musicFade = null;
+  if (musicFile) {
+    const musicEnd = mediaSeconds(musicFile) - audioStart; // scene time at which the music runs out
+    if (!(musicEnd > 0)) die(`--audio-start ${audioStart}s is at or past the end of the track`);
+    const stop = stills ? musicEnd : Math.min(musicEnd, end);
+    if (audioFade > 0 && stop > 0) musicFade = { start: Math.max(0, stop - audioFade), duration: Math.min(audioFade, stop) };
+  }
+  const file = premixSound({ music: musicFile, musicStart: audioStart, musicFade, cues: sfx, seconds: end + 1, dir });
+  for (const c of sfx.filter((s) => s.at >= end)) console.error(`Note: sound cue ${path.basename(c.file)} at ${c.at}s starts after the ${stills ? 'last still' : 'video'} ends`);
+  console.error(`Sound: ${sfx.length} cue(s) mixed${musicFile ? ` over ${path.basename(musicFile)}` : ''}`);
+  return file;
+}
+
+/**
+ * Puts the sound from second `from` of audioFile under the video. `seconds` is the video's length, `soundSeconds` how
+ * long the sound lasts from there; audioFade ends at whichever comes first (0: no fade here).
+ */
+export function muxSound({ video, final, ext, audioFile, from, seconds, soundSeconds, loudnorm, audioFade, faststart }) {
+  // Always stereo: ffmpeg 9.1's built-in AAC encoder never finishes on some mono tracks at this bitrate.
+  const ac = [...(ext === '.webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k']), '-ac', '2'];
+  const soundEnd = Math.min(seconds, soundSeconds);
+  // Loudness first, then the fade: normalised after the fade, the quiet end would be turned up again.
+  const filters = [
+    ...(loudnorm !== null ? [`loudnorm=I=${loudnorm}:TP=-1.5:LRA=11`, 'aresample=48000'] : []),
+    ...(audioFade > 0 && soundEnd > 0 ? [`afade=t=out:st=${Math.max(0, soundEnd - audioFade).toFixed(3)}:d=${Math.min(audioFade, soundEnd).toFixed(3)}`] : []),
+  ];
+  const af = filters.length ? ['-af', filters.join(',')] : [];
+  // -t (the video's length), not -shortest: a track shorter than the video must end early, not cut the video.
+  const r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-ss', String(from), '-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...af, ...ac, '-t', String(seconds), ...faststart, final]);
+  if (r.status !== 0) die('could not add the audio track: ' + r.stderr);
 }

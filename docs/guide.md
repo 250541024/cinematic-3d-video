@@ -6,6 +6,7 @@ Claude runs all of this for you. This page is for rendering by hand, or for chan
 - [Quick start](#quick-start)
 - [Options](#options)
 - [Render the examples](#render-the-examples)
+- [Make a video from Blender frames](#make-a-video-from-blender-frames)
 - [Use your own page](#use-your-own-page)
 - [Offline use and fonts](#offline-use-and-fonts)
 - [What is in the repository](#what-is-in-the-repository)
@@ -116,6 +117,17 @@ node scripts/render.mjs examples/vertical-social/index.html --root . --size vert
 
 To use one outside this repository, copy `templates/starter/`, replace its `index.html` with the example's, and change
 every `../../templates/starter/` in it to `./`.
+
+## Make a video from Blender frames
+
+Blender writes one PNG per frame. This turns them into a video, with sound, checks and a cover image:
+
+```bash
+node scripts/render.mjs --from-frames frames --fps 30 --out video.mp4 --audio music.mp3 --qa --poster
+```
+
+It works with numbered PNGs (`frame_0001.png`, ...) of any program. Use the `--fps` they were made for. If a frame is missing
+or damaged, it says which one. `--qa` checks the picture here, not the text.
 
 ## Use your own page
 
