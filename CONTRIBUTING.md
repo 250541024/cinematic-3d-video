@@ -25,6 +25,25 @@ Windows installer does not add Blender to PATH: for one shell, run
 line with the folder of your install.
 `SELFTEST_FILES=blender node scripts/selftest.mjs` runs that test alone.
 
+## How the renderer is organised
+
+`scripts/render.mjs` holds the options help, `VERSION` and the render itself; the parts it uses are in `scripts/lib/`:
+
+| Module | What it does |
+|---|---|
+| `cli.mjs` | Known options, parsing, sizes, still names |
+| `server.mjs` | Static server for the scene folder |
+| `tools.mjs` | Finds Chrome, ffmpeg and Blender; `--doctor` |
+| `chrome.mjs` | Starts and stops Chrome, DevTools client, page sessions, `--workers auto` |
+| `cache.mjs` | Disk cache for remote files |
+| `audio.mjs` | Loudness envelope, sound cues, premix |
+| `fonts.mjs` | The font check |
+| `qa-limits.mjs`, `qa-picture.mjs`, `qa-text.mjs`, `qa-report.mjs` | `--qa`: its limits, the picture checks, the text checks, the report |
+| `util.mjs` | `die()` and `withTimeout()` |
+
+They use Node's built-in modules only; no npm packages. A new option goes in `KNOWN_FLAGS` (`cli.mjs`) and in the help at
+the top of `render.mjs`.
+
 ## Pull requests
 
 - One topic per pull request. Keep unrelated fixes in their own branch.
@@ -32,7 +51,7 @@ line with the folder of your install.
   scope such as `docs(contract):`. Short, imperative, in English.
 - If you change behaviour (renderer flags, output, error messages, math helpers), add or update a test in
   `scripts/selftest/` that would fail without your change. The tests are split by area (`blender`, `cli`, `render`, `media`,
-  `qa`, `unit`), share `helpers.mjs`, and `scripts/selftest.mjs` runs the files in parallel; pass
+  `qa`, `unit`, and `lib` for the modules in `scripts/lib/`, without Chrome and in under a second), share `helpers.mjs`, and `scripts/selftest.mjs` runs the files in parallel; pass
   `--test-name-pattern="..."` to run some of them, or `SELFTEST_CONCURRENCY=1` for one file at a time.
 - When a user-visible option changes, update `docs/guide.md`, `docs/guide.tr.md` and `references/`. Keep both READMEs short:
   they are the front page, details go in the guide.

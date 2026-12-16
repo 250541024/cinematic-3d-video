@@ -137,7 +137,7 @@ first render, so later renders work offline. `--no-cache` turns this off.
 |---|---|
 | `SKILL.md` | The instructions Claude follows |
 | `references/` | Page contract, cinematography, six tested looks, formats, Blender, troubleshooting |
-| `scripts/render.mjs` | The renderer: Chrome and ffmpeg, no npm dependencies |
+| `scripts/render.mjs`, `scripts/lib/` | The renderer: Chrome and ffmpeg, no npm dependencies |
 | `scripts/selftest.mjs` | The tests, see [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | `templates/starter/` | The Three.js starter scene, with Three.js and the fonts |
 | `templates/blender/` | The Blender template (Cycles, on the GPU if there is one) |

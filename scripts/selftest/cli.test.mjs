@@ -322,7 +322,7 @@ test('switches before the scene path do not swallow it; a missing scene fails', 
   assert.equal(help.code, 0, help.out);
   assert.match(help.out, /Usage/);
   // Every flag the parser accepts is documented, so none is left accepted but unused.
-  const src = fs.readFileSync(render, 'utf8');
+  const src = fs.readFileSync(path.join(root, 'scripts', 'lib', 'cli.mjs'), 'utf8');
   const known = [...src.match(/const KNOWN_FLAGS = new Set\(\[([\s\S]*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.ok(known.length > 20, 'KNOWN_FLAGS parsed');
   for (const flag of known) assert.match(help.out, new RegExp(`--${flag}(?![\\w-])`), `--${flag} is in --help`);
