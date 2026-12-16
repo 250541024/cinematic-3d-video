@@ -192,6 +192,8 @@ node scripts/render.mjs my-video/index.html --out frames/frame_%05d.png
 # --audio-start 30 starts the track at its 30th second (the chorus), --audio-fade 1.5 fades the music out over the
 # last 1.5 s instead of cutting it off
 node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --audio-start 30 --audio-fade 1.5
+# --sfx cues.json adds sound effects at scene times ([{ "file": "hit.wav", "at": 2.5 }]), --loudnorm sets -14 LUFS
+node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --sfx cues.json --loudnorm
 
 # extra files next to the video: video.poster.png (the frame at 4 s, uncompressed, for a cover image)
 # and video.gif (a looping preview, 15 fps, long side 640 px)

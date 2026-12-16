@@ -141,6 +141,31 @@ test('the starter draws its text in the bundled fonts, so --check finds none mis
   assert.doesNotMatch(out, /WARN {2}Fonts/);
 });
 
+test('--sfx and --loudnorm reject bad cue files and values with a clear message', () => {
+  const dir = path.join(tmp, 'sfx-errors'); fs.mkdirSync(dir, { recursive: true });
+  const write = (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; };
+  const beep = write('beep.wav', '');
+  const cases = [
+    [['--sfx', path.join(dir, 'none.json')], /--sfx file not found/],
+    [['--sfx', write('bad.json', '{ nope')], /is not valid JSON/],
+    [['--sfx', write('empty.json', '[]')], /non-empty array of cues/],
+    [['--sfx', write('nofile.json', '[{"at": 1}]')], /--sfx cue 1 needs "file"/],
+    [['--sfx', write('noat.json', '[{"file": "beep.wav"}]')], /--sfx cue 1 \(beep.wav\) needs "at"/],
+    [['--sfx', write('neg.json', '[{"file": "beep.wav", "at": -1}]')], /needs "at"/],
+    [['--sfx', write('db.json', '[{"file": "beep.wav", "at": 1, "db": "loud"}]')], /"db" must be a number/],
+    [['--sfx', write('missing.json', '[{"file": "beep.wav", "at": 1}, {"file": "gone.wav", "at": 2}]')], /--sfx cue 2: sound file not found/],
+    [['--loudnorm', '-14'], /--loudnorm needs --audio or --sfx/],
+    [['--sfx', write('ok.json', '[{"file": "beep.wav", "at": 1}]'), '--loudnorm', '-2'], /--loudnorm must be at most -5/],
+    [['--audio-fade', '1'], /--audio-fade needs --audio or --sfx/],
+  ];
+  for (const [args, msg] of cases) {
+    const r = run([smoke, '--out', path.join(dir, 'x.mp4'), ...args, ...SIZE]);
+    assert.equal(r.code, 1, `${args.join(' ')}: ${r.out}`);
+    assert.match(r.out, msg, args.join(' '));
+  }
+  assert.ok(beep);
+});
+
 test('--start past the scene end, --end before --start and --end with --duration are reported clearly', () => {
   const scene = writeScene('range-errors', '<!doctype html><script>window.__duration=1;window.seek=()=>{};window.__ready=true;</script>');
   const past = run([scene, '--out', path.join(tmp, 'past.mp4'), '--start', '5', ...SIZE]);

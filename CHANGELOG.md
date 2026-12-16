@@ -18,6 +18,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `installTimeline()` waits for it before it sets `window.__ready`, so no frame is drawn in a fallback font. Await it
   before drawing text on a canvas once at start-up (`examples/3d-title` does, and outlines its letters, 4 px apart, so
   the cubes keep the weight Arial Black gave them).
+- `--sfx cues.json` mixes sound effects in at scene times (`[{ "file": "hit.wav", "at": 2.5, "db": -3 }]`), over the
+  `--audio` track or over silence. The mix is made before the render, so `audio(t)` and `--start` follow it;
+  `--audio-fade` fades the music where it ends (the video's end or a shorter track's) and leaves the cues at their
+  level, and `--audio-start` past the end of the music is still an error. A limiter holds overlapping sounds near
+  -3 dBFS, which reduces clipping (AAC encoding can raise sharp peaks again; `--loudnorm` sets an exact level). A
+  trailer with music and seven effects needed a hand-written ffmpeg `filter_complex` before.
+- `--loudnorm [LUFS]` normalises the sound (default -14 LUFS, peaks at most -1.5 dBTP), before `--audio-fade`.
 
 ### Fixed
 - Chrome makes far fewer requests of its own during a render. It was started without the flags that turn off
