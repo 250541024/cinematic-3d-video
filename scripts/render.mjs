@@ -404,7 +404,36 @@ const QUIET_CHROME_FLAGS = [
   '--disable-features=OptimizationHints,OptimizationGuideModelDownloading,OptimizationGuideOnDeviceModel,MediaRouter,Translate',
 ];
 
-async function launchChrome(chromePath, { software, cpuCompositing, width, height }) {
+// How long Chrome may take to start. It normally needs a second or two; a busy CI machine has taken more than 20 s.
+// C3V_CHROME_TIMEOUT_MS overrides it (the self-test sets 1 to force the failure).
+const CHROME_START_MS = Number(process.env.C3V_CHROME_TIMEOUT_MS) || 60000;
+
+/** Waits up to ms for a child process to exit. */
+const waitExit = (proc, ms) => new Promise((resolve) => {
+  if (proc.exitCode !== null || proc.signalCode !== null) return resolve();
+  const onExit = () => { clearTimeout(t); resolve(); };
+  const t = setTimeout(() => { proc.off('exit', onExit); resolve(); }, ms);
+  t.unref();
+  proc.once('exit', onExit);
+});
+
+const removeProfile = (dir) => {
+  try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* chrome may still hold files */ }
+};
+
+/** Ends a Chrome that cannot be asked to close, with its child processes. One left running would keep Node.js alive. */
+async function killChrome({ proc, userDir }) {
+  if (proc.pid && proc.exitCode === null && proc.signalCode === null) {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { stdio: 'ignore', timeout: 10000 });
+    try { proc.kill('SIGKILL'); } catch { /* already exited */ }
+    await waitExit(proc, 3000);
+  }
+  proc.stderr.destroy(); // a surviving grandchild can hold the pipe open
+  removeProfile(userDir);
+}
+
+// `children` holds the process until the session is ready, so a cleanup in the meantime stops it too.
+async function launchChrome(chromePath, { software, cpuCompositing, width, height, children }) {
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'c3v-'));
   const args = [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${userDir}`,
@@ -427,9 +456,10 @@ async function launchChrome(chromePath, { software, cpuCompositing, width, heigh
   if (process.platform === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0) args.push('--no-sandbox');
 
   const proc = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-  const wsUrl = await new Promise((resolve, reject) => {
+  children.add(proc);
+  const started = new Promise((resolve, reject) => {
     let buf = '';
-    const timer = setTimeout(() => reject(new Error('Chrome did not expose a DevTools endpoint within 20 s')), 20000);
+    const timer = setTimeout(() => reject(new Error(`Chrome did not start within ${CHROME_START_MS / 1000} s. Close other heavy programs and try again, or allow more time with C3V_CHROME_TIMEOUT_MS (milliseconds).`)), CHROME_START_MS);
     proc.stderr.on('data', (d) => {
       buf += d;
       const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
@@ -438,7 +468,13 @@ async function launchChrome(chromePath, { software, cpuCompositing, width, heigh
     proc.on('exit', (code) => { clearTimeout(timer); reject(new Error(`Chrome exited early (code ${code})`)); });
     proc.on('error', (e) => { clearTimeout(timer); reject(e); });
   });
-  return { proc, wsUrl, userDir };
+  try {
+    return { proc, wsUrl: await started, userDir };
+  } catch (e) {
+    children.delete(proc);
+    await killChrome({ proc, userDir });
+    throw e;
+  }
 }
 
 // ---------------------------------------------------------------- minimal DevTools client
@@ -622,8 +658,19 @@ function premixSound({ music, musicStart, musicFade, cues, seconds, dir }) {
   return out;
 }
 
-async function openSession(chromePath, { software, cpuCompositing, width, height, scale, verbose, alpha, cache, audio }) {
-  const chrome = await launchChrome(chromePath, { software, cpuCompositing, width, height });
+async function openSession(chromePath, { software, cpuCompositing, width, height, children, ...page }) {
+  const chrome = await launchChrome(chromePath, { software, cpuCompositing, width, height, children });
+  try {
+    return await attachSession(chrome, { width, height, ...page });
+  } catch (e) {
+    await killChrome(chrome);
+    throw e;
+  } finally {
+    children.delete(chrome.proc);
+  }
+}
+
+async function attachSession(chrome, { width, height, scale, verbose, alpha, cache, audio }) {
   const cdp = await CDP.connect(chrome.wsUrl);
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
@@ -663,22 +710,15 @@ async function openSession(chromePath, { software, cpuCompositing, width, height
     }
   });
   const close = async () => {
-    const waitExit = (ms) => new Promise((resolve) => {
-      if (chrome.proc.exitCode !== null || chrome.proc.signalCode !== null) return resolve();
-      const onExit = () => { clearTimeout(t); resolve(); };
-      const t = setTimeout(() => { chrome.proc.off('exit', onExit); resolve(); }, ms);
-      t.unref();
-      chrome.proc.once('exit', onExit);
-    });
     // Ask the browser to shut down cleanly first so child processes (GPU, renderer, Crashpad) release locks on Windows.
     try { await withTimeout(cdp.send('Browser.close'), 1500, 'Browser.close timeout'); } catch { /* fall back to kill */ }
     cdp.close();
-    await waitExit(1000);
+    await waitExit(chrome.proc, 1000);
     if (chrome.proc.exitCode === null && chrome.proc.signalCode === null) {
       try { chrome.proc.kill(); } catch { /* already exited */ }
-      await waitExit(1000);
+      await waitExit(chrome.proc, 1000);
     }
-    try { fs.rmSync(chrome.userDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* chrome may still hold files */ }
+    removeProfile(chrome.userDir);
   };
   return { S, close, errors };
 }
@@ -1529,7 +1569,7 @@ async function main() {
   try {
     let software = mode === 'software';
     const open = async (sw, audio) => {
-      const s = await openSession(chromePath, { width, height, scale, verbose: !!o.verbose, alpha, cache, audio, software: sw, cpuCompositing });
+      const s = await openSession(chromePath, { width, height, scale, verbose: !!o.verbose, alpha, cache, audio, software: sw, cpuCompositing, children });
       sessions.push(s);
       return s;
     };
