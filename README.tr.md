@@ -1,51 +1,63 @@
-# cinematic-3d-video (Türkçe)
+# cinematic-3d-video
 
 [![CI](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cumalibilgic/cinematic-3d-video)](https://github.com/cumalibilgic/cinematic-3d-video/releases)
 [![License: MIT](https://img.shields.io/github/license/cumalibilgic/cinematic-3d-video)](LICENSE)
-![Node 22+](https://img.shields.io/badge/node-22%2B-339933)
-![npm dependencies: 0](https://img.shields.io/badge/npm%20dependencies-0-brightgreen)
 
-**Bir cümle yaz, render edilmiş 3D videoyu al.** Claude'a *"AURORA için parlayan halkalı, 10 saniyelik sinematik bir
-intro yap, dikey 1080x1920"* de; bu skill sayesinde sahneyi o yazar, kare kare render eder ve sana MP4 verir.
+**Bir cümle yaz, 3D videonu al.** Claude'un kodla 3D sahne yazmasını, sahneyi kare kare render etmesini ve sana MP4
+vermesini sağlayan bir [Claude skill'i](https://docs.claude.com).
+
+[English](README.md) · [Kurulum](#kurulum) · [Ne isteyebilirsin](#ne-isteyebilirsin) · [Kılavuz](docs/guide.tr.md) · [Değişiklikler](CHANGELOG.md)
 
 ![PULSE: bir API izleme aracı için 12 saniyelik lansman filmi](examples/pulse/preview.gif)
 
-<sub>`examples/pulse`, [@250541024](https://github.com/250541024) yaptı: tek sahneden beş çekimlik, 12 sn'lik bir lansman filmi.</sub>
+<sub>[`examples/pulse`](examples/pulse): beş çekimlik, 12 saniyelik lansman filmi. Yapan: [@250541024](https://github.com/250541024).</sub>
 
-| Logo/başlık açılışı | Ürün tanıtımı (turntable) | Kamera turu (fly-through) |
-|---|---|---|
-| ![Logo/başlık açılışı](examples/title-reveal/preview.gif) | ![Ürün tanıtımı](examples/product-turntable/preview.gif) | ![Kamera turu](examples/fly-through/preview.gif) |
+## Örnekler
 
-| Kinetik tipografi | Küplerden 3D başlık | Veri animasyonu | Dikey sosyal medya reklamı (1080x1920) |
-|---|---|---|---|
-| ![Kinetik tipografi](examples/kinetic-type/preview.gif) | ![Küplerden 3D başlık](examples/3d-title/preview.gif) | ![Veri animasyonu](examples/data-bars/preview.gif) | ![Dikey sosyal medya reklamı](examples/vertical-social/preview.gif) |
+<table>
+  <tr>
+    <td align="center"><a href="examples/title-reveal"><img src="examples/title-reveal/preview.gif" width="190" alt="Logo ve başlık açılışı"></a><br><sub>Başlık açılışı</sub></td>
+    <td align="center"><a href="examples/product-turntable"><img src="examples/product-turntable/preview.gif" width="190" alt="Dönen ürün tanıtımı"></a><br><sub>Ürün tanıtımı</sub></td>
+    <td align="center"><a href="examples/fly-through"><img src="examples/fly-through/preview.gif" width="190" alt="Kamera turu"></a><br><sub>Kamera turu</sub></td>
+    <td align="center" rowspan="2"><a href="examples/vertical-social"><img src="examples/vertical-social/preview.gif" width="155" alt="Dikey sosyal medya reklamı"></a><br><sub>Dikey reklam</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="examples/kinetic-type"><img src="examples/kinetic-type/preview.gif" width="190" alt="Kinetik tipografi"></a><br><sub>Kinetik tipografi</sub></td>
+    <td align="center"><a href="examples/3d-title"><img src="examples/3d-title/preview.gif" width="190" alt="Küplerden 3D başlık"></a><br><sub>3D başlık</sub></td>
+    <td align="center"><a href="examples/data-bars"><img src="examples/data-bars/preview.gif" width="190" alt="Veri animasyonu"></a><br><sub>Veri animasyonu</sub></td>
+  </tr>
+</table>
 
-<sub>Bu skill ile render edildi (`examples/`, tablolardakilerin her biri 5 sn, 960x540 ya da 540x960, `--scale 2`); burada küçük GIF olarak gösteriliyor.</sub>
-
-Claude'a **3D animasyon tarzı videolar** (logo/başlık açılışları, ürün tanıtımları, soyut hareket grafikleri, kamera
-turları) yapmayı öğreten bir skill. Claude kodla bir Three.js sahnesi yazar, sahne headless Chrome'da kare kare
-render edilir ve ffmpeg ile MP4'e çevrilir. Fotogerçekçi işler için Blender yolu da eklidir.
-
-English: [README.md](README.md)
-
-```
-sahne.html (Three.js)  --window.seek(t)-->  scripts/render.mjs  -->  headless Chrome  -->  ffmpeg  -->  video.mp4
-```
-
-Render aracı gerçek zamanlı kayıt yapmaz, zamanı kare kare kendisi ilerletir. Bu yüzden çıktı her bilgisayarda aynıdır
-ve ağır sahneler bile takılmadan çıkar. npm bağımlılığı yoktur; Node 22+, ffmpeg ve Chrome/Edge yeterlidir.
+Bir de müziğine göre hareket eden [`audio-reactive`](examples/audio-reactive) sahnesi var.
 
 ## Kurulum
 
-Claude Code'da **plugin'i** kur. Skill klasörünü yalnızca skill'i düzenlemek ya da yayınlanmış bir sürümde kalmak
-istiyorsan seç; ikisini birden kurma, Claude skill'i iki kez görür. Plugin ve `git clone`, `main` dalını izler: biten işler
-[sürümler](https://github.com/cumalibilgic/cinematic-3d-video/releases) arasında oraya eklenir. Zip ise son sürümdür.
-
-**Claude Code, plugin olarak** (önerilen). Claude Code'un içinde şunu çalıştır:
+Claude Code'un içinde şunu çalıştır:
 
 ```
 /plugin install cinematic-3d-video --marketplace cumalibilgic/cinematic-3d-video
+```
+
+Bilgisayarında şu araçlar da olmalı:
+
+| Araç | Windows | macOS |
+|---|---|---|
+| Node.js 22+ | `winget install OpenJS.NodeJS.LTS` | `brew install node` |
+| ffmpeg | `winget install Gyan.FFmpeg` | `brew install ffmpeg` |
+| Chrome ya da Edge | Edge zaten kurulu | `brew install --cask google-chrome` |
+| Blender 4.x ya da 5.x (isteğe bağlı, fotogerçekçi işler için) | `winget install BlenderFoundation.Blender` | [blender.org](https://www.blender.org/download/) |
+
+Kurulumdan sonra yeni bir terminal aç. Ekran kartı şart değil ama render'ı çok hızlandırır.
+
+<details>
+<summary><b>Plugin'i güncelleme ve eski Claude Code sürümleri</b></summary>
+
+Güncellemek için şunları çalıştır, sonra Claude Code'u yeniden başlat:
+
+```bash
+claude plugin marketplace update cinematic-3d-video
+claude plugin update cinematic-3d-video@cinematic-3d-video
 ```
 
 Claude Code sürümün 2.1.275'ten eskiyse önce marketplace'i ekle:
@@ -55,64 +67,60 @@ Claude Code sürümün 2.1.275'ten eskiyse önce marketplace'i ekle:
 /plugin install cinematic-3d-video@cinematic-3d-video
 ```
 
-Sonradan güncellemek için önce marketplace'i, sonra plugin'i yenile ve Claude Code'u yeniden başlat:
+</details>
+
+<details>
+<summary><b>Claude.ai ya da masaüstü uygulaması</b></summary>
+
+Son sürümdeki [`cinematic-3d-video.zip`](https://github.com/cumalibilgic/cinematic-3d-video/releases/latest/download/cinematic-3d-video.zip)
+dosyasını indir ve *Ayarlar, Yetenekler (Skills)* bölümünden yükle. Skill'in Node, ffmpeg ve Chrome çalıştırabilen bir
+oturuma ihtiyacı var; en rahatı Claude Code ya da kod çalıştırabilen bir masaüstü oturumu.
+
+Zip'i kendin hazırlamak istersen `cinematic-3d-video` klasörünü ziple. Zip'in içinde, `SKILL.md` dosyasını barındıran bu
+klasör olmalı.
+
+</details>
+
+<details>
+<summary><b>Skill klasörü olarak: skill'i düzenlemek ya da bir sürümde kalmak için</b></summary>
+
+Bunu plugin'in yerine kullan, ikisini birden kurma: Claude skill'i iki kez görür.
 
 ```bash
-claude plugin marketplace update cinematic-3d-video
-claude plugin update cinematic-3d-video@cinematic-3d-video
-```
-
-**Claude Code, skill klasörü olarak:**
-
-```powershell
 # macOS / Linux
 git clone https://github.com/cumalibilgic/cinematic-3d-video ~/.claude/skills/cinematic-3d-video
 # Windows (PowerShell)
 git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.claude\skills\cinematic-3d-video"
 ```
 
-Güncellemek için o klasörde `git pull` çalıştır. `main` yerine son sürümde kalmak için orada şunu çalıştır (yeni sürüme
-geçmek için `git fetch` sonrasında tekrarla):
+Güncellemek için o klasörde `git pull` çalıştır. Plugin ve `git clone`, `main` dalını izler; biten işler
+[sürümler](https://github.com/cumalibilgic/cinematic-3d-video/releases) arasında oraya eklenir. Son sürümde kalmak için
+klasörde şunu çalıştır, yeni sürüme geçerken `git fetch` sonrasında tekrarla:
 
 ```bash
 git checkout "$(git describe --tags --abbrev=0 origin/main)"
 ```
 
-**Claude.ai / masaüstü uygulaması:** son sürümdeki
-[`cinematic-3d-video.zip`](https://github.com/cumalibilgic/cinematic-3d-video/releases/latest/download/cinematic-3d-video.zip)
-dosyasını indirip *Ayarlar, Yetenekler (Skills)* bölümünden yükle. Kendin hazırlamak istersen `cinematic-3d-video`
-klasörünü ziple. Skill'in Node, ffmpeg ve Chrome çalıştırabilen bir oturumda olması gerekir (en rahatı Claude Code).
-Zip'in içinde, `SKILL.md` dosyasını barındıran `cinematic-3d-video` klasörü olmalı.
+</details>
 
-**Antigravity (App, CLI, IDE):** `SKILL.md` açık Agent Skills biçimini kullandığı için Antigravity'nin global skill
-klasörüne (veya proje içinde `.agents/skills/cinematic-3d-video` altına) klonlandığında otomatik keşfedilir:
+<details>
+<summary><b>Antigravity (App, CLI, IDE)</b></summary>
 
-```powershell
+`SKILL.md` açık Agent Skills biçimini kullanır. Antigravity onu global skill klasöründe ya da proje içindeki
+`.agents/skills/cinematic-3d-video` klasöründe bulur:
+
+```bash
 # macOS / Linux
 git clone https://github.com/cumalibilgic/cinematic-3d-video ~/.gemini/config/skills/cinematic-3d-video
 # Windows (PowerShell)
 git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.gemini\config\skills\cinematic-3d-video"
 ```
 
-**Gereksinimler (Windows):**
-
-```powershell
-winget install OpenJS.NodeJS.LTS
-winget install Gyan.FFmpeg
-```
-
-Kurulumdan sonra yeni bir terminal aç. Chrome veya Edge kuruluysa otomatik bulunur.
-
-**Gereksinimler (macOS):** `brew install node ffmpeg` ve `brew install --cask google-chrome`.
-
-Node.js 22+ gerekir; ffmpeg ve Chrome/Edge'in güncel bir sürümü yeterlidir. Blender isteğe bağlıdır (4.x ya da 5.x;
-Windows'ta `winget install BlenderFoundation.Blender`, macOS'ta blender.org). GPU şart değildir ama render'ı çok
-hızlandırır; log hangi WebGL renderer'ın kullanıldığını yazar.
+</details>
 
 ## Ne isteyebilirsin
 
-Skill kurulduktan sonra aşağıdaki komutları bilmen gerekmez; videoyu anlatman yeter, komutları Claude çalıştırır.
-Başlamak için birkaç prompt:
+Videoyu anlatman yeter, komutları Claude çalıştırır. Başlamak için birkaç istek:
 
 - *"'AURORA' için 10 saniyelik, parlayan halkalı, yavaş kamera dönüşlü sinematik 3D intro yap, dikey 1080x1920."*
 - *"Yansıtıcı bir zeminde, parlak siyah kablosuz kulaklık kutusunun 6 saniyelik dönen ürün tanıtımı, yumuşak stüdyo ışığı."*
@@ -120,165 +128,38 @@ Başlamak için birkaç prompt:
 - *"YouTube videolarımın üstüne koyabileceğim, 'NOVA' için arka planı saydam bir logo animasyonu."*
 - *"`muzik.mp3` ile birlikte atan soyut bir döngü, Instagram için kare format."*
 
-Claude tam render'dan önce karelerden oluşan tek bir kontak sayfasına bakar. Böylece uzun render'ı beklemeden
-görünümü yönlendirebilirsin ("ışık daha sıcak olsun", "kamera daha yavaş").
+Claude tam render'dan önce örnek karelere bakar. Böylece uzun render'ı beklemeden görünümü yönlendirebilirsin ("ışık
+daha sıcak olsun", "kamera daha yavaş").
+
+## Nasıl çalışıyor
+
+```
+sahne.html (Three.js)  -->  headless Chrome, kare kare  -->  ffmpeg  -->  video.mp4
+```
+
+Render aracı gerçek zamanlı kayıt yapmaz, zamanı kare kare kendisi ilerletir. Ağır bir sahne daha uzun sürer ama videoda
+takılma olmaz. npm bağımlılığı yoktur. Fotogerçekçi işler için Blender yolu da var.
 
 ## Bu skill ile yapılanlar
 
-Bu skill ile yapılmış videolar:
+<table>
+  <tr>
+    <td width="400"><img src="https://github.com/user-attachments/assets/0bfd4584-9e16-4e26-b852-092b5c7579d4" width="380" alt="RepoDNA tanıtım videosu"></td>
+    <td><b><a href="https://github.com/Cihanak1/RepoDNA">RepoDNA</a> tanıtım videosu</b>, <a href="https://github.com/Cihanak1">@Cihanak1</a><br>30 saniye, 16:9 ve 4:5 (<a href="https://github.com/cumalibilgic/cinematic-3d-video/issues/47">#47</a>)</td>
+  </tr>
+</table>
 
-| | |
-|---|---|
-| <img src="https://github.com/user-attachments/assets/0bfd4584-9e16-4e26-b852-092b5c7579d4" width="400" alt="RepoDNA tanıtım videosu"> | **[RepoDNA](https://github.com/Cihanak1/RepoDNA) tanıtım videosu**, [@Cihanak1](https://github.com/Cihanak1)<br>30 sn, 1920x1080, 30 fps; mobil için 1080x1350 (4:5) sürümü de var. `--scale 2` ve hareket bulanıklığıyla, `--qa` uyarısı olmadan. Windows 11'de Microsoft Edge ile (GPU WebGL) render edildi. ([#47](https://github.com/cumalibilgic/cinematic-3d-video/issues/47)) |
+Sen de bir video yaptıysan linki ya da GIF'iyle [bir issue aç](https://github.com/cumalibilgic/cinematic-3d-video/issues/new),
+buraya eklenebilir.
 
-Sen de bir video yaptıysan, linki ya da GIF'iyle kısa bir açıklama yazıp issue aç; buraya eklenebilir.
+## Daha fazlası
 
-## Hızlı başlangıç
+- [Kılavuz](docs/guide.tr.md): elle render alma, sık kullanılan seçenekler, örnekler, repo içeriği, bilinen sınırlar
+- [Sayfa sözleşmesi](references/contract.md) (İngilizce): Three.js olsun olmasın, kendi web sayfanı render etme
+- [Sorun giderme](references/troubleshooting.md) (İngilizce): siyah kareler, yavaş render, QA uyarıları
+- [Katkıda bulunma](CONTRIBUTING.md) (İngilizce): testler ve pull request'ler
 
-```powershell
-# 1. Gerekli yerel araçların bulunup bulunmadığını kontrol et
-node scripts\render.mjs --doctor
+[@250541024](https://github.com/250541024), [@EmreCansever](https://github.com/EmreCansever),
+[@Ohualtex](https://github.com/Ohualtex) ve [@Cihanak1](https://github.com/Cihanak1): katkılarınız için teşekkürler.
 
-# 2. WebGL ve video kodlamayı dene (2 saniyelik video)
-node scripts\render.mjs templates\smoke-test.html --out smoke.mp4 --duration 2 --width 640 --height 360
-
-# 3. Başlangıç sahnesini kopyala ve birkaç kareye bak
-Copy-Item -Recurse templates\starter my-video
-node scripts\render.mjs my-video\index.html --stills 0,3,5.6,7.5 --out my-video\stills
-
-# 4. Tam videoyu render et (--scale 2: daha pürüzsüz kenarlar)
-node scripts\render.mjs my-video\index.html --out my-video\video.mp4 --scale 2
-
-# Tarayıcıda canlı önizleme
-node scripts\render.mjs my-video\index.html --serve
-```
-
-Ek seçenekler (hepsi `node scripts\render.mjs --help` çıktısında):
-
-```powershell
-# Render etmeden sahne sözleşmesini doğrula (WebGL, __ready, seek, sayfa hatası ya da yüklenemeyen dosya yok)
-node scripts\render.mjs my-video\index.html --check
-
-# Boyut ön ayarları: 720p, 1080p (varsayılan), 1440p, 4k, vertical / reels / shorts (1080x1920),
-# portrait (1080x1350, 4:5 akış gönderisi), square ya da WxH;
-# --width/--height yine bunu geçersiz kılar
-node scripts\render.mjs my-video\index.html --out reel.mp4 --size vertical
-
-# Tüm kareleri tek resimde gör (kontak sayfası); --qa ile uyarı olan kareler kırmızı çerçeveyle işaretlenir
-node scripts\render.mjs my-video\index.html --stills 0,2,4,6 --sheet --qa --out my-video\stills
-
-# Otomatik kontrol: siyah, çok karanlık ya da patlamış kareler, donan ya da titreyen bölümler, güvenli alanın
-# dışına taşan ya da arka planla kontrastı düşük, okunması zor yazılar. Yalnızca uyarır (QA WARN satırları ve video.mp4.qa.json); --qa-strict ile çıkış kodu 1 olur,
-# --qa-allow flicker@2-3 ise sahnenin bilerek yaptığı bir efekti kabul eder, --qa-loop döngüde dikiş yeri görünmesin diye kontrol eder
-node scripts\render.mjs my-video\index.html --out video.mp4 --qa
-
-# Sinematik hareket bulanıklığı: kare başına 8 alt kare
-node scripts\render.mjs my-video\index.html --out video.mp4 --blur 8 --shutter 0.5
-
-# Tüm çekirdekleri kullan: 4 Chrome aynı anda farklı bölümleri render eder;
-# --workers auto çekirdek sayısına, video uzunluğuna ve boş belleğe göre 1-4 arası seçer (testlerimizde en hızlısı 4)
-node scripts\render.mjs my-video\index.html --out video.mp4 --workers 4
-
-# Saydam arka plan (WebM VP9 ya da ProRes 4444 için .mov)
-node scripts\render.mjs my-video\index.html --out logo.webm --alpha --query alpha
-
-# After Effects, Premiere ya da DaVinci için numaralı PNG kareler (frame_00000.png, ...; --alpha ile saydam)
-node scripts\render.mjs my-video\index.html --out frames\frame_%05d.png
-
-# Müzik: videoya eklenir, ses şiddeti (rms/low/mid/high) sahnede audio(t) ile okunur;
-# --audio-start 30 müziği 30. saniyesinden (nakarattan) başlatır, --audio-fade 1.5 müziği aniden kesmek yerine
-# son 1,5 saniyede kısarak bitirir
-node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --audio-start 30 --audio-fade 1.5
-# --sfx efektler.json efektleri sahne zamanlarına yerleştirir ([{ "file": "vurus.wav", "at": 2.5 }]),
-# --loudnorm sesi -14 LUFS'e (video platformlarının seviyesi) getirir
-node scripts\render.mjs my-video\index.html --out video.mp4 --audio muzik.mp3 --sfx efektler.json --loudnorm
-
-# Videonun yanına ek dosyalar: video.poster.png (4. saniyedeki kare, sıkıştırmasız, kapak görseli için)
-# ve video.gif (döngüde oynayan önizleme, 15 fps, uzun kenarı 640 px)
-node scripts\render.mjs my-video\index.html --out video.mp4 --poster 4 --gif
-
-# Büyük bir model ya da çok sayıda doku yükleyen sahne: window.__ready için 180 saniyeye kadar bekle (varsayılan 60)
-node scripts\render.mjs my-video\index.html --out video.mp4 --timeout 180
-
-# Chrome sayfayı nerede birleştirsin; WebGL ekran kartında kalır. Varsayılan (auto), ekran görüntüleri yavaşsa kendisi
-# CPU'ya geçer; gpu ya da cpu ile zorlanabilir (CPU: bir AMD dizüstünde 8-12 kat hızlı, NVIDIA'da 1,5-2 kat yavaş)
-node scripts\render.mjs my-video\index.html --out video.mp4 --compositing gpu
-
-# Canlı önizlemeyi başka bir portta aç (--port 0 boş bir port seçer) ve renderer sürümünü yazdır
-node scripts\render.mjs my-video\index.html --serve --port 8080
-node scripts\render.mjs --version
-```
-
-Three.js r170 repoya dahildir (`templates/starter/vendor/three`); başlangıç sahnesi ve örnekler internetsiz render
-edilir. Inter ve JetBrains Mono yazı tipleri de dahildir (`templates/starter/fonts`, SIL OFL), böylece yazılar her
-makinede aynı görünür; sahne makinede olmayan bir yazı tipi isterse `--check` uyarır. Sahnenin başka sitelerden indirdiği diğer her şey (yazı tipleri, modeller, CDN'den ek addon'lar) ilk render'da
-`~/.cache/cinematic-3d-video` klasörüne kaydedilir; sonraki render'lar internetsiz de çalışır (`--no-cache` ile kapanır).
-
-## Test
-
-```powershell
-node scripts\selftest.mjs     # 2-4 dakika (test dosyaları paralel çalışır); Node, ffmpeg ve Chrome yeterli, internet gerekmez
-```
-
-Gerçek videolar render eder ve kare sayılarını, hareket bulanıklığını, paralel worker'ları, saydam WebM'i, sesin
-eklenmesini ve analiz edilen ses şiddetini, kontak sayfasını, `--qa` kontrollerini, çevrimdışı önbelleği ve hata durumlarını kontrol eder.
-GitHub Actions bunu her push'ta Linux'ta (platforma bağlı kısmını Windows'ta da) çalıştırır ve başlangıç sahnesini de render edip karelerini (stills) çıktı olarak ekler.
-
-Skill'de yapılan bir değişikliğin maliyeti, süresi ve video kalitesi üzerindeki etkisini ölçmek için `evals/run.mjs`
-aynı istekleri skill'in iki sürümüyle (iki git ref'i), aynı modelle ve hafızası yalıtılmış boş proje klasörlerinde
-çalıştırır. Gerçek modeli çağırdığı için para harcar; önce `--dry-run` ile planı ve tahmini maliyeti görün. Ayrıntılar
-[evals/README.md](evals/README.md) dosyasında.
-
-## Repo içeriği
-
-- `SKILL.md`: Claude'un izlediği talimatlar
-- `.claude-plugin/marketplace.json`: Claude Code'un bu repoyu plugin olarak kurabilmesi için
-- `scripts/render.mjs`: bağımlılıksız render aracı
-- `scripts/selftest.mjs`: uçtan uca testler (testlerin kendisi `scripts/selftest/` klasöründe)
-- `evals/`: skill'in iki sürümünü aynı modelle karşılaştıran ölçüm aracı (`run.mjs`, `prompts.json`)
-- `templates/smoke-test.html`: araç zincirini doğrulayan test sahnesi
-- `templates/starter/`: Three.js başlangıç sahnesi (parlak nesne, halkalar, parçacıklar, bloom, kamera yolu, başlık);
-  `vendor/three` içinde Three.js r170, `fonts/` içinde Inter ve JetBrains Mono var, internet gerekmez
-- `templates/blender/`: Blender şablonu (Cycles, varsa GPU)
-- `references/`: sahne sözleşmesi, sinematografi rehberi, denenmiş altı görünüm, sorun giderme, Blender notları
-- `examples/`: en üstteki sekiz örnek sahne (her birinin `preview.gif` dosyasıyla): kesmeli lansman filmi pulse,
-  title-reveal, product-turntable,
-  fly-through, kelimeleri harf harf kuran kinetic-type, küplerden kurulan ve `--qa` ile HTML yazısı gibi kontrol
-  edilen 3D başlık 3d-title, çubukları ve sayaçları büyüyen, etiketleri 3D çubukları izleyen veri animasyonu
-  data-bars ve harekete geçirici bir kartla biten 1080x1920 ürün reklamı
-  vertical-social; bir de `--audio` ile verilen müziğe göre atan audio-reactive (müzik olmadan da hareket eder). Başlangıç sahnesinin `lib/`
-  klasörünü kullandıkları için repo kökünden `--root .` ile render edilirler:
-  `node scripts\render.mjs examples\title-reveal\index.html --root . --out baslik.mp4`
-  `node scripts\render.mjs examples\audio-reactive\index.html --root . --audio muzik.mp3 --out pulse.mp4`
-  `node scripts\render.mjs examples\vertical-social\index.html --root . --size vertical --out sosyal.mp4`
-  Bir örneği repo dışında kullanmak için `templates/starter/` klasörünü kopyala, içindeki `index.html` yerine
-  örneğinkini koy ve dosyadaki her `../../templates/starter/` ifadesini `./` yap.
-
-## Tek paragrafta sayfa sözleşmesi
-
-`window.seek(t)` fonksiyonunu tanımlayan (`t` saniyesindeki kareyi senkron olarak çizer), `window.__duration` değerini
-veren ve `window.__ready = true` yapan her web sayfası render edilebilir; Three.js, düz WebGL, Canvas, SVG ya da GSAP
-timeline fark etmez. Hareket eden her şey `t`'nin saf bir fonksiyonu olmalı. Ayrıntılar: `references/contract.md`.
-
-## Durum
-
-Render hattı ve animasyon yardımcıları `scripts/selftest.mjs` ile test ediliyor (CI'da da çalışır). Yükseklik en az 160 px
-olmalı (daha kısa görünüm Chrome'u kilitliyor, araç bunu reddeder). `--alpha` sayfa arka planını saydam yapar; sahnenin de
-opak arka plansız render etmesi gerekir. Başlangıç sahnesi bunu `--query alpha` ile (ya da `createStage({ alpha: true })`)
-yapar: arka plan, zemin ve sis olmaz, bloom da kapanır (bloom arka planı yeniden opak yapıyor). Self-test başlangıç
-sahnesinde köşenin saydam, kahramanın opak olduğunu doğruluyor. Başlangıç sahnesinin görünümü (pozlama, bloom, malzemeler, kamera
-yolu, başlığın okunurluğu) gerçek render'lara bakılarak gözle ayarlandı (Chrome 158, NVIDIA GPU, ANGLE/D3D11). Başka
-GPU'larda ya da yazılım WebGL'inde küçük farklar olabilir; önce birkaç kareye bak. Blender şablonu Blender 5.3'te çalışıyor
-(NVIDIA GPU, OptiX ile Cycles; 800x450 ve 24 sample'da kare başına 4-5 sn); çıktısı aşağıda. AMD GPU'da (HIP) ve
-CPU'da da (`--device cpu`, o AMD GPU'dan ~3 kat yavaş) çalıştı; Blender 4.2 LTS ve 4.5 LTS'te de aynı görüntüyü verdi.
-Yeni bir makinede önce `--frames 2` ile dene.
-
-Hareket bulanıklığı render süresini `--blur` değeri kadar katlar (sadece son render'da kullan); bulanıklık gamma
-uzayında ortalanır, tipik hareketler için bu yeterlidir.
-
-![Blender şablonunun çıktısı](templates/blender/preview.gif)
-
-Lisans: MIT.
-
-Bu skill işine yaradıysa repoya bir ⭐ vermen başkalarının da onu bulmasına yardım eder. Onunla bir şey mi yaptın?
-Videoyu ya da GIF'i bir issue olarak paylaş; güzel render'lar örneklere eklenebilir.
+MIT lisanslıdır, bkz. [LICENSE](LICENSE). Bu skill işine yaradıysa bir ⭐ başkalarının da onu bulmasına yardım eder.

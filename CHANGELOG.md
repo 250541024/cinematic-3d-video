@@ -26,6 +26,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   trailer with music and seven effects needed a hand-written ffmpeg `filter_complex` before.
 - `--loudnorm [LUFS]` normalises the sound (default -14 LUFS, peaks at most -1.5 dBTP), before `--audio-fade`.
 
+### Changed
+- Both READMEs are short front pages now: examples, one way to install (the others fold out), what to ask. The options,
+  the examples table, the repository contents and the known limits moved to `docs/guide.md` and `docs/guide.tr.md`.
+
 ### Fixed
 - Chrome makes far fewer requests of its own during a render. It was started without the flags that turn off
   component and field-trial updates, Safe Browsing lists, sync, metrics, pings and the optimization-guide downloads,
