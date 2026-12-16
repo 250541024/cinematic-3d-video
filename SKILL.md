@@ -87,8 +87,10 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
   `references/contract.md`.
 - **HDR colours above 1.0 make things glow.** Bloom only picks up pixels brighter than its threshold, so emissive
   parts use `new THREE.Color(hex).multiplyScalar(3..6)`; ordinary surfaces stay below the threshold.
-- **Text is HTML/CSS** over the canvas (the screenshot includes the page). It is crisp at any resolution, needs no
-  font files, and animates with plain style changes inside `update(t)`.
+- **Text is HTML/CSS** over the canvas (the screenshot includes the page). It is crisp at any resolution and animates
+  with plain style changes inside `update(t)`. Use the fonts that ship with the starter (`Inter`, `JetBrains Mono`,
+  from `fonts/fonts.css`) or bundle your own with `@font-face`: system fonts such as "Segoe UI" or Consolas exist on
+  some machines only, and elsewhere the video silently gets another font. `--check` names every font that is missing.
 - **Load assets with `await` before setting `__ready`** (GLTF models, textures, fonts). A frame rendered before an
   asset arrives is a permanent glitch in the video.
 - **Keep one light story**: a key light, one or two coloured rim lights, and image-based reflections. Reflective

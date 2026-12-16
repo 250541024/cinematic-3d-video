@@ -207,7 +207,8 @@ node scripts\render.mjs --version
 ```
 
 Three.js r170 repoya dahildir (`templates/starter/vendor/three`); başlangıç sahnesi ve örnekler internetsiz render
-edilir. Sahnenin başka sitelerden indirdiği diğer her şey (yazı tipleri, modeller, CDN'den ek addon'lar) ilk render'da
+edilir. Inter ve JetBrains Mono yazı tipleri de dahildir (`templates/starter/fonts`, SIL OFL), böylece yazılar her
+makinede aynı görünür; sahne makinede olmayan bir yazı tipi isterse `--check` uyarır. Sahnenin başka sitelerden indirdiği diğer her şey (yazı tipleri, modeller, CDN'den ek addon'lar) ilk render'da
 `~/.cache/cinematic-3d-video` klasörüne kaydedilir; sonraki render'lar internetsiz de çalışır (`--no-cache` ile kapanır).
 
 ## Test
@@ -234,7 +235,7 @@ aynı istekleri skill'in iki sürümüyle (iki git ref'i), aynı modelle ve haf�
 - `evals/`: skill'in iki sürümünü aynı modelle karşılaştıran ölçüm aracı (`run.mjs`, `prompts.json`)
 - `templates/smoke-test.html`: araç zincirini doğrulayan test sahnesi
 - `templates/starter/`: Three.js başlangıç sahnesi (parlak nesne, halkalar, parçacıklar, bloom, kamera yolu, başlık);
-  `vendor/three` içinde Three.js r170 var, internet gerekmez
+  `vendor/three` içinde Three.js r170, `fonts/` içinde Inter ve JetBrains Mono var, internet gerekmez
 - `templates/blender/`: Blender şablonu (Cycles, varsa GPU)
 - `references/`: sahne sözleşmesi, sinematografi rehberi, denenmiş altı görünüm, sorun giderme, Blender notları
 - `examples/`: en üstteki sekiz örnek sahne (her birinin `preview.gif` dosyasıyla): kesmeli lansman filmi pulse,

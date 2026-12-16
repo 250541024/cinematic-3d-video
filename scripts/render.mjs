@@ -590,6 +590,9 @@ async function openSession(chromePath, { software, cpuCompositing, width, height
     if (m.sessionId !== sessionId) return;
     // Failed script/module/asset loads (e.g. the CDN is unreachable) are the most common reason a scene never becomes ready.
     if (m.method === 'Network.requestWillBeSent') urls.set(m.params.requestId, m.params.request.url);
+    // A cache miss for a request the page never sent is DevTools reading a stylesheet back from the cache (the CSS
+    // domain does that when the font check enables it), not a load of the scene.
+    else if (m.method === 'Network.loadingFailed' && m.params.errorText === 'net::ERR_CACHE_MISS' && !urls.has(m.params.requestId)) { /* ignore */ }
     else if (m.method === 'Network.loadingFailed' && !m.params.canceled) logErr('load failed', `${urls.get(m.params.requestId) || ''} (${m.params.errorText})`);
     else if (m.method === 'Network.responseReceived' && m.params.response.status >= 400 && !m.params.response.url.endsWith('/favicon.ico')) logErr('load failed', `${m.params.response.url} (HTTP ${m.params.response.status})`);
     else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !(m.params.entry.url || '').endsWith('/favicon.ico')) logErr('page log', `${m.params.entry.text} ${m.params.entry.url || ''}`.trim());
@@ -711,6 +714,71 @@ const QA = {
   loopMoving: 0.6,    // ... when those steps show clear motion: identical frames still differ by about 0.3 after
                       // compression at 320 px, so smaller steps cannot be told apart from a repeat
 };
+
+// Fonts the page's text asks for that this machine does not have. A system font ("Segoe UI", Consolas, Arial Black)
+// exists on some machines only; elsewhere the text is drawn in another font (the next one in the list, or one that
+// fontconfig substitutes on Linux) and the video changes from machine to machine. FONT_MARK tags one element per
+// font-family list among those with text of their own (hidden ones too: a title that fades in later); Chrome then
+// says which font it really drew each one with (CSS.getPlatformFontsForNode), which is compared with the first
+// family of the list. Generic families (sans-serif) are not checked: they never promise a particular font.
+const FONT_MARK = `(() => {
+  const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif',
+    'ui-monospace', 'ui-rounded', 'math', 'emoji', 'fangsong', '-apple-system', 'blinkmacsystemfont']);
+  const unquote = (f) => f.trim().replace(/^["']|["']$/g, '');
+  const seen = new Set(), out = [];
+  for (const el of document.body ? document.body.querySelectorAll('*') : []) {
+    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName)) continue;
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').replace(/\\s+/g, ' ').trim();
+    if (!own) continue;
+    const st = getComputedStyle(el);
+    if (st.display === 'none') continue;
+    const list = st.fontFamily.split(',').map(unquote).filter(Boolean);
+    if (!list.length || GENERIC.has(list[0].toLowerCase()) || seen.has(st.fontFamily)) continue;
+    seen.add(st.fontFamily);
+    el.setAttribute('data-c3v-font', String(out.length));
+    out.push({ family: list[0], text: own.slice(0, 40) });
+  }
+  return out;
+})()`;
+const normFont = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** [{ family, used, text }] for text drawn in another font than the first one its font-family list names; null when
+ * the check could not run. */
+async function missingFonts(S, verbose = false) {
+  const missing = [];
+  try {
+    const marked = await evaluate(S, FONT_MARK);
+    if (!marked.length) return [];
+    await S('DOM.enable');
+    await S('CSS.enable');
+    const { root } = await S('DOM.getDocument', { depth: 0 });
+    for (const [i, m] of marked.entries()) {
+      const { nodeId } = await S('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-c3v-font="${i}"]` });
+      if (!nodeId) continue;
+      const { fonts } = await S('CSS.getPlatformFontsForNode', { nodeId });
+      if (!fonts?.length) continue; // nothing laid out (e.g. inside a display: none parent)
+      const top = fonts.reduce((a, b) => (b.glyphCount > a.glyphCount ? b : a));
+      const want = normFont(m.family);
+      // An @font-face family may name its file differently ("Pop" for Poppins), so any web font counts for it.
+      const webFont = await evaluate(S, `[...document.fonts].some((f) => f.family.replace(/^["']|["']$/g, '').toLowerCase() === ${JSON.stringify(m.family.toLowerCase())} && f.status === 'loaded')`);
+      if (webFont ? !top.isCustomFont : (normFont(top.familyName) !== want && normFont(top.postScriptName || '').indexOf(want) !== 0)) {
+        missing.push({ family: m.family, used: top.familyName, text: m.text });
+      }
+    }
+  } catch (e) {
+    // The font check only warns: if Chrome cannot answer it (an older version, a DevTools error), skip it, never the render.
+    if (verbose) console.error(`[font check skipped] ${e.message}`);
+    return null;
+  } finally {
+    await evaluate(S, `document.querySelectorAll('[data-c3v-font]').forEach((e) => e.removeAttribute('data-c3v-font'))`).catch(() => {});
+    await S('CSS.disable').catch(() => {});
+    await S('DOM.disable').catch(() => {});
+  }
+  return missing;
+}
+const fontLines = (missing) => [...new Map(missing.map((f) => [`${f.family}>${f.used}`, f])).values()].map((f) =>
+  `"${f.family}" is not on this machine, so "${f.text}" is drawn in "${f.used}"; `
+  + 'ship the font with the scene (@font-face, as templates/starter/fonts/fonts.css does) so it looks the same everywhere');
 
 // Visible text in the page: one box per text node (union of its line boxes), with its effective opacity.
 const TEXT_PROBE = `(() => {
@@ -1466,6 +1534,10 @@ async function main() {
       }
     }
 
+    const fontReport = await missingFonts(probe.S, !!o.verbose);
+    const missingFontLines = fontReport ? fontLines(fontReport) : [];
+    if (!check) for (const line of missingFontLines) console.error(`Note: font ${line}`);
+
     if (check) {
       const mid = (t0 + t1) / 2;
       await evaluate(probe.S, `window.seek(${t0});`);
@@ -1474,6 +1546,9 @@ async function main() {
         die(`scene reported ${probe.errors.length} error(s):\n  - ${probe.errors.join('\n  - ')}`);
       }
       console.log(`OK  WebGL: ${glName}`);
+      for (const line of missingFontLines) console.log(`WARN  Fonts: ${line}`);
+      if (!fontReport) console.log('SKIP  Fonts: Chrome could not say which fonts it used (--verbose shows why)');
+      else if (!missingFontLines.length) console.log('OK  Fonts: every font the page asks for is available');
       console.log(`OK  Contract: window.__ready = true, window.seek(t) verified at ${t0}s and ${mid.toFixed(2)}s`);
       console.log(`OK  Duration: ${(t1 - t0).toFixed(2)}s (${t0}s..${t1}s)`);
       console.log('OK  No page errors or failed loads');

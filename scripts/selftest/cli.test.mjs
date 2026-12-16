@@ -106,6 +106,41 @@ test('Chrome starts without its own background traffic (updates, sync, metrics)'
   }
 });
 
+test('--check names fonts the page asks for that this machine does not have, hidden text included', () => {
+  const scene = writeScene('missing-font', `<!doctype html><meta charset=utf-8><body style="font-family: sans-serif">
+    <h1 style="font-family: 'C3V No Such Font', sans-serif">Missing title</h1><p style="opacity: 0; font-family: 'C3V Hidden Font', monospace">Later</p>
+    <p>Generic is fine</p><script>window.__duration = 1; window.seek = () => {}; window.__ready = true;</script>`);
+  const out = ok([scene, '--check', ...SIZE]);
+  assert.match(out, /WARN {2}Fonts: "C3V No Such Font" is not on this machine, so "Missing title" is drawn in "[^"]+"/);
+  assert.match(out, /WARN {2}Fonts: "C3V Hidden Font" is not on this machine, so "Later"/);
+  assert.doesNotMatch(out, /Generic is fine/);
+  assert.match(out, /OK {2}No page errors or failed loads/); // the font check itself causes no reported errors
+  const stills = run([scene, '--stills', '0', '--out', path.join(tmp, 'missing-font-stills'), ...SIZE]);
+  assert.equal(stills.code, 0, stills.out);
+  assert.match(stills.out, /Note: font "C3V No Such Font" is not on this machine/);
+});
+
+test('a font check that cannot run is skipped, and the render goes on', () => {
+  // The page breaks setAttribute, which the check needs to tag elements: the check fails inside Chrome.
+  const scene = writeScene('font-check-fails', `<!doctype html><meta charset=utf-8><body>
+    <h1 style="font-family: 'C3V No Such Font', sans-serif">Title</h1>
+    <script>Element.prototype.setAttribute = () => { throw new Error('no attributes here'); };
+    window.__duration = 1; window.seek = () => {}; window.__ready = true;</script>`);
+  const out = ok([scene, '--check', ...SIZE]);
+  assert.match(out, /SKIP {2}Fonts: Chrome could not say which fonts it used/);
+  assert.doesNotMatch(out, /WARN {2}Fonts|OK {2}Fonts/);
+  const stills = run([scene, '--stills', '0', '--out', path.join(tmp, 'font-check-fails-stills'), ...SIZE]);
+  assert.equal(stills.code, 0, stills.out);
+});
+
+test('the starter draws its text in the bundled fonts, so --check finds none missing', () => {
+  const dir = path.join(tmp, 'starter-fonts');
+  fs.cpSync(path.join(root, 'templates', 'starter'), dir, { recursive: true });
+  const out = ok([path.join(dir, 'index.html'), '--check', ...SIZE]);
+  assert.match(out, /OK {2}Fonts: every font the page asks for is available/);
+  assert.doesNotMatch(out, /WARN {2}Fonts/);
+});
+
 test('--start past the scene end, --end before --start and --end with --duration are reported clearly', () => {
   const scene = writeScene('range-errors', '<!doctype html><script>window.__duration=1;window.seek=()=>{};window.__ready=true;</script>');
   const past = run([scene, '--out', path.join(tmp, 'past.mp4'), '--start', '5', ...SIZE]);

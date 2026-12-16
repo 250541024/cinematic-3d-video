@@ -129,8 +129,10 @@ two sides must look clearly different.
 - HTML overlay (see the starter): font size in `vh` so it scales with any resolution; uppercase with wide letter-spacing for
   titles; a soft `text-shadow` in the accent colour ties it to the scene.
 - Fade in 0.5-1 s after the hero lands, hold at least 2 s, fade out before the clip ends. Keep text to 6 words or fewer per card.
-- Use web-safe or locally bundled fonts. Google Fonts via `<link>` works only when the render machine is online, and the
-  scene must wait for `document.fonts.ready` before `__ready`.
+- Use the bundled fonts (`Inter` for titles and captions, `JetBrains Mono` for code, data and HUDs; `fonts/fonts.css`
+  in the starter) or put your own `.woff2` next to them with an `@font-face` rule. "Web-safe" system fonts are not the
+  same everywhere: a Linux render machine usually has no Segoe UI, Arial Black or Consolas. Google Fonts via `<link>`
+  works only when the render machine is online.
 
 ## Seamless loops
 

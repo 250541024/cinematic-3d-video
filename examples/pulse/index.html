@@ -8,14 +8,15 @@
   html, body { margin: 0; height: 100%; background: #03050a; overflow: hidden; }
   canvas { display: block; }
   .t { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; white-space: nowrap; opacity: 0;
-    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #f2fbff; }
-  #kicker { top: 7vh; font: 600 2.1vh/1 Consolas, "Cascadia Mono", monospace; letter-spacing: .32em; text-indent: .32em; color: #8fefff; }
+    font-family: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #f2fbff; }
+  #kicker { top: 7vh; font: 600 2.1vh/1 "JetBrains Mono", Consolas, "Cascadia Mono", monospace; letter-spacing: .32em; text-indent: .32em; color: #8fefff; }
   #logo { top: 24vh; display: flex; justify-content: center; gap: 2.4vh; font-size: 19vh; font-weight: 800; line-height: 1; opacity: 1; }
   #logo span { opacity: 0; color: #eafcff; text-shadow: 0 0 1.2vh rgba(120,235,255,.7), 0 0 4.5vh rgba(45,226,255,.45); }
   #slogan { top: 65vh; font-size: 5.4vh; font-weight: 600; line-height: 1.1; }
   #slogan em { font-style: normal; color: #6ff0ff; }
-  #sub { top: 75vh; font: 500 2vh/1 Consolas, "Cascadia Mono", monospace; letter-spacing: .3em; text-indent: .3em; color: #a9c4d6; }
+  #sub { top: 75vh; font: 500 2vh/1 "JetBrains Mono", Consolas, "Cascadia Mono", monospace; letter-spacing: .3em; text-indent: .3em; color: #a9c4d6; }
 </style>
+<link rel="stylesheet" href="../../templates/starter/fonts/fonts.css">
 <script type="importmap">
 { "imports": {
     "three": "../../templates/starter/vendor/three/build/three.module.min.js",
@@ -127,7 +128,7 @@ function drawHeart(head, at, scaleX = 1, scaleY = 1) {
 }
 
 // ---- panels: an opaque glass slab with a canvas on it, so nothing behind a panel shows through its text -----------
-const W = 640, H = 360, MONO = 'Consolas, "Cascadia Mono", monospace', SANS = '"Segoe UI", Arial, sans-serif';
+const W = 640, H = 360, MONO = '"JetBrains Mono", Consolas, "Cascadia Mono", monospace', SANS = 'Inter, "Segoe UI", Arial, sans-serif';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
 const write = (g, text, x, y, size, color, font = MONO, weight = 500) => { g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.fillText(text, x, y); };
 const SOFT = 'rgba(200,225,240,0.85)';
