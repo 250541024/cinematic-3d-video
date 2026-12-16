@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="examples/pulse"><img src="examples/pulse/preview.webp" width="100%" alt="PULSE: hayali bir API izleme aracı için 12 saniyelik lansman filmi"></a><br>
-  <sub><a href="examples/pulse">PULSE</a>, hayali bir API izleme aracının lansman filmi: 12 saniye, beş çekim, tamamı kod. Yapan: <a href="https://github.com/250541024">@250541024</a>.</sub>
+  <img src="docs/pulse-tr.webp" width="100%" alt="PULSE: hayali bir API izleme aracı için 12 saniyelik lansman filmi"><br>
+  <sub>PULSE, hayali bir API izleme aracının lansman filmi: 12 saniye, üç çekim, tamamı kod. Yapan: <a href="https://github.com/250541024">@250541024</a>.</sub>
 </p>
 
 ## Hızlı başlangıç
@@ -52,7 +52,8 @@
   </tr>
 </table>
 
-Bir de müziğine göre hareket eden [`audio-reactive`](examples/audio-reactive) sahnesi var.
+Bir de müziğine göre hareket eden [`audio-reactive`](examples/audio-reactive) sahnesi ve PULSE için beş çekimli başka
+bir lansman filmi olan [`pulse`](examples/pulse) var.
 
 ## Kurulum
 

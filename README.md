@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="examples/pulse"><img src="examples/pulse/preview.webp" width="100%" alt="PULSE: a 12-second launch film for a made-up API monitoring tool"></a><br>
-  <sub><a href="examples/pulse">PULSE</a>, a launch film for a made-up API monitoring tool: 12 seconds, five shots, all code. By <a href="https://github.com/250541024">@250541024</a>.</sub>
+  <img src="docs/pulse-en.webp" width="100%" alt="PULSE: a 12-second launch film for a made-up API monitoring tool"><br>
+  <sub>PULSE, a launch film for a made-up API monitoring tool: 12 seconds, three shots, all code. By <a href="https://github.com/250541024">@250541024</a>.</sub>
 </p>
 
 ## Quick start
@@ -52,7 +52,8 @@
   </tr>
 </table>
 
-There is also [`audio-reactive`](examples/audio-reactive), a scene that pulses with your music.
+There is also [`audio-reactive`](examples/audio-reactive), a scene that pulses with your music, and
+[`pulse`](examples/pulse), another launch film for PULSE, with five shots.
 
 ## Install
 
