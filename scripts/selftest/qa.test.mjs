@@ -116,7 +116,9 @@ test('--qa-loop finds loops that jump or repeat a frame, and passes seamless and
     seamless: ['2 * Math.PI * t / D', []],
     eased: ['2 * Math.PI * (0.5 - 0.5 * Math.cos(Math.PI * t / D))', []], // stops at the seam: tiny steps there are fine
     jump: ['1.7 * Math.PI * t / D', [/the loop jumps/]],
-    hitch: ['2 * Math.PI * t / (D - 1 / 30)', [/the loop hitches: the last frame repeats the first/]], // back at the start one frame early
+    // Back at the start one frame early. Two turns, so a step is clearly more than the noise of compression (with one turn
+    // the seam was 0.42 and the limit 0.425, and macOS landed on the other side).
+    hitch: ['4 * Math.PI * t / (D - 1 / 30)', [/the loop hitches: the last frame repeats the first/]],
   };
   for (const [name, [angle, expected]] of Object.entries(cases)) {
     const f = path.join(tmp, `loop-${name}.mp4`);

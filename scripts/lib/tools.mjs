@@ -100,7 +100,9 @@ export function runDoctor() {
     };
     const encoders = list('-encoders'), filters = list('-filters');
     const has = (text, name) => new RegExp(`^\\s*\\S+\\s+${name.replace(/[-]/g, '\\$&')}\\s`, 'm').test(text);
-    const install = 'install a full FFmpeg build (e.g. gyan.dev "full" on Windows)';
+    // Homebrew's "ffmpeg" has no drawtext; "ffmpeg-full" does, but Homebrew does not put it on PATH.
+    const install = process.platform === 'darwin' ? 'run "brew install ffmpeg-full" and put "$(brew --prefix ffmpeg-full)/bin" first on PATH'
+      : 'install a full FFmpeg build (e.g. gyan.dev "full" on Windows)';
     report('ffmpeg encoder libx264', has(encoders, 'libx264'), has(encoders, 'libx264') ? 'MP4 (H.264)' : `needed for every MP4 render; ${install}`);
     report('ffmpeg encoder libvpx-vp9', has(encoders, 'libvpx-vp9'), has(encoders, 'libvpx-vp9') ? 'WebM output (.webm, transparent with --alpha)' : `needed for .webm output; ${install}`, { optional: true });
     report('ffmpeg encoder prores_ks', has(encoders, 'prores_ks'), has(encoders, 'prores_ks') ? 'transparent MOV (--alpha)' : `needed for --alpha .mov; ${install}`, { optional: true });

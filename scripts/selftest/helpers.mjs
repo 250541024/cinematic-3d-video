@@ -39,6 +39,8 @@ const colorTags = (file) => {
 };
 const BT709 = { color_range: 'tv', color_space: 'bt709', color_transfer: 'bt709', color_primaries: 'bt709' };
 const hasEncoder = (name) => (spawnSync('ffmpeg', ['-hide_banner', '-encoders'], { encoding: 'utf8' }).stdout || '').includes(name);
+/** false, or why a test of the --sheet labels is skipped: Homebrew's ffmpeg is built without drawtext. */
+const noDrawtext = !/\sdrawtext\s/.test(spawnSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).stdout || '') && 'this ffmpeg has no drawtext filter';
 /** Raw RGBA of the first frame (decoding VP9 with libvpx keeps the alpha plane). */
 const firstFrameRGBA = (file, w, h, decoder) => {
   const r = spawnSync('ffmpeg', ['-v', 'error', ...(decoder ? ['-c:v', decoder] : []), '-i', file, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 1 << 26 });
@@ -76,4 +78,4 @@ const runEval = (args, opts = {}) => {
 // Each test file runs in its own process with its own temporary folder.
 after(() => { fs.rmSync(tmp, { recursive: true, force: true }); });
 
-export { BT709, EXAMPLES, SIZE, canvasScene, colorTags, evalScript, evals, firstFrameRGBA, hasEncoder, here, meanVolume, ok, probe, qaChecks, qaJson, render, root, run, runEval, smoke, tmp, writeScene };
+export { BT709, EXAMPLES, SIZE, canvasScene, colorTags, evalScript, evals, firstFrameRGBA, hasEncoder, here, meanVolume, noDrawtext, ok, probe, qaChecks, qaJson, render, root, run, runEval, smoke, tmp, writeScene };

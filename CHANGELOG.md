@@ -16,6 +16,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `scripts` folder, not `render.mjs` alone. The modules have their own fast tests (`SELFTEST_FILES=lib`).
 
 ### Fixed
+- On macOS `--doctor` names the Homebrew package that has `drawtext` (`ffmpeg-full`). The self-test now runs on macOS too,
+  for every pull request.
 - `--qa` checks every text when several share their wording. Of two "200 OK" badges only one had its contrast measured,
   so an unreadable second one passed. They are now told apart and numbered in page order in messages and in
   `metrics.textContrast` (`"200 OK" #2`); texts with their own wording are reported as before.
