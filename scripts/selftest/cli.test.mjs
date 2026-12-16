@@ -86,6 +86,26 @@ test('doctor fails without libx264 and only warns about optional encoders and dr
   assert.match(none.out, /Toolchain is incomplete/);
 });
 
+test('Chrome starts without its own background traffic (updates, sync, metrics)', { skip: process.platform === 'win32' && 'needs a shell-script chrome' }, () => {
+  // A stand-in Chrome that writes down its arguments and exits: the render stops with "Chrome exited early".
+  const dir = fs.mkdtempSync(path.join(tmp, 'fake-chrome-'));
+  const argsFile = path.join(dir, 'args.txt');
+  const chrome = path.join(dir, 'chrome');
+  fs.writeFileSync(chrome, `#!/bin/sh\nprintf '%s\\n' "$@" > '${argsFile}'\nexit 3\n`, { mode: 0o755 });
+  const r = run([smoke, '--check'], { env: { ...process.env, CHROME_PATH: chrome } });
+  assert.notEqual(r.code, 0, r.out);
+  const args = fs.readFileSync(argsFile, 'utf8').split('\n');
+  for (const flag of ['--disable-background-networking', '--disable-component-update', '--disable-sync', '--metrics-recording-only', '--no-pings']) {
+    assert.ok(args.includes(flag), `${flag} missing from: ${args.join(' ')}`);
+  }
+  // Chrome honours only the last --disable-features, so there must be exactly one, holding every feature.
+  const features = args.filter((a) => a.startsWith('--disable-features='));
+  assert.equal(features.length, 1, `one --disable-features, got: ${features.join(' ')}`);
+  for (const f of ['OptimizationHints', 'OptimizationGuideModelDownloading', 'OptimizationGuideOnDeviceModel', 'MediaRouter', 'Translate']) {
+    assert.ok(features[0].split('=')[1].split(',').includes(f), `${f} missing from ${features[0]}`);
+  }
+});
+
 test('--start past the scene end, --end before --start and --end with --duration are reported clearly', () => {
   const scene = writeScene('range-errors', '<!doctype html><script>window.__duration=1;window.seek=()=>{};window.__ready=true;</script>');
   const past = run([scene, '--out', path.join(tmp, 'past.mp4'), '--start', '5', ...SIZE]);
