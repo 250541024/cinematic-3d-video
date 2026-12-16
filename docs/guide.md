@@ -22,8 +22,8 @@ node scripts/render.mjs --doctor
 # 2. render 2 seconds of a test scene
 node scripts/render.mjs templates/smoke-test.html --out smoke.mp4 --duration 2 --width 640 --height 360
 
-# 3. copy the starter scene and look at a few frames
-cp -r templates/starter my-video
+# 3. make a folder with the starter scene and look at a few frames
+node scripts/render.mjs --init my-video
 node scripts/render.mjs my-video/index.html --stills 0,3,5.6,7.5 --out my-video/stills
 
 # 4. render the full video

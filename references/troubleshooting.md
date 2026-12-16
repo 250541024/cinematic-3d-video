@@ -157,6 +157,8 @@ checks came to their limits.
   (`node scripts\render.mjs templates\starter\index.html --out video.mp4`). Install tools with
   `winget install OpenJS.NodeJS.LTS` and `winget install Gyan.FFmpeg`, then open a new terminal.
 - **macOS:** `brew install node ffmpeg`; Chrome is found under `/Applications`.
+  Homebrew's `ffmpeg` has no `drawtext`, so `--sheet` has no time labels; everything else works. For the labels, run
+  `brew install ffmpeg-full` and put `$(brew --prefix ffmpeg-full)/bin` first on PATH.
 - **Linux/containers:** install `google-chrome` or `chromium`; running as root adds `--no-sandbox` automatically. Without a
   GPU the renderer falls back to SwiftShader (works, slowly).
 - Set `CHROME_PATH` to use a specific browser binary.

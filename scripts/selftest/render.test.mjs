@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { BT709, EXAMPLES, SIZE, canvasScene, colorTags, evalScript, evals, firstFrameRGBA, hasEncoder, here, meanVolume, ok, probe, qaChecks, qaJson, render, root, run, runEval, smoke, tmp, writeScene } from './helpers.mjs';
+import { BT709, EXAMPLES, SIZE, canvasScene, colorTags, evalScript, evals, firstFrameRGBA, hasEncoder, here, meanVolume, noDrawtext, ok, probe, qaChecks, qaJson, render, root, run, runEval, smoke, tmp, writeScene } from './helpers.mjs';
 
 test('video render: size, fps, frame count', () => {
   const f = path.join(tmp, 'plain.mp4');
@@ -200,7 +200,7 @@ test('stills and contact sheet', () => {
   assert.deepEqual(fs.readdirSync(d).sort(), ['frame_000.00s.png', 'frame_000.50s.png', 'frame_001.00s.png', 'sheet.png']);
 });
 
-test('--sheet labels the stills and is written for a single still too', () => {
+test('--sheet labels the stills and is written for a single still too', { skip: noDrawtext }, () => {
   // On Windows drawtext crashed without a font file and the sheet silently lost its labels; one still wrote no sheet.
   const scene = writeScene('sheet-white', '<!doctype html><body style="margin:0;background:#fff"><script>window.__duration=1;window.seek=()=>{};window.__ready=true;</script>');
   const labelled = (file, w, h) => {
@@ -221,7 +221,7 @@ test('--sheet labels the stills and is written for a single still too', () => {
   assert.ok(firstFrameRGBA(path.join(d, 'sheet.png'), 320, 180)(300, 160)[0] > 250, 'rest of the cell is the white still');
 });
 
-test('--sheet labels are as large on portrait stills as on landscape ones, relative to the cell width', () => {
+test('--sheet labels are as large on portrait stills as on landscape ones, relative to the cell width', { skip: noDrawtext }, () => {
   // Height of the label's grey box: rows near the top left where some pixel is grey (black at 50% over the white
   // still); the white letters inside the box are skipped that way.
   const scene = writeScene('sheet-white-2', '<!doctype html><body style="margin:0;background:#fff"><script>window.__duration=1;window.seek=()=>{};window.__ready=true;</script>');

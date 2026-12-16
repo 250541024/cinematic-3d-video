@@ -32,6 +32,7 @@ line with the folder of your install.
 | Module | What it does |
 |---|---|
 | `cli.mjs` | Known options, parsing, sizes, still names |
+| `init.mjs` | `--init`: copies the starter into a new folder |
 | `server.mjs` | Static server for the scene folder |
 | `tools.mjs` | Finds Chrome, ffmpeg and Blender; `--doctor` |
 | `chrome.mjs` | Starts and stops Chrome, DevTools client, page sessions, `--workers auto` |

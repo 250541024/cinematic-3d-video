@@ -55,5 +55,32 @@ jobs:
       - name: Self-test (command line, rendering, helpers)
         run: node scripts/selftest.mjs
         env:
-          SELFTEST_FILES: cli,render,unit
+          SELFTEST_FILES: cli,lib,render,unit
+          SELFTEST_TIMEOUT: 600
+
+  # Nobody on the project has a Mac, so this job is the only check there. Homebrew's plain ffmpeg is used on purpose: it
+  # is what the README tells people to install. The runner is slow (all files took 37 min), so like on Windows it runs
+  # the platform-dependent files, plus a few picture and text checks, whose measurements can differ a little there.
+  test-macos:
+    if: github.ref_type != 'tag'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: brew install ffmpeg
+      - name: Toolchain check
+        run: node scripts/render.mjs --doctor
+      - name: Self-test (command line, rendering, helpers)
+        run: node scripts/selftest.mjs
+        env:
+          SELFTEST_FILES: cli,lib,render,unit
+          SELFTEST_TIMEOUT: 600
+      - name: Self-test (a few QA checks)
+        run: node scripts/selftest.mjs --test-name-pattern="--qa-loop finds|same wording|hides"
+        env:
+          SELFTEST_FILES: qa
           SELFTEST_TIMEOUT: 600

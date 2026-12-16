@@ -44,7 +44,9 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
    should get a result of the same quality.
 2. **Read the guides, then start from the starter.** Before writing any scene, on either path, read
    `references/cinematography.md` in full, and in `references/looks.md` the table and the one look the brief points to
-   (six tested looks with exact values). Skipping them is how a video ends up looking like a tech demo. For Three.js, copy `templates/starter/` into the working directory (`cp -r`) and edit `index.html`.
+   (six tested looks with exact values). Skipping them is how a video ends up looking like a tech demo. For Three.js, run
+   `node <skill-dir>/scripts/render.mjs --init <folder>`: it copies `templates/starter/` into a new folder of the working
+   directory. Edit `index.html` there.
    It already has the renderer, tone mapping, studio reflections, bloom, shadows, seeded particles, a camera path,
    an HTML title overlay and the timeline hook. Replace the hero object, palette, camera path and text; keep the plumbing.
 3. **Verify the contract and look at stills before rendering video.** Run `--check` first to confirm WebGL,
