@@ -10,6 +10,10 @@ node scripts/render.mjs --doctor   # checks Node, ffmpeg, ffprobe, encoders, dra
 node scripts/selftest.mjs          # end-to-end tests, about 2-4 minutes, no network needed
 ```
 
+The self-test renders real videos and checks frame counts, motion blur, parallel workers, the transparent WebM, sound, the
+contact sheet, the `--qa` checks, the offline cache and the error messages. CI also renders the starter scene and attaches
+its stills to the run, so you can see the look.
+
 Run both before opening a pull request; CI runs the same commands on Linux, and on Windows the command-line,
 rendering and helper tests (`SELFTEST_FILES=cli,render,unit`): without a GPU its software WebGL is too slow for the
 rest. On a slow machine `SELFTEST_TIMEOUT=600` gives each render 600 s instead of 180 s.
@@ -30,7 +34,8 @@ line with the folder of your install.
   `scripts/selftest/` that would fail without your change. The tests are split by area (`blender`, `cli`, `render`, `media`,
   `qa`, `unit`), share `helpers.mjs`, and `scripts/selftest.mjs` runs the files in parallel; pass
   `--test-name-pattern="..."` to run some of them, or `SELFTEST_CONCURRENCY=1` for one file at a time.
-- Update the README and `references/` when a user-visible option changes.
+- When a user-visible option changes, update `docs/guide.md`, `docs/guide.tr.md` and `references/`. Keep both READMEs short:
+  they are the front page, details go in the guide.
 - A change meant to make the skill cheaper, faster or better (`SKILL.md`, `references/`, the starter) should come
   with numbers: run `evals/run.mjs` on the main branch and on yours with the same model (see
   [evals/README.md](evals/README.md); it costs money, so start with `--dry-run`).

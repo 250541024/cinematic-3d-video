@@ -3,50 +3,61 @@
 [![CI](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/cinematic-3d-video/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cumalibilgic/cinematic-3d-video)](https://github.com/cumalibilgic/cinematic-3d-video/releases)
 [![License: MIT](https://img.shields.io/github/license/cumalibilgic/cinematic-3d-video)](LICENSE)
-![Node 22+](https://img.shields.io/badge/node-22%2B-339933)
-![npm dependencies: 0](https://img.shields.io/badge/npm%20dependencies-0-brightgreen)
 
-**Type one sentence, get a rendered 3D video.** Ask Claude for *"a 10-second cinematic intro for AURORA with glowing
-rings, vertical 1080x1920"* and this skill has it write the scene, render it frame by frame and hand you an MP4.
+**Type one sentence, get a rendered 3D video.** A [Claude skill](https://docs.claude.com) that writes a 3D scene as
+code, renders it frame by frame and hands you an MP4.
+
+[Türkçe](README.tr.md) · [Install](#install) · [What to ask](#what-to-ask) · [Guide](docs/guide.md) · [Changelog](CHANGELOG.md)
 
 ![PULSE: a 12-second launch film for an API monitoring tool](examples/pulse/preview.gif)
 
-<sub>`examples/pulse`, by [@250541024](https://github.com/250541024): a 12 s launch film with five shots, made from one scene.</sub>
+<sub>[`examples/pulse`](examples/pulse), a 12-second launch film with five shots, by [@250541024](https://github.com/250541024).</sub>
 
-| Logo and title reveal | Product turntable | Camera fly-through |
-|---|---|---|
-| ![Logo and title reveal](examples/title-reveal/preview.gif) | ![Product turntable](examples/product-turntable/preview.gif) | ![Camera fly-through](examples/fly-through/preview.gif) |
+## Examples
 
-| Kinetic typography | 3D title from cubes | Animated data | Vertical social ad (1080x1920) |
-|---|---|---|---|
-| ![Kinetic typography](examples/kinetic-type/preview.gif) | ![3D title from cubes](examples/3d-title/preview.gif) | ![Animated data](examples/data-bars/preview.gif) | ![Vertical social ad](examples/vertical-social/preview.gif) |
+<table>
+  <tr>
+    <td align="center"><a href="examples/title-reveal"><img src="examples/title-reveal/preview.gif" width="190" alt="Logo and title reveal"></a><br><sub>Title reveal</sub></td>
+    <td align="center"><a href="examples/product-turntable"><img src="examples/product-turntable/preview.gif" width="190" alt="Product turntable"></a><br><sub>Product turntable</sub></td>
+    <td align="center"><a href="examples/fly-through"><img src="examples/fly-through/preview.gif" width="190" alt="Camera fly-through"></a><br><sub>Camera fly-through</sub></td>
+    <td align="center" rowspan="2"><a href="examples/vertical-social"><img src="examples/vertical-social/preview.gif" width="155" alt="Vertical social ad"></a><br><sub>Vertical ad</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="examples/kinetic-type"><img src="examples/kinetic-type/preview.gif" width="190" alt="Kinetic typography"></a><br><sub>Kinetic typography</sub></td>
+    <td align="center"><a href="examples/3d-title"><img src="examples/3d-title/preview.gif" width="190" alt="3D title built from cubes"></a><br><sub>3D title</sub></td>
+    <td align="center"><a href="examples/data-bars"><img src="examples/data-bars/preview.gif" width="190" alt="Animated data"></a><br><sub>Animated data</sub></td>
+  </tr>
+</table>
 
-<sub>Rendered with this skill (`examples/`, the ones in the tables 5 s each at 960x540 or 540x960 with `--scale 2`), shown here as small GIFs.</sub>
-
-A [Claude skill](https://docs.claude.com) that teaches Claude to make **3D-animation-style videos** (logo and title
-reveals, product showcases, abstract motion graphics, camera fly-throughs) by writing a Three.js scene as code,
-rendering it frame by frame in headless Chrome and encoding it with ffmpeg. A headless Blender path is included for
-photoreal work.
-
-Türkçe açıklama: [README.tr.md](README.tr.md)
-
-```
-scene.html (Three.js)  --window.seek(t)-->  scripts/render.mjs  -->  headless Chrome  -->  ffmpeg  -->  video.mp4
-```
-
-The renderer steps a virtual clock rather than recording in real time, so output is deterministic and heavy scenes
-never stutter. It has **no npm dependencies**: Node 22+, ffmpeg and Chrome/Edge are all it needs.
+There is also [`audio-reactive`](examples/audio-reactive), a scene that pulses with your music.
 
 ## Install
 
-In Claude Code, install the **plugin**. Use the skill folder instead only if you want to edit the skill or stay on a
-release, and never both: Claude would see the skill twice. The plugin and `git clone` follow `main`, where finished work
-lands between [releases](https://github.com/cumalibilgic/cinematic-3d-video/releases); the zip is the latest release.
-
-**Claude Code, as a plugin** (recommended). Run this inside Claude Code:
+Run this inside Claude Code:
 
 ```
 /plugin install cinematic-3d-video --marketplace cumalibilgic/cinematic-3d-video
+```
+
+You also need these tools on your computer:
+
+| Tool | Windows | macOS |
+|---|---|---|
+| Node.js 22+ | `winget install OpenJS.NodeJS.LTS` | `brew install node` |
+| ffmpeg | `winget install Gyan.FFmpeg` | `brew install ffmpeg` |
+| Chrome or Edge | Edge is already there | `brew install --cask google-chrome` |
+| Blender 4.x or 5.x (optional, for photoreal work) | `winget install BlenderFoundation.Blender` | [blender.org](https://www.blender.org/download/) |
+
+Open a new terminal afterwards. A GPU is not required, but it makes rendering much faster.
+
+<details>
+<summary><b>Update the plugin, or install it on an older Claude Code</b></summary>
+
+To update, run these and restart Claude Code:
+
+```bash
+claude plugin marketplace update cinematic-3d-video
+claude plugin update cinematic-3d-video@cinematic-3d-video
 ```
 
 On Claude Code older than 2.1.275, add the marketplace first:
@@ -56,14 +67,23 @@ On Claude Code older than 2.1.275, add the marketplace first:
 /plugin install cinematic-3d-video@cinematic-3d-video
 ```
 
-To update later, refresh the marketplace, then the plugin, and restart Claude Code:
+</details>
 
-```bash
-claude plugin marketplace update cinematic-3d-video
-claude plugin update cinematic-3d-video@cinematic-3d-video
-```
+<details>
+<summary><b>Claude.ai or the desktop app</b></summary>
 
-**Claude Code, as a skill folder:**
+Download [`cinematic-3d-video.zip`](https://github.com/cumalibilgic/cinematic-3d-video/releases/latest/download/cinematic-3d-video.zip)
+from the latest release and upload it under *Settings, Capabilities, Skills*. The skill needs a session that can run
+Node, ffmpeg and Chrome, so it works best in Claude Code or a desktop session with code execution.
+
+To build the zip yourself, zip the `cinematic-3d-video` folder; the zip must contain that folder with `SKILL.md` inside.
+
+</details>
+
+<details>
+<summary><b>As a skill folder, to edit the skill or stay on a release</b></summary>
+
+Use this instead of the plugin, not next to it: Claude would see the skill twice.
 
 ```bash
 # macOS / Linux
@@ -72,21 +92,21 @@ git clone https://github.com/cumalibilgic/cinematic-3d-video ~/.claude/skills/ci
 git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.claude\skills\cinematic-3d-video"
 ```
 
-Run `git pull` in that folder to update. To stay on the latest release instead of `main`, run this there (and again after
-`git fetch` to move to a newer one):
+Run `git pull` in that folder to update. The plugin and `git clone` follow `main`, where finished work lands between
+[releases](https://github.com/cumalibilgic/cinematic-3d-video/releases). To stay on the latest release, run this in the
+folder, and again after `git fetch` to move to a newer one:
 
 ```bash
 git checkout "$(git describe --tags --abbrev=0 origin/main)"
 ```
 
-**Claude.ai / desktop app:** download
-[`cinematic-3d-video.zip`](https://github.com/cumalibilgic/cinematic-3d-video/releases/latest/download/cinematic-3d-video.zip)
-from the latest release and upload it under *Settings, Capabilities, Skills*. To build it yourself, zip the
-`cinematic-3d-video` folder (the zip must contain that folder with `SKILL.md` inside). The skill needs a session that can run Node, ffmpeg and
-Chrome, so it works best in Claude Code or a desktop session with code execution.
+</details>
 
-**Antigravity (App, CLI, IDE):** `SKILL.md` follows the open Agent Skills format and is discovered automatically when
-cloned into Antigravity's global skills folder (or `.agents/skills/cinematic-3d-video` inside a workspace):
+<details>
+<summary><b>Antigravity (App, CLI, IDE)</b></summary>
+
+`SKILL.md` follows the open Agent Skills format. Antigravity finds it in its global skills folder, or in
+`.agents/skills/cinematic-3d-video` inside a workspace:
 
 ```bash
 # macOS / Linux
@@ -95,10 +115,11 @@ git clone https://github.com/cumalibilgic/cinematic-3d-video ~/.gemini/config/sk
 git clone https://github.com/cumalibilgic/cinematic-3d-video "$env:USERPROFILE\.gemini\config\skills\cinematic-3d-video"
 ```
 
+</details>
+
 ## What to ask
 
-Once the skill is installed you don't need the commands below; describe the video and Claude runs them. Some
-prompts to start from:
+Describe the video; Claude runs the commands. Some prompts to start from:
 
 - *"Make a 10-second cinematic 3D intro for 'AURORA' with glowing rings and a slow camera orbit, vertical 1080x1920."*
 - *"A 6-second product turntable of a glossy black wireless earbud case on a reflective floor, soft studio light."*
@@ -106,189 +127,38 @@ prompts to start from:
 - *"A transparent logo sting for 'NOVA' I can drop over my YouTube videos."*
 - *"An abstract loop that pulses with `track.mp3`, square format for Instagram."*
 
-Claude reviews a contact sheet of stills before the full render, so you can steer the look ("warmer light", "slower
-camera") before waiting for the final video.
+Claude looks at a sheet of still frames before the full render, so you can steer the look early ("warmer light",
+"slower camera").
+
+## How it works
+
+```
+scene.html (Three.js)  -->  headless Chrome, one frame at a time  -->  ffmpeg  -->  video.mp4
+```
+
+The renderer steps a virtual clock instead of recording in real time, so a heavy scene takes longer to render but never
+stutters. It has no npm dependencies. For photoreal work there is a headless Blender path.
 
 ## Made with cinematic-3d-video
 
-Videos people have made with this skill:
+<table>
+  <tr>
+    <td width="400"><img src="https://github.com/user-attachments/assets/0bfd4584-9e16-4e26-b852-092b5c7579d4" width="380" alt="RepoDNA promo video"></td>
+    <td><b><a href="https://github.com/Cihanak1/RepoDNA">RepoDNA</a> promo</b> by <a href="https://github.com/Cihanak1">@Cihanak1</a><br>30 seconds, in 16:9 and 4:5 (<a href="https://github.com/cumalibilgic/cinematic-3d-video/issues/47">#47</a>)</td>
+  </tr>
+</table>
 
-| | |
-|---|---|
-| <img src="https://github.com/user-attachments/assets/0bfd4584-9e16-4e26-b852-092b5c7579d4" width="400" alt="RepoDNA promo video"> | **[RepoDNA](https://github.com/Cihanak1/RepoDNA) promo** by [@Cihanak1](https://github.com/Cihanak1)<br>30 s, 1920x1080 at 30 fps, plus a 1080x1350 (4:5) cut for mobile; `--scale 2` and motion blur, no `--qa` warnings. Rendered on Windows 11 with Microsoft Edge (GPU WebGL). ([#47](https://github.com/cumalibilgic/cinematic-3d-video/issues/47)) |
+Made one? [Open an issue](https://github.com/cumalibilgic/cinematic-3d-video/issues/new) with a link or a GIF, and it can
+be added here.
 
-Made one? Open an issue with a link or a GIF and a line about it, and it can be added here.
+## More
 
-## Requirements
+- [Guide](docs/guide.md): render by hand, every common option, the examples, what is in the repository, known limits
+- [Page contract](references/contract.md): render your own web page, with or without Three.js
+- [Troubleshooting](references/troubleshooting.md): black frames, slow renders, QA warnings
+- [Contributing](CONTRIBUTING.md): tests and pull requests
 
-| Tool | Version | Windows | macOS |
-|---|---|---|---|
-| Node.js | 22+ | `winget install OpenJS.NodeJS.LTS` | `brew install node` |
-| ffmpeg | any recent | `winget install Gyan.FFmpeg` | `brew install ffmpeg` |
-| Chrome or Edge | any recent | Edge ships with Windows; Chrome from google.com/chrome | `brew install --cask google-chrome` |
-| Blender (optional) | 4.x or 5.x | `winget install BlenderFoundation.Blender` | blender.org |
+Thanks to [@250541024](https://github.com/250541024) and [@EmreCansever](https://github.com/EmreCansever) for their
+contributions.
 
-A GPU is not required but makes rendering much faster. The log prints which WebGL renderer was used.
-
-Three.js r170 is vendored in `templates/starter/vendor/three`, so the starter and the examples render without
-internet. So are two fonts, Inter and JetBrains Mono (`templates/starter/fonts`, SIL OFL), so text looks the same on
-every machine; `--check` warns when a scene asks for a font the machine does not have. Anything else a scene downloads from another site (fonts, models, extra addons from a CDN) is cached in
-`~/.cache/cinematic-3d-video` on the first render, so later renders work offline. `--no-cache` turns this off.
-
-## Quick start
-
-```bash
-# 1. check that the required local tools are available
-node scripts/render.mjs --doctor
-
-# 2. prove WebGL and encoding work (2 seconds of video)
-node scripts/render.mjs templates/smoke-test.html --out smoke.mp4 --duration 2 --width 640 --height 360
-
-# 3. copy the starter scene and look at a few frames
-cp -r templates/starter my-video
-node scripts/render.mjs my-video/index.html --stills 0,3,5.6,7.5 --out my-video/stills
-
-# 4. render the full video (2x supersampling for smooth edges)
-node scripts/render.mjs my-video/index.html --out my-video/video.mp4 --scale 2
-
-# live preview in a browser tab (real-time loop)
-node scripts/render.mjs my-video/index.html --serve
-```
-
-More options (all in `node scripts/render.mjs --help`):
-
-```bash
-# check the scene contract (WebGL, __ready, seek, no page errors or failed loads) without rendering anything
-node scripts/render.mjs my-video/index.html --check
-
-# size presets: 720p, 1080p (default), 1440p, 4k, vertical / reels / shorts (1080x1920),
-# portrait (1080x1350, a 4:5 feed post), square, or WxH;
-# --width/--height still override it
-node scripts/render.mjs my-video/index.html --out reel.mp4 --size vertical
-
-# all stills in one image, to review a scene with a single look; with --qa, stills with a warning are framed in red
-node scripts/render.mjs my-video/index.html --stills 0,2,4,6 --sheet --qa --out my-video/stills
-
-# automatic checks: black, too dark or blown-out frames, frozen or flickering stretches, text outside the safe area
-# or too low in contrast to read;
-# warnings only (QA WARN lines and video.mp4.qa.json), --qa-strict makes them exit 1,
-# --qa-allow flicker@2-3 accepts an effect the scene means to have, --qa-loop checks that a loop has no visible seam
-node scripts/render.mjs my-video/index.html --out video.mp4 --qa
-
-# cinematic motion blur: 8 sub-frames per frame, shutter open for half a frame
-node scripts/render.mjs my-video/index.html --out video.mp4 --blur 8 --shutter 0.5
-
-# use every core: 4 Chrome instances render different parts of the video, then they are joined;
-# --workers auto picks 1-4 from the CPU count, the length and free memory (4 was fastest in our tests)
-node scripts/render.mjs my-video/index.html --out video.mp4 --workers 4
-
-# transparent background (WebM VP9, or .mov for ProRes 4444): for overlays and logo stings
-node scripts/render.mjs my-video/index.html --out logo.webm --alpha --query alpha
-
-# numbered PNG frames for After Effects, Premiere or DaVinci (frame_00000.png, ...; RGBA with --alpha)
-node scripts/render.mjs my-video/index.html --out frames/frame_%05d.png
-
-# soundtrack: muxed in, and its loudness (rms/low/mid/high) is available to the scene as audio(t);
-# --audio-start 30 starts the track at its 30th second (the chorus), --audio-fade 1.5 fades the music out over the
-# last 1.5 s instead of cutting it off
-node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --audio-start 30 --audio-fade 1.5
-# --sfx cues.json adds sound effects at scene times ([{ "file": "hit.wav", "at": 2.5 }]), --loudnorm sets -14 LUFS
-node scripts/render.mjs my-video/index.html --out video.mp4 --audio track.mp3 --sfx cues.json --loudnorm
-
-# extra files next to the video: video.poster.png (the frame at 4 s, uncompressed, for a cover image)
-# and video.gif (a looping preview, 15 fps, long side 640 px)
-node scripts/render.mjs my-video/index.html --out video.mp4 --poster 4 --gif
-
-# a scene that loads a large model or many textures: wait up to 180 s for window.__ready (default 60)
-node scripts/render.mjs my-video/index.html --out video.mp4 --timeout 180
-
-# where Chrome composites the page; WebGL stays on the GPU. The default (auto) switches to the CPU by itself when
-# screenshots are slow; force one side with gpu or cpu (CPU: 8-12x faster on an AMD laptop, 1.5-2x slower on NVIDIA)
-node scripts/render.mjs my-video/index.html --out video.mp4 --compositing gpu
-
-# live preview on another port (--port 0 picks a free one), and the renderer's version
-node scripts/render.mjs my-video/index.html --serve --port 8080
-node scripts/render.mjs --version
-```
-
-## Testing
-
-```bash
-node scripts/selftest.mjs     # 2-4 minutes (the test files run in parallel); needs Node, ffmpeg and Chrome, no network
-```
-
-It renders real videos and checks frame counts, motion blur, parallel workers, the transparent WebM, audio
-muxing and the analysed loudness, the contact sheet, the `--qa` checks, the offline cache and the error paths. GitHub Actions runs it
-on every push (on Linux, and the platform-dependent part on Windows) and also renders the starter scene, attaching its stills to the run so you can see the look.
-
-To measure what a change to the skill does to cost, time and the videos, `evals/run.mjs` runs the same requests
-through two versions (git refs) with the same model, each in an empty project folder with memory isolated. It calls
-the real model, so it costs money; start with `--dry-run`. See [evals/README.md](evals/README.md).
-
-To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## What is in the box
-
-```
-SKILL.md                    instructions Claude follows (workflow, scene rules, when to use Blender)
-.claude-plugin/             marketplace.json, so Claude Code can install this repository as a plugin
-scripts/render.mjs          deterministic renderer: Chrome DevTools + ffmpeg, no dependencies
-scripts/selftest.mjs        end-to-end tests (node scripts/selftest.mjs); the tests are in scripts/selftest/
-evals/                      compares two versions of the skill on the same prompts and model (cost, time, videos)
-templates/smoke-test.html   dependency-free WebGL scene that checks the toolchain
-templates/starter/          Three.js starter: glossy hero, rings, particles, bloom, camera path, HTML title
-                            (vendor/three holds Three.js r170, so it renders offline; fonts/ holds Inter
-                            and JetBrains Mono, so text looks the same everywhere)
-templates/blender/          headless Blender template (Cycles, GPU if available)
-references/                 page contract, cinematography guide, six tested looks, troubleshooting, Blender notes
-examples/                   the eight scenes shown at the top (each with its preview.gif): pulse (a launch
-                            film with cuts), title-reveal, product-turntable, fly-through,
-                            kinetic-type (words built letter by letter),
-                            3d-title (a 3D title built from cubes, checked by --qa like HTML text),
-                            data-bars (bars and counters that grow, labels that follow the 3D bars) and
-                            vertical-social (a 1080x1920 product ad ending on a call-to-action card), plus
-                            audio-reactive, which pulses with the --audio track (and still animates without one)
-```
-
-The examples share the starter's `lib/`, so render them from the repository root with `--root .`:
-
-```bash
-node scripts/render.mjs examples/title-reveal/index.html --root . --out title.mp4
-node scripts/render.mjs examples/audio-reactive/index.html --root . --audio track.mp3 --out pulse.mp4
-node scripts/render.mjs examples/vertical-social/index.html --root . --size vertical --out social.mp4
-```
-
-To use one outside this repository, copy `templates/starter/`, replace its `index.html` with the example's and change every `../../templates/starter/` in it to `./`.
-
-## The page contract in one paragraph
-
-Any web page that defines `window.seek(t)` (draw the frame for time `t` in seconds, synchronously),
-`window.__duration` and sets `window.__ready = true` can be rendered, whether it uses Three.js, plain WebGL, Canvas,
-SVG or a GSAP timeline. Everything animated must be a pure function of `t`. See `references/contract.md`.
-
-## Status and limitations
-
-- The render pipeline and the animation helpers are covered by `scripts/selftest.mjs` (run in CI).
-- The Three.js starter scene's look (exposure, bloom, materials, camera path, title legibility) was tuned by eye on
-  real renders (Chrome 158, NVIDIA GPU through ANGLE/D3D11). Other GPUs or software WebGL can differ slightly, so look
-  at a few stills first.
-- Motion blur multiplies render time by the `--blur` value (use it for the final render only); blur is averaged in
-  gamma space, which is fine for typical motion.
-- `--alpha` makes the *page* background transparent; the scene must render without an opaque background too. The
-  starter does this with `--query alpha` (or `createStage({ alpha: true })`): no background, floor or fog, and no
-  bloom, because the bloom pass would make the background opaque again. The self-test checks a transparent corner and
-  an opaque hero on the starter, and the same for a plain WebGL page (the smoke test with `?alpha`).
-- The viewport must be at least 160 px tall; shorter ones make headless Chrome hang, so the renderer refuses them.
-- The Blender template runs on Blender 5.3 (Cycles through OptiX on an NVIDIA GPU, about 4-5 s per 800x450 frame at
-  24 samples); below is its unchanged output. It has also run on an AMD GPU (HIP) and on the CPU (`--device cpu`, about
-  3x slower than that AMD GPU), and on Blender 4.2 LTS and 4.5 LTS with the same picture. Render `--frames 2` first on a
-  new machine.
-
-  ![Blender template output](templates/blender/preview.gif)
-
-## License
-
-MIT, see [LICENSE](LICENSE).
-
-If this skill saved you time, a ⭐ on the repository helps other people find it. Made something with it?
-Open an issue with the video or GIF; good renders may be added to the examples.
+MIT licensed, see [LICENSE](LICENSE). If this skill saved you time, a ⭐ helps other people find it.
