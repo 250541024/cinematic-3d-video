@@ -159,7 +159,7 @@ buraya eklenebilir.
 - [Sorun giderme](references/troubleshooting.md) (İngilizce): siyah kareler, yavaş render, QA uyarıları
 - [Katkıda bulunma](CONTRIBUTING.md) (İngilizce): testler ve pull request'ler
 
-[@250541024](https://github.com/250541024), [@EmreCansever](https://github.com/EmreCansever) ve
-[@Ohualtex](https://github.com/Ohualtex): katkılarınız için teşekkürler.
+[@250541024](https://github.com/250541024), [@EmreCansever](https://github.com/EmreCansever),
+[@Ohualtex](https://github.com/Ohualtex) ve [@Cihanak1](https://github.com/Cihanak1): katkılarınız için teşekkürler.
 
 MIT lisanslıdır, bkz. [LICENSE](LICENSE). Bu skill işine yaradıysa bir ⭐ başkalarının da onu bulmasına yardım eder.
