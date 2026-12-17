@@ -61,8 +61,9 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
    Register 3D text with `trackText(mesh, label, camera)` from `lib/stage.js` so it is checked too, and UI panels with text
    on them with `{ panel: true }` as the last argument, so objects passing in front are reported. Name an effect you
    mean (a strobe, a held frame) with `--qa-allow flicker@2-3`. For a video meant to loop, add `--qa-loop`.
-   Read only `sheet.png` (all stills in one image, labelled with their times): it costs far fewer tokens than five
-   full-size PNGs. Open a single full-size still from the same folder only to judge fine detail such as small text.
+   **Look only at `sheet.png`** (all stills in one image, labelled with their times), also after every fix: each image you
+   open costs tokens for the rest of the session. Open a full-size still only when `--qa` warns about its text or the sheet
+   cannot show a detail you must judge, and then one or two per round, not all of them.
    Fix composition, exposure, colour and text legibility here. A still takes a second or two; a full render takes minutes.
 4. **Render once.** Pick the settings, then render the whole video:
    ```bash
@@ -74,8 +75,9 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
    **Estimate before a long render**, on either path: frames x seconds per frame, measured on two or three frames at the
    final settings from different moments. Over about 10 minutes, tell the user the estimate and a faster option, show a
    still and wait for their OK; if nobody can answer, take the faster option and say so. Run it in the background and report progress.
-5. **Verify the file, not the log.** `ffprobe` for duration, size and fps; pull two or three frames out of the MP4
-   (`ffmpeg -ss 3 -i video.mp4 -frames:v 1 check.png`) and look at them. Then hand over the MP4 plus the scene
+5. **Verify the file, not the log.** `ffprobe` for duration, size and fps; then look at four moments of the MP4 in one small
+   image: `ffmpeg -i video.mp4 -vf "fps=4/12,scale=480:-2,tile=4x1" -frames:v 1 check.png`, with the video's length in
+   seconds in place of 12. Then hand over the MP4 plus the scene
    folder so the user can tweak it. For a cover image or a preview, add `--poster <t>` and `--gif` to the render.
 6. **Revisions** change the scene and re-render. Use `--start`/`--end` to re-render only a range while iterating on one moment.
 
