@@ -7,17 +7,20 @@ import { die } from './util.mjs';
 // Loudness envelope of the soundtrack so a scene can react to the music: rms plus three bands
 // (low < 200 Hz, mid, high > 2 kHz), 60 samples per second, each scaled to 0..1.
 export function analyseAudio(file, seconds, offset = 0) {
-  const sr = 8000, rate = 60, win = Math.round(sr / rate);
+  const sr = 8000, rate = 60;
+  // First sample of window f. 8000 / 60 is not a whole number: windows of one fixed size would drift from the sound.
+  const at = (f) => Math.round(f * sr / rate);
   const r = spawnSync('ffmpeg', ['-v', 'error', ...(offset ? ['-ss', String(offset)] : []), '-i', file, '-t', String(seconds), '-ac', '1', '-ar', String(sr), '-f', 's16le', '-'], { maxBuffer: 1 << 30 });
   if (r.error || r.status !== 0) die(`could not decode the audio file: ${file}${r.stderr?.length ? '\n' + r.stderr : ''}`);
-  const buf = r.stdout, frames = Math.floor(buf.length / 2 / win);
+  const buf = r.stdout, frames = Math.floor(Math.floor(buf.length / 2) * rate / sr);
   const aLow = 1 - Math.exp(-2 * Math.PI * 200 / sr), aMid = 1 - Math.exp(-2 * Math.PI * 2000 / sr);
   const out = { rate, rms: [], low: [], mid: [], high: [] };
   let y1 = 0, y2 = 0;
   for (let f = 0; f < frames; f++) {
     let s = 0, l = 0, m = 0, h = 0;
+    const first = at(f), win = at(f + 1) - first;
     for (let i = 0; i < win; i++) {
-      const x = buf.readInt16LE((f * win + i) * 2) / 32768;
+      const x = buf.readInt16LE((first + i) * 2) / 32768;
       y1 += aLow * (x - y1); y2 += aMid * (x - y2);
       const mi = y2 - y1, hi = x - y2;
       s += x * x; l += y1 * y1; m += mi * mi; h += hi * hi;
