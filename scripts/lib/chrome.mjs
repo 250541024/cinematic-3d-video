@@ -121,19 +121,29 @@ class CDP {
   close() { try { this.ws.close(); } catch { /* already closed */ } }
 }
 
-export async function openSession(chromePath, { software, cpuCompositing, width, height, children, ...page }) {
-  const chrome = await launchChrome(chromePath, { software, cpuCompositing, width, height, children });
-  try {
-    return await attachSession(chrome, { width, height, ...page });
-  } catch (e) {
-    await killChrome(chrome);
-    throw e;
-  } finally {
-    children.delete(chrome.proc);
+/**
+ * A new Chrome with one page, ready for commands. A Chrome can start and then never answer (seen once on a macOS CI
+ * runner: the render waited without a word until it was stopped), so it is replaced once and then reported.
+ * `gl` in the result is the WebGL renderer's name, or null. `launch` and `answerMs` are there for the self-test.
+ */
+export async function openSession(chromePath, { software, cpuCompositing, width, height, children, launch = launchChrome, answerMs = CHROME_START_MS, ...page }) {
+  for (let attempt = 1; ; attempt++) {
+    const chrome = await launch(chromePath, { software, cpuCompositing, width, height, children });
+    const silent = `Chrome started but did not answer within ${answerMs / 1000} s`;
+    try {
+      return await withTimeout(attachSession(chrome, { width, height, ...page }), answerMs, silent);
+    } catch (e) {
+      await killChrome(chrome);
+      if (e.message !== silent) throw e;
+      if (attempt === 2) throw new Error(`${silent}, twice. Close other heavy programs and try again, or allow more time with C3V_CHROME_TIMEOUT_MS (milliseconds).`);
+      console.error(`${silent}; trying once more with a new one.`);
+    } finally {
+      children.delete(chrome.proc);
+    }
   }
 }
 
-async function attachSession(chrome, { width, height, scale, verbose, alpha, cache, audio }) {
+async function attachSession(chrome, { width, height, scale, verbose, alpha, cache, audio, probeGl }) {
   const cdp = await CDP.connect(chrome.wsUrl);
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
@@ -183,7 +193,8 @@ async function attachSession(chrome, { width, height, scale, verbose, alpha, cac
     }
     removeProfile(chrome.userDir);
   };
-  return { S, close, errors };
+  const gl = probeGl ? await evaluate(S, GL_PROBE) : null; // the first call that needs the GPU process
+  return { S, close, errors, gl };
 }
 
 export async function evaluate(S, expression) {
@@ -192,7 +203,7 @@ export async function evaluate(S, expression) {
   return r.result.value;
 }
 
-export const GL_PROBE = `(() => {
+const GL_PROBE = `(() => {
   const c = document.createElement('canvas');
   const g = c.getContext('webgl2') || c.getContext('webgl');
   if (!g) return null;

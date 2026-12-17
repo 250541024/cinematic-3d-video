@@ -90,7 +90,7 @@ import { parseArgs, parseNumberOpt, parseSizeOpt, stillName } from './lib/cli.mj
 import { initProject, nextSteps } from './lib/init.mjs';
 import { startServer } from './lib/server.mjs';
 import { which, findChrome, runDoctor, sheetFont } from './lib/tools.mjs';
-import { openSession, evaluate, GL_PROBE, SLOW_CAPTURE, captureSpeed, warmUp, autoWorkers } from './lib/chrome.mjs';
+import { openSession, evaluate, SLOW_CAPTURE, captureSpeed, warmUp, autoWorkers } from './lib/chrome.mjs';
 import { analyseAudio, mixCues, muxSound, readSoundCues } from './lib/audio.mjs';
 import { encoderArgs, faststartArgs, writeGif } from './lib/encode.mjs';
 import { checkFrameOptions, findFrames, renderFrames } from './lib/frames.mjs';
@@ -289,8 +289,8 @@ async function main() {
   process.once('SIGTERM', onSignal);
   try {
     let software = mode === 'software';
-    const open = async (sw, audio) => {
-      const s = await openSession(chromePath, { width, height, scale, verbose: !!o.verbose, alpha, cache, audio, software: sw, cpuCompositing, children });
+    const open = async (sw, audio, probeGl = false) => {
+      const s = await openSession(chromePath, { width, height, scale, verbose: !!o.verbose, alpha, cache, audio, software: sw, cpuCompositing, children, probeGl });
       sessions.push(s);
       return s;
     };
@@ -298,14 +298,14 @@ async function main() {
 
     // The audio envelope needs the video length, which comes from the scene, so the first page load is a probe
     // of the WebGL backend only; real sessions are opened after the duration is known.
-    let probe = await open(software);
-    let glName = await evaluate(probe.S, GL_PROBE);
+    let probe = await open(software, undefined, true);
+    let glName = probe.gl;
     if (!glName && mode === 'auto') {
       await closeAll();
       console.error('No hardware WebGL in headless Chrome, switching to software rendering (slower).');
       software = true;
-      probe = await open(true);
-      glName = await evaluate(probe.S, GL_PROBE);
+      probe = await open(true, undefined, true);
+      glName = probe.gl;
     }
     if (!glName) die('WebGL is not available in headless Chrome on this machine. Try --gl software.');
     console.error(`WebGL renderer: ${glName}`);
