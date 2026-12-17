@@ -117,6 +117,7 @@ async function main() {
   if (!o.help && !scene && !fromFrames) die('no scene file given. Usage: node render.mjs <scene.html> [options] (--help lists all options)');
   if (o.help) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').match(/\/\*\*([\s\S]*?)\*\//)[1].replace(/^ \* ?/gm, '')); return; }
   if (fromFrames) checkFrameOptions(o);
+  else if (o._.length > 1) die(`one scene at a time, but also got "${o._[1]}". Name the output with --out, and put a path with spaces in quotes`);
   else if (!fs.existsSync(scene)) die(`scene file not found: ${scene}`);
 
   const root = path.resolve(o.root && o.root !== true ? o.root : path.dirname(scene ?? '.'));

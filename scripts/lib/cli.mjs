@@ -46,7 +46,9 @@ export function parseArgs(argv) {
         if (BOOLEAN_FLAGS.has(a.slice(2)) || next === undefined || next.startsWith('--')) o[a.slice(2)] = true;
         else { o[a.slice(2)] = next; i++; }
       }
-    } else o._.push(a);
+    } else if (a === '-h') o.help = true;
+    else if (/^-[a-z]/i.test(a)) die(`Unknown option ${a}: options start with two dashes. Run --help for options.`);
+    else o._.push(a);
   }
   for (const key of Object.keys(o)) {
     if (key === '_') continue;

@@ -16,6 +16,17 @@ test('toolchain doctor passes and lists ffprobe, encoders and drawtext', () => {
   }
 });
 
+test('a second file name and single-dash options are errors, and -h prints the help', () => {
+  // "scene.html video.mp4" used to ignore the second name and write out.mp4.
+  const two = run([smoke, 'video.mp4', '--check']);
+  assert.equal(two.code, 1, two.out);
+  assert.match(two.out, /one scene at a time, but also got "video\.mp4".*--out/);
+  const dash = run([smoke, '-o', 'video.mp4']);
+  assert.equal(dash.code, 1, dash.out);
+  assert.match(dash.out, /Unknown option -o: options start with two dashes/);
+  assert.match(ok(['-h']), /--out video\.mp4/);
+});
+
 test('doctor skips .cmd wrappers Node.js cannot start and says so when only those are found (#45)', { skip: process.platform !== 'win32' && 'Windows only' }, () => {
   const dir = path.join(tmp, 'cmd-shim');
   fs.mkdirSync(dir, { recursive: true });
