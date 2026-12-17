@@ -28,6 +28,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Changed
 - The starter's `--qa` code moved from `lib/stage.js` to the new `lib/qa.js`, so the file Claude reads before it writes a
   scene is half as long. `trackText()` is still imported from `lib/stage.js`; scenes need no change.
+- Claude opens fewer and smaller images: `SKILL.md` says to look only at the contact sheet (a full-size still only for a text
+  warning or a detail the sheet cannot show) and to check the finished MP4 in one small image instead of two or three full
+  frames. `--sheet` puts portrait and square stills side by side: four 1080x1920 stills give 1920x854, not 1920x3412.
 - Built-in sounds for `--sfx`, so a video need not be silent when there is no sound file: `{ "sound": "whoosh", "at": 1 }`, also
   `riser`, `hit`, `click`, `pop`, `chime` and `drone`. They are made by code: nothing to download, no licence to check.
 

@@ -184,6 +184,14 @@ test('stills and contact sheet', () => {
   assert.deepEqual(fs.readdirSync(d).sort(), ['frame_000.00s.png', 'frame_000.50s.png', 'frame_001.00s.png', 'sheet.png']);
 });
 
+test('--sheet puts portrait stills side by side, so the sheet stays small', () => {
+  // Two per row made a 1920x3412 sheet out of four 1080x1920 stills.
+  const d = path.join(tmp, 'sheet-portrait');
+  ok([smoke, '--stills', '0,0.5,1,1.5', '--sheet', '--out', d, '--width', '1080', '--height', '1920']);
+  const png = fs.readFileSync(path.join(d, 'sheet.png'));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1920, 854]);
+});
+
 test('--sheet labels the stills and is written for a single still too', { skip: noDrawtext }, () => {
   // On Windows drawtext crashed without a font file and the sheet silently lost its labels; one still wrote no sheet.
   const scene = writeScene('sheet-white', '<!doctype html><body style="margin:0;background:#fff"><script>window.__duration=1;window.seek=()=>{};window.__ready=true;</script>');

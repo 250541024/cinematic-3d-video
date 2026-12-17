@@ -449,9 +449,11 @@ async function main() {
       if (o.sheet && files.length) {
         const marks = stills.map((t) => [...new Set((qaResult?.warnings || []).filter((w) => w.start - 1e-6 <= t && t <= w.end + 1e-6).map((w) => w.check))].sort((x, y) => QA_CHECKS.indexOf(x) - QA_CHECKS.indexOf(y)));
         const n = files.length;
-        const cols = n === 1 ? 1 : Math.min(n, n > 4 ? 3 : 2);
+        // Portrait and square stills go side by side: two per row made a sheet 3412 px high out of four 1080x1920 stills.
+        const tall = height >= width;
+        const cols = n === 1 ? 1 : Math.min(n, tall ? 5 : n > 4 ? 3 : 2);
         const rows = Math.ceil(n / cols);
-        const cellW = Math.min(width, Math.floor(1920 / cols / 2) * 2), cellH = Math.round(cellW * height / width / 2) * 2;
+        const cellW = Math.min(width, Math.floor(1920 / (tall && n > 1 ? Math.max(cols, 4) : cols) / 2) * 2), cellH = Math.round(cellW * height / width / 2) * 2;
         const args = ['-y', '-hide_banner', '-loglevel', 'error'];
         files.forEach((f) => args.push('-i', f));
         // ffmpeg's drawtext finds fonts through fontconfig, which has no config on Windows (it crashes there), so give it
