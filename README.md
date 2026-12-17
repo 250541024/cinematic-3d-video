@@ -165,7 +165,7 @@ stutters. It has no npm dependencies. For photoreal work there is a headless Ble
   </tr>
 </table>
 
-Made one? [Open an issue](https://github.com/cumalibilgic/cinematic-3d-video/issues/new) with a link or a GIF, and it can
+Made one? [Open an issue](https://github.com/cumalibilgic/cinematic-3d-video/issues/new?template=video.yml) with a link or a GIF, and it can
 be added here.
 
 ## More

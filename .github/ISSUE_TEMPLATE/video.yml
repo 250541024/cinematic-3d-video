@@ -1,0 +1,30 @@
+name: Show your video
+description: Made something with it? It can be added to the README
+title: "Video: "
+body:
+  - type: markdown
+    attributes:
+      value: We would love to see it. English or Turkish, both are fine. / İstersen Türkçe yazabilirsin.
+  - type: textarea
+    id: video
+    attributes:
+      label: The video
+      description: Drop an MP4 or a GIF here, or paste a link.
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: What did you ask for?
+      description: The request helps others to get a similar result.
+  - type: textarea
+    id: rough
+    attributes:
+      label: What was harder than it should be?
+      description: Optional, and the most useful part for us.
+  - type: checkboxes
+    id: readme
+    attributes:
+      label: README
+      options:
+        - label: You may show this video in the README, with my GitHub name.
