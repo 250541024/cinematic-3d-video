@@ -4,6 +4,15 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-17
+
+Blender renders get the same finish as Three.js scenes: `--from-frames` turns their PNG frames into a video with sound,
+picture checks and a cover image. `--init` starts a project with one command on every system, and the self-test now runs
+on macOS as well as Linux and Windows. `--qa` no longer misses an unreadable text that shares its wording with another,
+and a Chrome that does not start no longer leaves the renderer hanging. The READMEs open with a new PULSE film by
+@250541024 (#121). Existing scenes render as before; only `render.mjs` copied on its own, without `scripts/lib`, stops
+working.
+
 ### Added
 - `--from-frames frames` makes a video from numbered PNG frames of another program, such as Blender, with the encoding,
   `--audio`, `--sfx`, `--loudnorm`, `--qa` (picture checks), `--poster`, `--gif` and `--alpha` of a normal render. Missing,
@@ -16,7 +25,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - The READMEs open with a new PULSE launch film, in English in `README.md` and in Turkish in `README.tr.md`. The
   five-shot `examples/pulse` stays and is linked under the examples.
 - Chrome gets 60 s to start instead of 20, since a busy machine can need more; `C3V_CHROME_TIMEOUT_MS` changes it.
-- The contrast check of `--qa` takes about half the time in scenes with many texts: Chrome captures the next moment while
+- The contrast check of `--qa` is up to about twice as fast in scenes with many texts: Chrome captures the next moment while
   ffmpeg works on the last ones. The results are the same.
 - `scripts/render.mjs` is split into modules in `scripts/lib/`; options, output and messages are the same. Copy the whole
   `scripts` folder, not `render.mjs` alone. The modules have their own fast tests (`SELFTEST_FILES=lib`).
@@ -481,7 +490,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.7.0...v0.8.0
