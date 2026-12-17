@@ -90,7 +90,7 @@ import { parseArgs, parseNumberOpt, parseSizeOpt, stillName } from './lib/cli.mj
 import { initProject, nextSteps } from './lib/init.mjs';
 import { startServer } from './lib/server.mjs';
 import { which, findChrome, runDoctor, sheetFont } from './lib/tools.mjs';
-import { openSession, evaluate, GL_PROBE, SLOW_CAPTURE, captureSpeed, autoWorkers } from './lib/chrome.mjs';
+import { openSession, evaluate, GL_PROBE, SLOW_CAPTURE, captureSpeed, warmUp, autoWorkers } from './lib/chrome.mjs';
 import { analyseAudio, mixCues, muxSound, readSoundCues } from './lib/audio.mjs';
 import { encoderArgs, faststartArgs, writeGif } from './lib/encode.mjs';
 import { checkFrameOptions, findFrames, renderFrames } from './lib/frames.mjs';
@@ -356,16 +356,20 @@ async function main() {
     // --compositing auto: when the screenshot itself is the slow step (about 600 ms at any size on an AMD laptop with
     // GPU compositing), restart Chrome with CPU compositing before anything is captured. Software WebGL already
     // composites on the CPU, and --check takes no screenshots.
+    let warm = check; // captureSpeed() takes screenshots too, so a Chrome that stays needs no warm-up of its own
     if (compositing === 'auto' && !software && !check) {
       const ms = await captureSpeed(probe.S, t0);
+      warm = true;
       if (ms >= SLOW_CAPTURE.ms) {
         console.error(`Screenshots took about ${Math.round(ms)} ms each; restarting Chrome with --disable-gpu-compositing (WebGL stays on the GPU; --compositing gpu keeps the GPU compositor).`);
         cpuCompositing = true;
         await closeAll();
         probe = await open(software, audio);
         await prepare(probe.S);
+        warm = false;
       }
     }
+    if (!warm) await warmUp(probe.S, t0);
 
     const fontReport = await missingFonts(probe.S, !!o.verbose);
     const missingFontLines = fontReport ? fontLines(fontReport) : [];
@@ -565,6 +569,7 @@ async function main() {
     const launches = await Promise.allSettled(Array.from({ length: nWorkers - 1 }, async () => {
       const s = await open(software, audio);
       await prepare(s.S);
+      await warmUp(s.S, t0);
       return s;
     }));
     const failed = launches.find((r) => r.status === 'rejected');

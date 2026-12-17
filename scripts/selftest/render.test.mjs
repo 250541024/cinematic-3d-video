@@ -115,6 +115,20 @@ test('--workers matches a single-worker render', () => {
   assert.ok(avg > 40, `frames differ between worker counts (PSNR ${avg})`);
 });
 
+test('a blank first picture of a new Chrome does not end up in the video, in any worker', () => {
+  // This page shows nothing but its background for the first seek() after it has loaded, like a canvas that is not on screen yet.
+  const scene = writeScene('blank-first', `<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><div id=d style="position:fixed;inset:0;background:#fff"></div><script>
+    let n = 0; window.__duration = 1; window.seek = () => { document.getElementById('d').style.visibility = n++ ? 'visible' : 'hidden'; }; window.__ready = true;</script>`);
+  const d = path.join(tmp, 'blank-first');
+  for (const compositing of ['cpu', 'auto']) {
+    const out = path.join(d, compositing);
+    ok([scene, '--out', path.join(out, 'f_%04d.png'), '--duration', '0.4', '--workers', '2', '--compositing', compositing, ...SIZE]);
+    const files = fs.readdirSync(out).filter((f) => f.endsWith('.png')).sort();
+    assert.equal(files.length, 12);
+    for (const f of files) assert.ok(firstFrameRGBA(path.join(out, f), 320, 180)(160, 90)[0] > 250, `${compositing}: ${f} is blank`);
+  }
+});
+
 test('--workers more than the frames divide into still renders every frame', () => {
   // 9 frames over 4 workers is 3+3+3; a fourth, empty block used to make ffmpeg fail.
   const f = path.join(tmp, 'w4of9.mp4');

@@ -200,6 +200,17 @@ export const GL_PROBE = `(() => {
   return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER);
 })()`;
 
+/**
+ * Draws and captures one frame that is thrown away. The first screenshot of a new Chrome can come before the page's
+ * canvas is on screen and then shows only the background (seen once on a slow macOS runner). Waits up to 5 s for the
+ * first animation frame, as shaders may still be compiling.
+ */
+export async function warmUp(S, t) {
+  await withTimeout(evaluate(S, `(async () => { window.seek(${t}); await Promise.race([new Promise(r => requestAnimationFrame(() => r())), new Promise(r => setTimeout(r, 5000))]); })()`),
+    60000, `window.seek(${t}) did not return within 60 s (is the scene stuck in an endless loop?)`);
+  await withTimeout(S('Page.captureScreenshot', { format: 'jpeg', quality: 92 }), 60000, 'Chrome did not return a first screenshot within 60 s');
+}
+
 // --compositing auto: Chrome is restarted with CPU compositing when the mean of `samples` test screenshots is `ms` or
 // more. Where the screenshot was not the bottleneck a capture took 20-65 ms; on the AMD laptop where it was, captures
 // alternated between about 50-200 ms and 550-970 ms (mean about 450 ms, about 600 ms over a whole render), so the

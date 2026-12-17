@@ -17,6 +17,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Remote files whose server says that they change (`Cache-Control: no-store`, `no-cache` or `max-age=0`, such as live data) are
   fetched for every render. They were kept forever after the first one.
 - A render that starts after the end of the sound says that the video is silent.
+- The first picture of each Chrome can no longer be an empty background: with `--workers` that could be a blank frame in the
+  middle of the video. Seen once, in a still on a slow Mac; every Chrome now takes one picture first that is thrown away.
 - `--qa` reads the colour of SVG text (`fill`, `stroke`, gradients) and of modern CSS colours such as `oklch()`. White SVG or
   `oklch()` text on a dark picture was reported as hard to read, and dark SVG text could pass.
 - `--qa` no longer reports a title that waits outside its mask (`overflow: hidden`) as inside the safe margin.
