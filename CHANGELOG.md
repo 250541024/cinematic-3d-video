@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+- Music-reactive scenes stay in step with long tracks: `audio(t)` fell behind the sound by 0.15 s per minute, so after three
+  minutes the picture hit almost half a second late. `--audio-fade` on a track that ends before the video now ends with it.
+
 ## [0.11.0] - 2026-12-17
 
 Blender renders get the same finish as Three.js scenes: `--from-frames` turns their PNG frames into a video with sound,

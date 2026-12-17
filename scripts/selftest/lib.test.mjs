@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { root, run, tmp } from './helpers.mjs';
 import { closestFlag, parseArgs, parseNumberOpt, parseSizeOpt, stillName } from '../lib/cli.mjs';
 import { initProject, nextSteps } from '../lib/init.mjs';
-import { readSoundCues } from '../lib/audio.mjs';
+import { analyseAudio, readSoundCues } from '../lib/audio.mjs';
 import { qaPicture, runsOf } from '../lib/qa-picture.mjs';
 import { contrastMoments, qaText, textContrast, textNames } from '../lib/qa-text.mjs';
 import { parseQaAllow } from '../lib/qa-report.mjs';
@@ -61,6 +62,19 @@ test('audio: sound cues are read relative to their file, and a bad one is named'
     [{ file: path.join(dir, 'hit.wav'), at: 2, db: 0 }, { file: path.join(dir, 'hit.wav'), at: 0, db: -3 }]);
   assert.throws(() => read([{ file: 'hit.wav', at: 1 }, { file: 'hit.wav', at: -1 }]), /cue 2 \(hit\.wav\) needs "at"/);
   assert.throws(() => read([]), /non-empty array/);
+});
+
+test('audio: the envelope stays in step with a long track', () => {
+  // A beep at 170 s of a 180 s track. Windows of a whole number of samples were a little short of 1/60 s, so the beep was
+  // read at 170.42 s, and the track looked 0.45 s longer than it is.
+  const wav = path.join(tmp, 'beep.wav');
+  const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', "aevalsrc='if(between(t,170,170.1),0.9*sin(2*PI*440*t),0)':s=8000:d=180", wav], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const { rate, rms } = analyseAudio(wav, 181);
+  assert.equal(rate, 60);
+  assert.equal(rms.length, 180 * rate);
+  const beep = rms.findIndex((v) => v > 0.3) / rate;
+  assert.ok(Math.abs(beep - 170) <= 1 / rate, `beep read at ${beep.toFixed(3)} s`);
 });
 
 test('qa: --qa-allow ranges, and runs of frames', () => {
