@@ -16,6 +16,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - The READMEs open with a new PULSE launch film, in English in `README.md` and in Turkish in `README.tr.md`. The
   five-shot `examples/pulse` stays and is linked under the examples.
 - Chrome gets 60 s to start instead of 20, since a busy machine can need more; `C3V_CHROME_TIMEOUT_MS` changes it.
+- The contrast check of `--qa` takes about half the time in scenes with many texts: Chrome captures the next moment while
+  ffmpeg works on the last ones. The results are the same.
 - `scripts/render.mjs` is split into modules in `scripts/lib/`; options, output and messages are the same. Copy the whole
   `scripts` folder, not `render.mjs` alone. The modules have their own fast tests (`SELFTEST_FILES=lib`).
 
