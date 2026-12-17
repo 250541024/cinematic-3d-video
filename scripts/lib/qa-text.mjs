@@ -10,19 +10,43 @@ export const TEXT_PROBE = `(() => {
   const seen = new Map();
   const nth = (text) => { seen.set(text, (seen.get(text) || 0) + 1); return seen.get(text); };
   // Colours as [r, g, b, a] (0-255, alpha 0-1), from a computed style or any CSS colour.
+  // Other notations (names, oklch(), color(), ...) are painted on a pixel and read back; kept, as it runs on every frame.
+  const painted = window.__qaColors ||= new Map();
   const rgba = (v) => {
-    const m = String(v).match(/-?[\\d.]+/g);
-    if (!m || m.length < 3) return null;
-    const k = String(v).startsWith('color(') ? 255 : 1;
-    return [+m[0] * k, +m[1] * k, +m[2] * k, m[3] === undefined ? 1 : +m[3]];
+    v = String(v);
+    const m = /^rgba?\\(/.test(v) && v.match(/-?[\\d.]+/g);
+    if (m && m.length >= 3) return [+m[0], +m[1], +m[2], m[3] === undefined ? 1 : +m[3]];
+    if (!painted.has(v)) {
+      let c = null;
+      if (CSS.supports('color', v)) {
+        const g = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+        g.fillStyle = v;
+        g.fillRect(0, 0, 1, 1);
+        const d = g.getImageData(0, 0, 1, 1).data;
+        c = [d[0], d[1], d[2], d[3] / 255];
+      }
+      painted.set(v, c);
+    }
+    return painted.get(v);
   };
-  const anyColor = (v) => {
-    if (Array.isArray(v)) return v.length >= 3 && v.every(Number.isFinite) ? [v[0], v[1], v[2], v[3] ?? 1] : null;
-    const c = document.createElement('canvas').getContext('2d');
-    c.fillStyle = '#010203'; c.fillStyle = String(v);
-    const f = c.fillStyle;
-    if (f === '#010203' && String(v).toLowerCase() !== '#010203') return null;
-    return f[0] === '#' ? [parseInt(f.slice(1, 3), 16), parseInt(f.slice(3, 5), 16), parseInt(f.slice(5, 7), 16), 1] : rgba(f);
+  const anyColor = (v) => (Array.isArray(v) ? (v.length >= 3 && v.every(Number.isFinite) ? [v[0], v[1], v[2], v[3] ?? 1] : null) : rgba(v));
+  // Is this box outside an ancestor that clips it (overflow: hidden), such as a title waiting below its mask? Under a
+  // quarter of it showing counts as outside: the box is taller than the letters. A clip as large as the frame is the
+  // frame's own edge, where text is reported as cut off.
+  const masked = (el, b) => {
+    let leaves = ''; // 'absolute' or 'fixed': boxes up to its containing block do not clip it
+    for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      const holds = cs.transform !== 'none' || cs.filter !== 'none' || cs.perspective !== 'none' || (leaves === 'absolute' && cs.position !== 'static');
+      if (leaves && !holds) continue;
+      leaves = cs.position === 'absolute' || cs.position === 'fixed' ? cs.position : '';
+      if (cs.display === 'inline' || (cs.overflowX === 'visible' && cs.overflowY === 'visible')) continue;
+      const r = e.getBoundingClientRect();
+      if (r.left <= 1 && r.top <= 1 && r.right >= innerWidth - 1 && r.bottom >= innerHeight - 1) continue;
+      const share = (a0, a1, c0, c1) => (Math.min(a1, c1) - Math.max(a0, c0)) / (a1 - a0);
+      if ((cs.overflowX !== 'visible' && share(b.x0, b.x1, r.left, r.right) < 0.25) || (cs.overflowY !== 'visible' && share(b.y0, b.y1, r.top, r.bottom) < 0.25)) return true;
+    }
+    return false;
   };
   const walk = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -44,21 +68,34 @@ export const TEXT_PROBE = `(() => {
       if (r.width < 1 || r.height < 1) continue;
       x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
     }
-    if (x1 <= x0) continue;
+    if (x1 <= x0 || masked(el, { x0, y0, x1, y1 })) continue;
     // Colour, size and the strongest shadow or outline, for the contrast check. Colours as [r, g, b, a] in 0..255/0..1.
     const cs = getComputedStyle(el);
-    const shadows = cs.textShadow === 'none' ? [] : (cs.textShadow.match(/(rgba?|color)\\([^)]*\\)/g) || []).map(rgba).filter(Boolean);
+    const shadows = cs.textShadow === 'none' ? [] : (cs.textShadow.match(/[a-z-]+\\([^)]*\\)/g) || []).map(rgba).filter(Boolean);
     if (parseFloat(cs.webkitTextStrokeWidth) > 0) shadows.push(rgba(cs.webkitTextStrokeColor));
+    // SVG text is painted with fill and stroke (a gradient is measured from the frame, like gradient text below), and its
+    // font size is in the units of its viewBox.
+    const svg = el instanceof SVGElement;
+    let size = parseFloat(cs.fontSize), svgFill = null, svgPaint = false;
+    if (svg) {
+      const paint = (v, o) => { const c = v === 'none' || v.startsWith('url(') ? null : rgba(v); return c && [c[0], c[1], c[2], c[3] * parseFloat(o)]; };
+      const stroke = parseFloat(cs.strokeWidth) > 0 ? paint(cs.stroke, cs.strokeOpacity) : null;
+      svgPaint = cs.fill.startsWith('url(');
+      svgFill = paint(cs.fill, cs.fillOpacity) || (svgPaint ? null : stroke);
+      if (stroke) shadows.push(stroke);
+      const m = el.getScreenCTM?.();
+      if (m) size *= Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
+    }
     const halo = shadows.filter(Boolean).sort((a, b) => b[3] - a[3])[0] || null;
     // The glyphs are painted with -webkit-text-fill-color (color unless it is set). Gradient text paints a background
     // through them instead (background-clip: text, with a transparent fill): its colour is measured from the frame.
-    const fill = rgba(cs.webkitTextFillColor) || rgba(cs.color);
-    let clipped = false;
-    if (fill && fill[3] === 0) for (let e = el; e && !clipped; e = e.parentElement) {
+    const fill = svg ? svgFill : rgba(cs.webkitTextFillColor) || rgba(cs.color);
+    let clipped = svgPaint;
+    if (!svg && fill && fill[3] === 0) for (let e = el; e && !clipped; e = e.parentElement) {
       const es = getComputedStyle(e);
       clipped = (es.backgroundClip === 'text' || es.webkitBackgroundClip === 'text') && (es.backgroundImage !== 'none' || rgba(es.backgroundColor)?.[3] > 0);
     }
-    out.push({ text: text.slice(0, 40), id, x0, y0, x1, y1, color: clipped ? null : fill, measure: clipped, opacity, size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400, halo });
+    out.push({ text: text.slice(0, 40), id, x0, y0, x1, y1, color: clipped ? null : fill, measure: clipped, opacity, size, weight: parseInt(cs.fontWeight, 10) || 400, halo });
   }
   // Text the page draws itself (3D or canvas text) can be reported by window.__qaText() in CSS pixels.
   if (typeof window.__qaText === 'function') {
@@ -171,7 +208,7 @@ export const HIDE_TEXT = `(() => { let s = document.getElementById('__qa_hide_te
     const cs = getComputedStyle(e);
     if (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') e.setAttribute('data-qa-clip', '');
   }
-  s.textContent = '*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important; } [data-qa-clip] { background: none !important; }'; })()`;
+  s.textContent = '*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important; } svg text, svg text * { fill: transparent !important; stroke: transparent !important; } [data-qa-clip] { background: none !important; }'; })()`;
 export const SHOW_TEXT = `document.getElementById('__qa_hide_text')?.remove()`;
 const srgbToLinear = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const luminance = (r, g, b) => 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
@@ -179,7 +216,8 @@ const contrastRatio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05
 
 /**
  * The moments to check. Per text, one frame every QA.contrastStep seconds (at most QA.contrastMax, spread evenly) of
- * those where it is fully shown (at least 95% of its highest opacity: a fade in or out is not meant to be read). Texts share a moment when they are
+ * those where it is fully shown (at least 95% of its highest opacity: a fade in or out is not meant to be read; and for
+ * 3D and canvas text at least a quarter of its largest box: a title may assemble from pieces). Texts share a moment when they are
  * fully shown within 0.25 s of it, so one redraw serves many texts (kinetic type has one element per letter).
  * Returns [{ t, items: [rect, ...] }].
  */
@@ -193,11 +231,13 @@ export function contrastMoments(samples, { width, height }) {
       byText.get(key).push({ t, r });
     }
   }
+  for (const list of byText.values()) list.sort((a, b) => a.t - b.t); // --workers records the frames out of order
   const strength = (r) => r.opacity * (r.color ? r.color[3] : 1);
   const picks = [];
   for (const [key, list] of byText) {
     const top = Math.max(...list.map(({ r }) => strength(r)));
-    const full = list.filter(({ r }) => strength(r) >= 0.95 * top);
+    const area = (r) => (r.x1 - r.x0) * (r.y1 - r.y0), largest = Math.max(...list.map(({ r }) => area(r)));
+    const full = list.filter(({ r }) => strength(r) >= 0.95 * top && (!r.page || area(r) >= 0.25 * largest));
     for (const e of full) at.set(`${key}\0${e.t}`, e.r);
     let chosen = [];
     for (const e of full) if (!chosen.length || e.t - chosen[chosen.length - 1].t >= QA.contrastStep - 1e-6) chosen.push(e);

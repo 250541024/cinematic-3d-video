@@ -107,6 +107,12 @@ test('qa contrast: when each text is looked at, and the ratio', () => {
   const both = contrastMoments(samples(() => [rect('200 OK', 'html 1'), rect('200 OK', 'html 2')]), size);
   assert.deepEqual(both.map((m) => m.items.map((r) => r.id)), Array(4).fill(['html 1', 'html 2']));
   assert.ok(contrastMoments(samples((t) => [rect('FADE', 'html 1', { opacity: Math.min(1, t) })]), size).every((m) => m.t >= 0.95 - 1e-9));
+  // A 3D title that assembles from cubes is not looked at while only a small part of it is there.
+  const cubes = (t) => [rect('CUBES', 'page 1', { page: true, hideable: true, color: null, x1: 400 + Math.min(200, 2 + 200 * t) })];
+  assert.deepEqual(contrastMoments(samples(cubes), size).map((m) => m.t >= 0.24), [true, true, true, true]);
+  // With --workers the frames arrive mixed, four stretches at a time: the same moments are looked at.
+  const inOrder = samples(() => [rect('TITLE', 'html 1')], 240), mixed = Array.from({ length: 240 }, (_, i) => inOrder[(i % 4) * 60 + Math.floor(i / 4)]);
+  assert.deepEqual(contrastMoments(mixed, size).map((m) => m.t), contrastMoments(inOrder, size).map((m) => m.t));
   const ratio = (color, bg, o) => textContrast([bg], rect('A', 'html 1', { color, ...o }));
   assert.ok(Math.abs(ratio([255, 255, 255, 1], [0, 0, 0]) - 21) < 0.01);
   assert.equal(ratio([80, 80, 80, 1], [80, 80, 80]), 1);
