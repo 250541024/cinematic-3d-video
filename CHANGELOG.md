@@ -5,6 +5,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Fixed
+- A second file name (`render.mjs scene.html video.mp4`, or a path with spaces without quotes) is an error that points to
+  `--out`. It was ignored, and the video went to `out.mp4`. `-h` prints the help, and other single-dash options are named.
 - Music-reactive scenes stay in step with long tracks: `audio(t)` fell behind the sound by 0.15 s per minute, so after three
   minutes the picture hit almost half a second late. `--audio-fade` on a track that ends before the video now ends with it.
 
