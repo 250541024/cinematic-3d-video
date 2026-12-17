@@ -271,6 +271,54 @@ function coverOf(object, camera, box) {
   }
 }
 
+// What to put in so that ACES tone mapping (three's ACESFilmicToneMapping at exposure 1) gives the wanted colour back.
+const UN_ACES = `
+vec3 unAces(vec3 c) {
+  c = inverse(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602)) * c;
+  vec3 a = 1.0 - 0.983729 * c, b = 0.0245786 - 0.4329510 * c, k = -0.000090537 - 0.238081 * c;
+  vec3 v = (-b + sqrt(max(b * b - 4.0 * a * k, 0.0))) / (2.0 * a);
+  return inverse(mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777)) * v * 0.6;
+}
+`;
+
+/**
+ * The user's own picture (app screenshot, logo, photo) as a flat mesh in the scene, readable and in its own colours:
+ *   const screen = await loadPicture('./screenshot.png', { height: 3.6, radius: 0.03 });  scene.add(screen);
+ * A plain texture is not enough: tone mapping washes its colours out and a white page is over the bloom threshold, so a
+ * screenshot turns into a glowing white card. Here both are undone; white comes out as `white` (light at 0..1), just
+ * under the threshold. An SVG is drawn `pixels` wide or high (its long side), so it stays sharp close up.
+ * Give `width` or `height` in world units; the other side follows. `radius` rounds the corners (share of the short side).
+ */
+export async function loadPicture(url, { width, height, radius = 0, pixels = 2048, white = 0.7 } = {}) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = url;
+  try { await img.decode(); } catch { throw new Error(`loadPicture: could not load ${url} (is it next to index.html, and a PNG, JPEG, WebP or SVG?)`); }
+  const svg = /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url), long = Math.max(img.naturalWidth, img.naturalHeight);
+  const k = (svg ? pixels : Math.min(long, 4096)) / long;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * k));
+  c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  const g = c.getContext('2d');
+  if (radius > 0) { g.beginPath(); g.roundRect(0, 0, c.width, c.height, radius * Math.min(c.width, c.height)); g.clip(); }
+  g.drawImage(img, 0, 0, c.width, c.height);
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = stageRenderer ? stageRenderer.capabilities.getMaxAnisotropy() : 8; // sharp when the picture is tilted
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, fog: false, side: THREE.DoubleSide });
+  const aces = !stageRenderer || stageRenderer.toneMapping === THREE.ACESFilmicToneMapping;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.pictureWhite = { value: white };
+    shader.fragmentShader = `uniform float pictureWhite;\n${UN_ACES}\n${shader.fragmentShader}`
+      .replace('#include <map_fragment>', `#include <map_fragment>\n  diffuseColor.rgb *= pictureWhite;${aces ? ' diffuseColor.rgb = unAces(diffuseColor.rgb);' : ''}`);
+  };
+  const ratio = c.width / c.height, h = height ?? (width !== undefined ? width / ratio : 2);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(h * ratio, h), material);
+  mesh.name = url.startsWith('data:') ? 'picture' : url.split(/[?#]/)[0].split('/').pop();
+  return mesh;
+}
+
 // Draws a frame, without the tracked text while --qa asks for that (see trackText).
 function drawFrame(render) {
   if (!textHidden) return render();

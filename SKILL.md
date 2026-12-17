@@ -95,6 +95,8 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
   some machines only, and elsewhere the video silently gets another font. `--check` names every font that is missing.
 - **Load assets with `await` before setting `__ready`** (GLTF models, textures, fonts). A frame rendered before an
   asset arrives is a permanent glitch in the video.
+- **The user's own logo, screenshots and photos** go through `loadPicture()` or an HTML `<img>`, never a plain texture: that
+  turns a white app screen into a glowing blank card. Read `references/assets.md`.
 - **Keep one light story**: a key light, one or two coloured rim lights, and image-based reflections. Reflective
   materials (metal, glass, clearcoat) on a dark, slightly reflective floor are what read as "3D animation" rather than
   "web demo". `references/cinematography.md` has the recipes for camera moves, pacing, easing, lighting and colour.
@@ -126,6 +128,7 @@ Blender video is an HTML page rendered with `--alpha` and laid over the frames w
 | `references/contract.md` | writing a scene from scratch, loading models/textures, or debugging "never set `__ready`" |
 | `references/looks.md` | before writing every scene, the look you need: palette, light, materials and title style: six tested looks with exact values |
 | `references/cinematography.md` | before writing every scene: camera, light, materials, easing, pacing, colour, text, particles |
+| `references/assets.md` | the user has a logo, app screenshots or photos, or the video is about a real product |
 | `references/formats.md` | several scenes in one video, audio or music-reactive scenes, transparent video, GIF/WebM copies, PNG sequences |
 | `references/troubleshooting.md` | black frames, slow renders, CDN/offline setup, Windows/macOS/Linux quirks, odd sizes |
 | `references/blender.md` | a real object that must look filmed, or simulation work |
