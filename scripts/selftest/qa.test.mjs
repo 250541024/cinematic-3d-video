@@ -321,6 +321,53 @@ test('--qa contrast: gradient text and text with its own fill colour (#94)', () 
   }
 });
 
+test('--qa contrast reads SVG text and modern CSS colours', () => {
+  // On a dark page. SVG text is painted with fill, not color; oklch() and the like stay as written in computed styles.
+  const still = (name, html) => {
+    const scene = writeScene(`colour-${name}`, `<!doctype html><meta charset=utf-8>
+      <body style="margin:0;background:#101418;font:700 40px Arial">${html}
+      <script>window.__duration = 1; window.seek = () => {}; window.__ready = true;</script>`);
+    const dir = path.join(tmp, `colour-${name}-out`);
+    ok([scene, '--stills', '0.5', '--qa', '--out', dir, '--width', '1280', '--height', '720']);
+    const report = qaJson(`${dir}.qa.json`);
+    return { warn: report.warnings.some((w) => w.check === 'contrast'), ratio: report.metrics?.textContrast?.['COLOUR TEXT'], report };
+  };
+  const svg = (attrs, box = '') => `<svg ${box} width="900" height="200" style="position:absolute;left:15%;top:40%;color:#fff"><defs><linearGradient id="g"><stop stop-color="#fff"/><stop offset="1" stop-color="#9cf"/></linearGradient></defs><text x="0" y="60" ${attrs}>COLOUR TEXT</text></svg>`;
+  const div = (style) => `<div style="position:absolute;left:15%;top:40%;${style}">COLOUR TEXT</div>`;
+  const cases = {
+    svgWhite: [svg('fill="#fff"'), false],
+    svgDark: [svg('fill="#1a1e22"'), true],            // whatever color says
+    svgGradient: [svg('fill="url(#g)"'), false],
+    svgOutline: [svg('fill="none" stroke="#fff"'), false],
+    // 4 units in a viewBox drawn 10x larger is 40 px: large text, for which 3:1 is enough (#6b6b6b on this page is 3.4:1).
+    svgScaled: [svg('fill="#6b6b6b" style="font-size:4px" transform="translate(0 -40)"', 'viewBox="0 0 90 20"').replace('y="60"', 'y="50"'), false],
+    oklchWhite: [div('color:oklch(1 0 0)'), false],
+    oklchDark: [div('color:oklch(0.2 0.01 250)'), true],
+    oklchShadow: [div('color:#101418;text-shadow:0 0 6px oklch(1 0 0 / 0.9)'), false],
+  };
+  for (const [name, [html, expectWarning]] of Object.entries(cases)) {
+    const { warn, ratio, report } = still(name, html);
+    assert.ok(Number.isFinite(ratio), `${name}: no contrast measured, ${JSON.stringify(report.metrics?.textContrast)}`);
+    assert.equal(warn, expectWarning, `${name}: ratio ${ratio}, ${JSON.stringify(report.warnings)}`);
+  }
+});
+
+test('--qa leaves out text that waits outside its mask (overflow: hidden)', () => {
+  // Title reveals: the line waits below its mask, inside the bottom margin. Not seen, so not reported.
+  const line = (text, left, top, mask, style = '') => `<div style="position:absolute;left:${left}px;top:${top}px;width:260px;height:44px;${mask}"><div style="font:700 40px/1.1 Arial;color:#fff;${style}">${text}</div></div>`;
+  const html = line('WAITING', 100, 620, 'overflow:hidden', 'transform:translateY(100%)')
+    + line('HALF', 400, 655, 'overflow:hidden', 'transform:translateY(50%)')      // half shown: still reported
+    + line('NO MASK', 700, 620, '', 'transform:translateY(100%)')
+    + '<div style="position:absolute;inset:0;overflow:hidden"><div style="position:absolute;left:1240px;top:300px;font:700 40px Arial;color:#fff;white-space:nowrap">CUT OFF</div></div>' // the frame's own edge
+    + '<div style="overflow:hidden;width:10px;height:10px"><div style="position:absolute;left:1000px;top:670px;font:700 40px Arial;color:#fff">ESCAPES</div></div>'; // not its containing block: no mask
+  const scene = writeScene('masked-text', `<!doctype html><meta charset=utf-8><body style="margin:0;background:#101418;overflow:hidden">${html}
+    <script>window.__duration = 1; window.seek = () => {}; window.__ready = true;</script>`);
+  const dir = path.join(tmp, 'masked-text-out');
+  ok([scene, '--stills', '0.5', '--qa', '--out', dir, '--width', '1280', '--height', '720']);
+  const texts = qaJson(`${dir}.qa.json`).warnings.filter((w) => w.check === 'text').map((w) => w.text).sort();
+  assert.deepEqual(texts, ['CUT OFF', 'ESCAPES', 'HALF', 'NO MASK']);
+});
+
 test('--qa contrast measures text when it is fully shown, not while it fades in or out', () => {
   // Black text on white fades in over 1 s and out over the last 1 s: half shown, it is grey on white (low contrast).
   const scene = canvasScene('contrast-fade', 4, `bg(t); document.getElementById('t').style.opacity = Math.min(1, t, 4 - t);`,

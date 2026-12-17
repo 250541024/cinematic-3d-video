@@ -7,6 +7,13 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Fixed
 - Music-reactive scenes stay in step with long tracks: `audio(t)` fell behind the sound by 0.15 s per minute, so after three
   minutes the picture hit almost half a second late. `--audio-fade` on a track that ends before the video now ends with it.
+- `--qa` reads the colour of SVG text (`fill`, `stroke`, gradients) and of modern CSS colours such as `oklch()`. White SVG or
+  `oklch()` text on a dark picture was reported as hard to read, and dark SVG text could pass.
+- `--qa` no longer reports a title that waits outside its mask (`overflow: hidden`) as inside the safe margin.
+- With `--workers` the contrast check of `--qa` looks at the same moments as with one worker. It skipped most of the video
+  before the last worker's part.
+- `--qa` no longer calls a 3D title hard to read while only its first pieces are there: `examples/3d-title` got this warning
+  when rendered with one worker.
 
 ## [0.11.0] - 2026-12-17
 
