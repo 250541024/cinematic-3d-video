@@ -19,8 +19,11 @@ const EXAMPLES = ['title-reveal', 'product-turntable', 'fly-through', 'audio-rea
 
 // How long one renderer or eval call may take; SELFTEST_TIMEOUT (seconds) raises it on slow machines.
 const timeout = (Number(process.env.SELFTEST_TIMEOUT) || 180) * 1000;
+// The renderer itself gives up on a scene that is not ready after 60 s. A CI machine can stall for longer than that, so
+// with SELFTEST_TIMEOUT a scene gets half of that time, unless the test sets --timeout.
+const patience = (args) => (process.env.SELFTEST_TIMEOUT && args.some((a) => /\.html$/.test(a)) && !args.includes('--timeout') ? ['--timeout', String(timeout / 2000)] : []);
 const run = (args, opts = {}) => {
-  const r = spawnSync(process.execPath, [render, ...args], { encoding: 'utf8', timeout, ...opts });
+  const r = spawnSync(process.execPath, [render, ...args, ...patience(args)], { encoding: 'utf8', timeout, ...opts });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 };
 const ok = (args) => { const r = run(args); assert.equal(r.code, 0, r.out); return r.out; };
