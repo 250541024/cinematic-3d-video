@@ -4,6 +4,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- `loadPicture()` in the starter puts the user's own screenshot, logo or photo into the 3D scene, readable and in its own
+  colours. As a plain texture a white app screen turned into a glowing blank card, and an SVG logo was blurred. The new
+  `references/assets.md` says how to use such files.
+
 ### Fixed
 - A second file name (`render.mjs scene.html video.mp4`, or a path with spaces without quotes) is an error that points to
   `--out`. It was ignored, and the video went to `out.mp4`. `-h` prints the help, and other single-dash options are named.

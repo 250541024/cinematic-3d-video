@@ -149,7 +149,7 @@ Sahnenin indirdiği diğer dosyalar (yazı tipleri, modeller, CDN'den eklentiler
 | Yol | Nedir |
 |---|---|
 | `SKILL.md` | Claude'un izlediği talimatlar |
-| `references/` | Sayfa sözleşmesi, sinematografi, denenmiş altı görünüm, biçimler, Blender, sorun giderme |
+| `references/` | Sayfa sözleşmesi, sinematografi, denenmiş altı görünüm, kendi logon ve ekran görüntülerin, biçimler, Blender, sorun giderme |
 | `scripts/render.mjs`, `scripts/lib/` | Render aracı: Chrome ve ffmpeg, npm bağımlılığı yok |
 | `scripts/selftest.mjs` | Testler, bkz. [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | `templates/starter/` | Three.js başlangıç sahnesi; Three.js ve yazı tipleri içinde |

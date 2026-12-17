@@ -368,6 +368,36 @@ test('--qa leaves out text that waits outside its mask (overflow: hidden)', () =
   assert.deepEqual(texts, ['CUT OFF', 'ESCAPES', 'HALF', 'NO MASK']);
 });
 
+test('loadPicture() keeps a light screenshot readable and in its colours, and an SVG sharp', () => {
+  const d = path.join(tmp, 'picture');
+  fs.cpSync(path.join(root, 'templates', 'starter'), d, { recursive: true });
+  // A white page with a green and a dark block, over the starter's bloom and tone mapping.
+  fs.writeFileSync(path.join(d, 'app.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#fff"/><rect x="20" y="20" width="50" height="50" fill="#12b981"/><rect x="90" y="20" width="50" height="50" fill="#0f172a"/></svg>');
+  const page = (file) => fs.writeFileSync(path.join(d, 'index.html'), `<!doctype html><meta charset=utf-8><style>body{margin:0}</style>
+    <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.min.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
+    <script type="module">import { createStage, installTimeline, loadPicture } from './lib/stage.js';
+    const stage = createStage(); stage.camera.position.z = 10;
+    const p = await loadPicture('./${file}', { width: 8 }).catch((e) => { // end at once instead of waiting for --timeout
+      console.error(e.message); window.seek = () => {}; window.__duration = 1; window.__ready = true; throw e; });
+    stage.scene.add(p);
+    console.log('PICTURE', p.name, p.material.map.image.width, p.geometry.parameters.height);
+    installTimeline({ duration: 1, update() {}, render: stage.render });</script>`);
+  page('app.svg');
+  const f = path.join(tmp, 'picture.png');
+  const out = ok([path.join(d, 'index.html'), '--stills', '0', '--out', f, '--qa-strict', '--verbose', '--width', '640', '--height', '360']);
+  assert.match(out, /PICTURE app\.svg 2048 4\.(49|5)/);
+  const at = firstFrameRGBA(f, 640, 360);
+  // 8 units cover 70% of the frame. Each colour at 0.7 of its light: #fff -> 218, #12b981 -> 14 158 109, #0f172a -> 11 18 34.
+  const near = (x, y, want) => at(x, y).slice(0, 3).forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= 4, `${x},${y}: ${at(x, y)} instead of ${want}`));
+  near(320, 180, [218, 218, 218]);
+  near(224, 180, [14, 158, 109]);
+  near(418, 180, [11, 18, 34]);
+  page('missing.png');
+  const bad = run([path.join(d, 'index.html'), '--check']);
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /loadPicture: could not load \.\/missing\.png/);
+});
+
 test('--qa contrast measures text when it is fully shown, not while it fades in or out', () => {
   // Black text on white fades in over 1 s and out over the last 1 s: half shown, it is grey on white (low contrast).
   const scene = canvasScene('contrast-fade', 4, `bg(t); document.getElementById('t').style.opacity = Math.min(1, t, 4 - t);`,
