@@ -166,7 +166,7 @@ takılma olmaz. npm bağımlılığı yoktur. Fotogerçekçi işler için Blende
   </tr>
 </table>
 
-Sen de bir video yaptıysan linki ya da GIF'iyle [bir issue aç](https://github.com/cumalibilgic/cinematic-3d-video/issues/new),
+Sen de bir video yaptıysan linki ya da GIF'iyle [bir issue aç](https://github.com/cumalibilgic/cinematic-3d-video/issues/new?template=video.yml),
 buraya eklenebilir.
 
 ## Daha fazlası
