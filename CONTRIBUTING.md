@@ -38,6 +38,7 @@ line with the folder of your install.
 | `chrome.mjs` | Starts and stops Chrome, DevTools client, page sessions, `--workers auto` |
 | `cache.mjs` | Disk cache for remote files |
 | `audio.mjs` | Loudness envelope, sound cues, premix |
+| `sounds.mjs` | The built-in sounds for `--sfx` |
 | `encode.mjs` | Codecs, colour tags and the GIF copy |
 | `frames.mjs` | `--from-frames`: a video from PNG frames |
 | `fonts.mjs` | The font check |

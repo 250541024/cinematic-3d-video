@@ -8,6 +8,7 @@ import { root, run, tmp } from './helpers.mjs';
 import { closestFlag, parseArgs, parseNumberOpt, parseSizeOpt, stillName } from '../lib/cli.mjs';
 import { initProject, nextSteps } from '../lib/init.mjs';
 import { analyseAudio, readSoundCues } from '../lib/audio.mjs';
+import { makeSound, SOUND_NAMES } from '../lib/sounds.mjs';
 import { qaPicture, runsOf } from '../lib/qa-picture.mjs';
 import { contrastMoments, qaText, textContrast, textNames } from '../lib/qa-text.mjs';
 import { parseQaAllow } from '../lib/qa-report.mjs';
@@ -62,6 +63,24 @@ test('audio: sound cues are read relative to their file, and a bad one is named'
     [{ file: path.join(dir, 'hit.wav'), at: 2, db: 0 }, { file: path.join(dir, 'hit.wav'), at: 0, db: -3 }]);
   assert.throws(() => read([{ file: 'hit.wav', at: 1 }, { file: 'hit.wav', at: -1 }]), /cue 2 \(hit\.wav\) needs "at"/);
   assert.throws(() => read([]), /non-empty array/);
+});
+
+test('audio: built-in sounds are valid, start and end quietly, and are the same on every run', () => {
+  for (const name of SOUND_NAMES) {
+    const wav = makeSound(name), samples = new Int16Array(wav.buffer.slice(wav.byteOffset + 44, wav.byteOffset + wav.length));
+    assert.equal(wav.toString('latin1', 0, 4) + wav.toString('latin1', 8, 12), 'RIFFWAVE', name);
+    const peak = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 0) / 32767;
+    assert.ok(peak > 0.2 && peak <= 0.81, `${name}: peak ${peak}`);
+    assert.ok(Math.abs(samples[0]) < 300 && Math.abs(samples.at(-1)) < 300, `${name} clicks at an end`);
+    assert.ok(wav.equals(makeSound(name)), `${name} differs between runs`);
+  }
+  assert.equal(makeSound('drone', 3).length, 44 + 3 * 48000 * 2);
+  const json = path.join(tmp, 'built-in.json');
+  const read = (cue) => { fs.writeFileSync(json, JSON.stringify([cue])); return readSoundCues(json); };
+  assert.deepEqual(read({ sound: 'hit', at: 1 }), [{ sound: 'hit', at: 1, db: 0 }]);
+  assert.throws(() => read({ sound: 'bang', at: 1 }), /no built-in sound "bang" \(there are: whoosh, /);
+  assert.throws(() => read({ sound: 'hit', file: 'hit.wav', at: 1 }), /not both/);
+  assert.throws(() => read({ sound: 'drone', at: 0, dur: 0 }), /"dur" must be/);
 });
 
 test('audio: the envelope stays in step with a long track', () => {

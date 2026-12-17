@@ -104,6 +104,9 @@ node <skill-dir>/scripts/render.mjs <skill-dir>/templates/smoke-test.html --out 
 Several shots with cuts (trailers, launch films, most ads): "Several shots" in `references/cinematography.md`. Separate scene files, soundtracks and music-reactive scenes (`--audio`, `audio(t)`), transparent video (`--alpha`) and
 GIF/WebM copies: read `references/formats.md`. Never re-render for a format change; re-encode the finished MP4.
 
+**Sound:** a silent video feels unfinished. When the user has no track and did not ask for silence, add a few built-in sounds at
+the cuts and reveals (`--sfx cues.json` with `{ "sound": "whoosh", "at": 1.2 }`, see `references/formats.md`) and say that you did.
+
 ## 5. Three.js or Blender
 
 | The brief is about | Path | Render time for 10 s |

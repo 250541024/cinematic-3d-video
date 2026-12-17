@@ -60,6 +60,14 @@ test('--sfx mixes sound cues at scene times, over silence or over --audio, and f
   assert.ok(cue > -30, `the cue moved with --start (${cue} dB)`);
 });
 
+test('--sfx plays built-in sounds without any sound file', () => {
+  const cues = path.join(tmp, 'built-in-cues.json'), f = path.join(tmp, 'built-in.mp4');
+  fs.writeFileSync(cues, JSON.stringify([{ sound: 'hit', at: 1 }, { sound: 'click', at: 1.9, db: -6 }]));
+  ok([smoke, '--out', f, '--duration', '2', '--sfx', cues, ...SIZE]);
+  assert.ok(meanVolume(f, 0, 0.8) < -60, 'silent before the hit');
+  assert.ok(meanVolume(f, 1, 0.4) > -25, `the hit is heard: ${meanVolume(f, 1, 0.4)} dB`);
+});
+
 test('--sfx keeps --audio-fade at the end of a short track, and --audio-start past the music still fails', () => {
   const dir = path.join(tmp, 'sfx-fade'); fs.mkdirSync(dir, { recursive: true });
   const music = path.join(dir, 'm3.wav'), beep = path.join(dir, 'beep.wav');

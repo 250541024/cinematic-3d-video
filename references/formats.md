@@ -16,6 +16,20 @@
   ```json
   [{ "file": "sfx/whoosh.wav", "at": 0.4 }, { "file": "sfx/hit.wav", "at": 2.95, "db": -3 }]
   ```
+  **No sound files?** Use the built-in ones: `{ "sound": "whoosh", "at": 0.4 }`. They are made by code, so there is no licence
+  to check:
+
+  | `sound` | Length | Use it for |
+  |---|---|---|
+  | `whoosh` | 0.8 s, loudest in the middle | a cut, a fast camera move, a title sliding in |
+  | `riser` | 2 s, loudest at the end | the build-up before a reveal: `at` = reveal time - 2 |
+  | `hit` | 1.4 s | a logo landing, the reveal itself |
+  | `click`, `pop` | 0.06 s, 0.16 s | UI: a button, a card or badge that appears |
+  | `chime` | 2.4 s | a success moment, the end card |
+  | `drone` | 10 s, set `dur` | a quiet bed under the whole video: `{ "sound": "drone", "at": 0, "dur": 12, "db": -6 }` |
+
+  `dur` sets another length in seconds. Five well-placed sounds are plenty for 10 s. They are effects, not music: when the
+  brief needs a melody or a beat, ask the user for a track. You cannot hear the result, so tell the user to listen once.
   `file` is relative to the JSON file, `at` is in scene seconds (like `t` in `update(t)`, so it follows `--start`),
   `db` is the gain (default 0). `audio(t)` sees the mix. With `--audio-fade` the music fades where it ends (the end of
   the video, or of a shorter track) and the cues keep their level; without `--audio` there is no music, so it fades the
