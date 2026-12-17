@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { die } from './util.mjs';
+import { makeSound, SOUND_NAMES } from './sounds.mjs';
 
 // Loudness envelope of the soundtrack so a scene can react to the music: rms plus three bands
 // (low < 200 Hz, mid, high > 2 kHz), 60 samples per second, each scaled to 0..1.
@@ -44,7 +45,8 @@ function mediaSeconds(file) {
 
 /**
  * Reads --sfx: a JSON array of { file, at, db } (file relative to the JSON file, at in scene seconds, db the gain,
- * default 0). Returns the cues with absolute paths, or stops with a message that names the bad entry.
+ * default 0). Instead of a file a cue can name a built-in sound: { sound, dur, at, db } (dur in seconds, optional).
+ * Returns the cues with absolute paths, or stops with a message that names the bad entry.
  */
 export function readSoundCues(jsonPath) {
   if (!fs.existsSync(jsonPath)) die(`--sfx file not found: ${jsonPath}`);
@@ -54,9 +56,17 @@ export function readSoundCues(jsonPath) {
   const dir = path.dirname(path.resolve(jsonPath));
   return list.map((c, i) => {
     const where = `--sfx cue ${i + 1}`;
-    if (!c || typeof c !== 'object' || typeof c.file !== 'string' || !c.file) die(`${where} needs "file" (a sound file, relative to ${path.basename(jsonPath)})`);
-    if (typeof c.at !== 'number' || !Number.isFinite(c.at) || c.at < 0) die(`${where} (${c.file}) needs "at": the scene time in seconds, 0 or more`);
-    if (c.db !== undefined && (typeof c.db !== 'number' || !Number.isFinite(c.db))) die(`${where} (${c.file}): "db" must be a number (gain in dB)`);
+    const given = (k) => c && typeof c === 'object' && typeof c[k] === 'string' && c[k] !== '';
+    if (given('file') === given('sound')) die(`${where} needs "file" (a sound file, relative to ${path.basename(jsonPath)}) or "sound" (built in: ${SOUND_NAMES.join(', ')})${given('file') ? ', not both' : ''}`);
+    const label = c.file || c.sound;
+    if (typeof c.at !== 'number' || !Number.isFinite(c.at) || c.at < 0) die(`${where} (${label}) needs "at": the scene time in seconds, 0 or more`);
+    if (c.db !== undefined && (typeof c.db !== 'number' || !Number.isFinite(c.db))) die(`${where} (${label}): "db" must be a number (gain in dB)`);
+    if (c.sound) {
+      if (!SOUND_NAMES.includes(c.sound)) die(`${where}: no built-in sound "${c.sound}" (there are: ${SOUND_NAMES.join(', ')})`);
+      if (c.dur !== undefined && !(typeof c.dur === 'number' && c.dur >= 0.02 && c.dur <= 600)) die(`${where} (${c.sound}): "dur" must be a number of seconds, 0.02 to 600`);
+      return { sound: c.sound, ...(c.dur !== undefined ? { dur: c.dur } : {}), at: c.at, db: c.db ?? 0 };
+    }
+    if (c.dur !== undefined) die(`${where} (${c.file}): "dur" is for built-in sounds; a file plays to its end`);
     const file = path.resolve(dir, c.file);
     if (!fs.existsSync(file)) die(`${where}: sound file not found: ${file}`);
     return { file, at: c.at, db: c.db ?? 0 };
@@ -99,8 +109,15 @@ export function mixCues({ musicFile, audioStart, audioFade, sfx, end, stills = f
     const stop = stills ? musicEnd : Math.min(musicEnd, end);
     if (audioFade > 0 && stop > 0) musicFade = { start: Math.max(0, stop - audioFade), duration: Math.min(audioFade, stop) };
   }
-  const file = premixSound({ music: musicFile, musicStart: audioStart, musicFade, cues: sfx, seconds: end + 1, dir });
-  for (const c of sfx.filter((s) => s.at >= end)) console.error(`Note: sound cue ${path.basename(c.file)} at ${c.at}s starts after the ${stills ? 'last still' : 'video'} ends`);
+  // Built-in sounds become files first; the same sound used twice is made once.
+  const cues = sfx.map((c) => {
+    if (!c.sound) return c;
+    const made = path.join(dir, `${c.sound}-${c.dur ?? 'default'}.wav`);
+    if (!fs.existsSync(made)) fs.writeFileSync(made, makeSound(c.sound, c.dur));
+    return { ...c, file: made };
+  });
+  const file = premixSound({ music: musicFile, musicStart: audioStart, musicFade, cues, seconds: end + 1, dir });
+  for (const c of sfx.filter((s) => s.at >= end)) console.error(`Note: sound cue ${c.sound ?? path.basename(c.file)} at ${c.at}s starts after the ${stills ? 'last still' : 'video'} ends`);
   console.error(`Sound: ${sfx.length} cue(s) mixed${musicFile ? ` over ${path.basename(musicFile)}` : ''}`);
   return file;
 }

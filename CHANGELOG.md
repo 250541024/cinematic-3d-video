@@ -22,6 +22,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `--qa` no longer calls a 3D title hard to read while only its first pieces are there: `examples/3d-title` got this warning
   when rendered with one worker.
 
+### Changed
+- Built-in sounds for `--sfx`, so a video need not be silent when there is no sound file: `{ "sound": "whoosh", "at": 1 }`, also
+  `riser`, `hit`, `click`, `pop`, `chime` and `drone`. They are made by code: nothing to download, no licence to check.
+
 ## [0.11.0] - 2026-12-17
 
 Blender renders get the same finish as Three.js scenes: `--from-frames` turns their PNG frames into a video with sound,

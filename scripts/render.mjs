@@ -37,7 +37,9 @@
  *                                music with --sfx only the music fades, cues without --audio fade at the video's end
  *   --sfx cues.json              sound effects at scene times, mixed over --audio (or over silence without it),
  *                                held near -3 dBFS where they overlap:
- *                                [{ "file": "hit.wav", "at": 2.5, "db": -3 }, ...]; files are relative to the JSON
+ *                                [{ "file": "hit.wav", "at": 2.5, "db": -3 }, ...]; files are relative to the JSON.
+ *                                Built-in sounds need no file: { "sound": "whoosh", "at": 1 } (also riser, hit, click, pop,
+ *                                chime, drone; "dur" sets the length in seconds)
  *   --loudnorm [-14]             normalise the sound to N LUFS (default -14, the level of most video platforms),
  *                                peaks at most -1.5 dBTP
  *   --from-frames frames         instead of a scene: a folder of numbered PNGs (frame_0001.png, ...) or a name such as
