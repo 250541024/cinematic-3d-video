@@ -164,6 +164,29 @@ test('remote files are cached, so a second render works offline', async () => {
   assert.ok(px(160, 90)[0] > 200 && px(160, 90)[2] < 60, 'orange from the cached module');
 });
 
+test('a remote file whose server says it changes (no-store) is fetched again for every render', async () => {
+  const remote = spawn(process.execPath, ['-e', `let n = 0; require('http').createServer((q, r) => { n++; r.writeHead(200, { 'content-type': 'text/javascript', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); r.end('export const n = ' + n); }).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = Number(await new Promise((res) => remote.stdout.once('data', res)));
+  try {
+    const scene = writeScene('live-data', `<!doctype html><meta charset=utf-8><body><script type=module>
+      import { n } from 'http://127.0.0.1:${port}/data.js';
+      console.log('ANSWER', n); window.__duration = 1; window.seek = () => {}; window.__ready = true;</script>`);
+    const answer = () => Number(/ANSWER (\d+)/.exec(ok([scene, '--check', '--verbose', '--cache-dir', path.join(tmp, 'cache-live')]))[1]);
+    const first = answer();
+    assert.ok(answer() > first, 'the second render got the old answer');
+  } finally {
+    remote.kill();
+  }
+});
+
+test('--start past the end of the track says that the video is silent', () => {
+  const beep = path.join(tmp, 'short-beep.wav');
+  assert.equal(spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1', beep]).status, 0);
+  const args = (start) => [smoke, '--audio', beep, '--start', start, '--duration', '0.2', '--out', path.join(tmp, 'past-sound.mp4'), ...SIZE];
+  assert.match(ok(args('1.5')), /Warning: the video is silent: the sound ends 0\.5 s before/);
+  assert.doesNotMatch(ok(args('0.5')), /silent/);
+});
+
 test('concurrent remote cache writes leave no temp files and work offline', async () => {
   const remote = spawn(process.execPath, ['-e', `require('http').createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/javascript', 'access-control-allow-origin': '*' }); r.end("export const label = 'cached-ok';"); }).listen(0, '127.0.0.1', function () { console.log(this.address().port); });`], { stdio: ['ignore', 'pipe', 'inherit'] });
   const port = Number(await new Promise((res) => remote.stdout.once('data', res)));

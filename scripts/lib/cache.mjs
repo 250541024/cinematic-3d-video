@@ -35,6 +35,9 @@ function writeCacheEntry(key, body, meta) {
   }
 }
 
+/** The server says its answer changes (live data, an API, a dev server): a kept copy would be wrong in the next render. */
+const changes = (headers) => (headers || []).some((h) => h.name.toLowerCase() === 'cache-control' && /\b(no-store|no-cache|max-age=0)\b/i.test(h.value));
+
 export async function enableCache(cdp, S, sessionId, { dir, origin }) {
   fs.mkdirSync(dir, { recursive: true });
   const drop = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'connection']);
@@ -56,7 +59,7 @@ export async function enableCache(cdp, S, sessionId, { dir, origin }) {
         }
         return await proceed();
       }
-      if (responseStatusCode === 200 && (!fs.existsSync(key + '.json') || !fs.existsSync(key + '.bin'))) {
+      if (responseStatusCode === 200 && !changes(responseHeaders) && (!fs.existsSync(key + '.json') || !fs.existsSync(key + '.bin'))) {
         const r = await S('Fetch.getResponseBody', { requestId });
         const body = Buffer.from(r.body, r.base64Encoded ? 'base64' : 'utf8');
         const headers = (responseHeaders || []).filter((h) => !drop.has(h.name.toLowerCase()));

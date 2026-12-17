@@ -113,6 +113,7 @@ export function muxSound({ video, final, ext, audioFile, from, seconds, soundSec
   // Always stereo: ffmpeg 9.1's built-in AAC encoder never finishes on some mono tracks at this bitrate.
   const ac = [...(ext === '.webm' ? ['-c:a', 'libopus', '-b:a', '160k'] : ['-c:a', 'aac', '-b:a', '192k']), '-ac', '2'];
   const soundEnd = Math.min(seconds, soundSeconds);
+  if (soundEnd <= 0) console.error(`Warning: the video is silent: the sound ends ${+(-soundSeconds).toFixed(2)} s before the part that is rendered (--start)`);
   // Loudness first, then the fade: normalised after the fade, the quiet end would be turned up again.
   const filters = [
     ...(loudnorm !== null ? [`loudnorm=I=${loudnorm}:TP=-1.5:LRA=11`, 'aresample=48000'] : []),

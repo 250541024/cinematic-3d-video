@@ -142,7 +142,8 @@ Three.js r170 ile Inter ve JetBrains Mono yazı tipleri başlangıç sahnesiyle 
 render edilir ve yazılar her bilgisayarda aynı görünür. Sahne bilgisayarda olmayan bir yazı tipi isterse `--check` uyarır.
 
 Sahnenin indirdiği diğer dosyalar (yazı tipleri, modeller, CDN'den eklentiler) ilk render'da
-`~/.cache/cinematic-3d-video` klasöründe saklanır, sonraki render'lar internetsiz çalışır. `--no-cache` bunu kapatır.
+`~/.cache/cinematic-3d-video` klasöründe saklanır, sonraki render'lar internetsiz çalışır. `--no-cache` bunu kapatır. Sunucusu
+içeriğin değiştiğini söyleyen dosyalar (`Cache-Control: no-store` ya da `no-cache`) saklanmaz.
 
 ## Repo içeriği
 

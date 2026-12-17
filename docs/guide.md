@@ -141,7 +141,8 @@ Three.js r170 and two fonts, Inter and JetBrains Mono, come with the starter, so
 looks the same on every computer. `--check` warns when a scene asks for a font the computer does not have.
 
 Anything else a scene downloads (fonts, models, addons from a CDN) is kept in `~/.cache/cinematic-3d-video` after the
-first render, so later renders work offline. `--no-cache` turns this off.
+first render, so later renders work offline. `--no-cache` turns this off. Files whose server says that they
+change (`Cache-Control: no-store` or `no-cache`) are not kept.
 
 ## What is in the repository
 
