@@ -141,6 +141,8 @@ checks came to their limits.
   Fix the path or unset it; `node scripts/render.mjs --doctor` shows which browser it finds (or the same error).
 - `Chrome did not start within 60 s`: the computer is very busy, or something (often antivirus software) holds Chrome
   back. Close other heavy programs and run it again; `C3V_CHROME_TIMEOUT_MS=120000` allows two minutes.
+- `Chrome started but did not answer within 60 s`: Chrome hung right after it started. The renderer replaces it once by itself
+  and stops only when the second one hangs too. The same advice and the same variable apply.
 - `the scene reported N error(s) during the render`: the page threw outside `seek()` (a timer, promise or `requestAnimationFrame`
   callback), called `console.error`, or failed a load. The video or stills are written, but the exit code is 1 because
   they may be wrong. Fix the errors listed, or pass `--allow-errors` if they are harmless.

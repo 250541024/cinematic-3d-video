@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import net from 'node:net';
 import { root, run, tmp } from './helpers.mjs';
 import { closestFlag, parseArgs, parseNumberOpt, parseSizeOpt, stillName } from '../lib/cli.mjs';
 import { initProject, nextSteps } from '../lib/init.mjs';
@@ -12,12 +13,39 @@ import { makeSound, SOUND_NAMES } from '../lib/sounds.mjs';
 import { qaPicture, runsOf } from '../lib/qa-picture.mjs';
 import { contrastMoments, qaText, textContrast, textNames } from '../lib/qa-text.mjs';
 import { parseQaAllow } from '../lib/qa-report.mjs';
+import { openSession } from '../lib/chrome.mjs';
 
 test('cli: options, switches before the scene, and typos', () => {
   assert.deepEqual(parseArgs(['--check', 'a.html', '--fps=24', '--out', 'v.mp4', '--loudnorm']), { _: ['a.html'], check: true, fps: '24', out: 'v.mp4', loudnorm: true });
   assert.equal(closestFlag('heigth'), 'height');
   assert.equal(closestFlag('something-else'), null);
   assert.throws(() => parseArgs(['--heigth', '2']), /Unknown option --heigth \(did you mean --height\?\)/);
+});
+
+test('chrome: one that starts but never answers is stopped and replaced once, then reported', async () => {
+  // A stand-in: a process that does nothing, and a DevTools address that accepts the connection and stays silent.
+  const sockets = [], server = net.createServer((s) => { sockets.push(s); s.on('error', () => {}); });
+  await new Promise((res) => server.listen(0, '127.0.0.1', res));
+  const started = [];
+  const launch = async () => {
+    const proc = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    const userDir = fs.mkdtempSync(path.join(tmp, 'c3v-silent-'));
+    started.push({ proc, userDir });
+    return { proc, userDir, wsUrl: `ws://127.0.0.1:${server.address().port}/` };
+  };
+  try {
+    await assert.rejects(openSession('chrome', { width: 320, height: 180, scale: 1, children: new Set(), launch, answerMs: 300 }),
+      /Chrome started but did not answer within 0\.3 s, twice\./);
+    assert.equal(started.length, 2);
+    for (const { proc, userDir } of started) {
+      assert.ok(proc.exitCode !== null || proc.signalCode !== null, 'the silent Chrome is still running');
+      assert.ok(!fs.existsSync(userDir), 'leftover profile folder');
+    }
+  } finally {
+    for (const { proc } of started) proc.kill();
+    sockets.forEach((s) => s.destroy());
+    server.close();
+  }
 });
 
 test('cli: numbers, sizes and still names', () => {
