@@ -14,6 +14,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   `--out`. It was ignored, and the video went to `out.mp4`. `-h` prints the help, and other single-dash options are named.
 - Music-reactive scenes stay in step with long tracks: `audio(t)` fell behind the sound by 0.15 s per minute, so after three
   minutes the picture hit almost half a second late. `--audio-fade` on a track that ends before the video now ends with it.
+- Remote files whose server says that they change (`Cache-Control: no-store`, `no-cache` or `max-age=0`, such as live data) are
+  fetched for every render. They were kept forever after the first one.
+- A render that starts after the end of the sound says that the video is silent.
 - `--qa` reads the colour of SVG text (`fill`, `stroke`, gradients) and of modern CSS colours such as `oklch()`. White SVG or
   `oklch()` text on a dark picture was reported as hard to read, and dark SVG text could pass.
 - `--qa` no longer reports a title that waits outside its mask (`overflow: hidden`) as inside the safe margin.
