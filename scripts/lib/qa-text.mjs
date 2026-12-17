@@ -1,5 +1,5 @@
 // --qa: text checks (frame edges, safe area, hidden 3D text, contrast).
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { QA, fmtRange } from './qa-limits.mjs';
 
 // Visible text in the page: one box per text node (union of its line boxes), with its effective opacity.
@@ -262,18 +262,19 @@ function measuredTextColor(shown, hidden, box, cw, { drawn = false } = {}) {
 export async function qaContrast(samples, { width, height, capture }) {
   const short = Math.min(width, height);
   const k = Math.min(1, 640 / Math.max(width, height)), cw = Math.max(2, Math.round(width * k)), ch = Math.max(2, Math.round(height * k));
-  const decode = async (opts) => {
-    const dec = spawnSync('ffmpeg', ['-v', 'error', '-f', 'png_pipe', '-i', '-', '-vf', `scale=${cw}:${ch}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
-      { input: await capture(opts.t, opts), maxBuffer: 1 << 24 });
-    return dec.status === 0 && dec.stdout.length >= cw * ch * 3 ? dec.stdout : null;
-  };
+  const decode = (png) => new Promise((resolve) => {
+    const dec = spawn('ffmpeg', ['-v', 'error', '-f', 'png_pipe', '-i', '-', '-vf', `scale=${cw}:${ch}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { stdio: ['pipe', 'pipe', 'ignore'] });
+    const parts = [];
+    dec.stdout.on('data', (d) => parts.push(d));
+    dec.stdin.on('error', () => { /* ffmpeg ended early: seen in its exit code */ });
+    dec.on('error', () => resolve(null));
+    dec.on('close', (code) => { const px = Buffer.concat(parts); resolve(code === 0 && px.length >= cw * ch * 3 ? px : null); });
+    dec.stdin.end(png);
+  });
   const groups = new Map(), names = textNames(samples);
-  for (const { t, items } of contrastMoments(samples, { width, height })) {
-    // 3D, canvas and gradient text: its colour is measured from the frame, against a capture with only it shown.
-    const behind = await decode({ t, hidePage: true });
-    const shown = items.some((r) => r.page && !r.color) ? await decode({ t, hidePage: false }) : null;
-    const shownHtml = items.some((r) => r.measure) ? await decode({ t, hidePage: true, showHtml: true }) : null;
-    if (!behind) continue;
+  const measure = ({ t, items }, [behind, shown, shownHtml]) => {
+    if (!behind) return;
     for (const item of items) {
       const box = { x0: Math.max(0, Math.floor(item.x0 * k)), y0: Math.max(0, Math.floor(item.y0 * k)), x1: Math.min(cw, Math.ceil(item.x1 * k)), y1: Math.min(ch, Math.ceil(item.y1 * k)) };
       if (box.x1 - box.x0 < 1 || box.y1 - box.y0 < 1) continue;
@@ -294,7 +295,20 @@ export async function qaContrast(samples, { width, height, capture }) {
       if (ratio < need) g.low.push(t);
       groups.set(textKey(r), g);
     }
+  };
+  // Chrome captures the next moment while ffmpeg shrinks the last ones; a few at a time, measured in order.
+  const waiting = [];
+  const next = async () => { const { moment, pictures } = waiting.shift(); measure(moment, await pictures); };
+  for (const moment of contrastMoments(samples, { width, height })) {
+    const { t, items } = moment;
+    const behind = decode(await capture(t, { hidePage: true }));
+    // 3D, canvas and gradient text: its colour is measured from the frame, against a capture with only it shown.
+    const shown = items.some((r) => r.page && !r.color) ? decode(await capture(t, { hidePage: false })) : null;
+    const shownHtml = items.some((r) => r.measure) ? decode(await capture(t, { hidePage: true, showHtml: true })) : null;
+    waiting.push({ moment, pictures: Promise.all([behind, shown, shownHtml]) });
+    if (waiting.length > 3) await next();
   }
+  while (waiting.length) await next();
   const warnings = [], ratios = {};
   for (const g of groups.values()) {
     ratios[g.name] = +g.worst.toFixed(2);
