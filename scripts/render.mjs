@@ -98,7 +98,7 @@ import { TEXT_PROBE, coverEvery, qaText, HIDE_TEXT, SHOW_TEXT, qaContrast } from
 import { QA_CHECKS, parseQaAllow, qaReport } from './lib/qa-report.mjs';
 
 // Keep in step with the newest release in CHANGELOG.md (the self-test checks it).
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
