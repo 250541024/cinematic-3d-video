@@ -4,10 +4,20 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-18
+
+Videos about your own product: `loadPicture()` shows a screenshot, logo or photo as it is, and seven built-in sounds give a
+video sound without any files. Claude reads about half as much starter code before it writes a scene and opens fewer and
+smaller images while it checks one (both by @250541024, #137 and #138). `--qa` gives fewer false warnings, and
+music-reactive scenes stay in step with long tracks. Existing scenes need no change; a second file name on the command line
+is now an error instead of being ignored.
+
 ### Added
 - `loadPicture()` in the starter puts the user's own screenshot, logo or photo into the 3D scene, readable and in its own
   colours. As a plain texture a white app screen turned into a glowing blank card, and an SVG logo was blurred. The new
   `references/assets.md` says how to use such files.
+- Built-in sounds for `--sfx`, so a video need not be silent when there is no sound file: `{ "sound": "whoosh", "at": 1 }`, also
+  `riser`, `hit`, `click`, `pop`, `chime` and `drone`. They are made by code: nothing to download, no licence to check.
 
 ### Fixed
 - A second file name (`render.mjs scene.html video.mp4`, or a path with spaces without quotes) is an error that points to
@@ -20,7 +30,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - A Chrome that starts but then never answers is replaced once, and a second one ends the command with a clear error. The
   renderer used to wait for it forever, without a message.
 - The first picture of each Chrome can no longer be an empty background: with `--workers` that could be a blank frame in the
-  middle of the video. Seen once, in a still on a slow Mac; every Chrome now takes one picture first that is thrown away.
+  middle of the video. Very likely seen once, in a still on a slow Mac; the first picture is now taken early and thrown away.
 - `--qa` reads the colour of SVG text (`fill`, `stroke`, gradients) and of modern CSS colours such as `oklch()`. White SVG or
   `oklch()` text on a dark picture was reported as hard to read, and dark SVG text could pass.
 - `--qa` no longer reports a title that waits outside its mask (`overflow: hidden`) as inside the safe margin.
@@ -35,8 +45,6 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Claude opens fewer and smaller images: `SKILL.md` says to look only at the contact sheet (a full-size still only for a text
   warning or a detail the sheet cannot show) and to check the finished MP4 in one small image instead of two or three full
   frames. `--sheet` puts portrait and square stills side by side: four 1080x1920 stills give 1920x854, not 1920x3412.
-- Built-in sounds for `--sfx`, so a video need not be silent when there is no sound file: `{ "sound": "whoosh", "at": 1 }`, also
-  `riser`, `hit`, `click`, `pop`, `chime` and `drone`. They are made by code: nothing to download, no licence to check.
 
 ## [0.11.0] - 2026-12-17
 
@@ -524,7 +532,8 @@ First tagged release.
 - The Blender template no longer uses `use_nodes` on Blender 5 (deprecated, removed in 6.0) and enables only the
   devices of the chosen GPU backend.
 
-[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/cumalibilgic/cinematic-3d-video/compare/v0.8.0...v0.9.0
