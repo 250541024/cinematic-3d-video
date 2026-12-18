@@ -4,7 +4,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
-## [0.12.0] - 2026-12-17
+## [0.12.0] - 2026-12-18
 
 Videos about your own product: `loadPicture()` shows a screenshot, logo or photo as it is, and seven built-in sounds give a
 video sound without any files. Claude reads about half as much starter code before it writes a scene and opens fewer and
